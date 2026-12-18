@@ -1,5 +1,5 @@
 // Cache do Nexus Play: app abre rápido e funciona com dados recentes mesmo sem rede.
-const SHELL = 'np-shell-v1', DATA = 'np-data-v1', IMG = 'np-img-v1';
+const SHELL = 'np-shell-v2', DATA = 'np-data-v2', IMG = 'np-img-v1';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'js/config.js', 'js/sources.js', 'js/pages.js', 'js/player.js', 'js/profile.js', 'data/seeds.json', 'data/channels.json', 'manifest.webmanifest', 'icons/icon.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![SHELL, DATA, IMG].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -13,6 +13,6 @@ self.addEventListener('fetch', (e) => {
   }
   // Arquivos do app e dados gerados: rede primeiro, cache se offline
   if (u.origin === location.origin) {
-    e.respondWith(fetch(e.request).then((r) => { const cp = r.clone(); caches.open(u.pathname.includes('/data/') ? DATA : SHELL).then((c) => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request)));
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => { const cp = r.clone(); caches.open(u.pathname.includes('/data/') ? DATA : SHELL).then((c) => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request)));
   }
 });
