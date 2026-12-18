@@ -26,6 +26,15 @@ android {
     }
 
     signingConfigs {
+        // Chave fixa para os APKs de teste: sem ela, cada build sairia com uma chave nova
+        // e a TV recusaria atualizar ("conflito com um pacote já existente").
+        // É só para testes; a versão da Google Play usa a chave de release (keystore.properties).
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (keystoreProps.isNotEmpty()) create("release") {
             storeFile = file(keystoreProps["storeFile"] as String)
             storePassword = keystoreProps["storePassword"] as String
