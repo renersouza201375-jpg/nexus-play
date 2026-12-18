@@ -87,6 +87,9 @@ class MainActivity : AppCompatActivity() {
                 loader.shouldInterceptRequest(request.url)
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                // Iframes (player do YouTube para trailers e canais) precisam carregar DENTRO do app.
+                // Antes, toda navegação de iframe caía aqui e era jogada para fora (YouTube/navegador).
+                if (!request.isForMainFrame) return false
                 val url = request.url
                 val host = url.host ?: ""
                 val remote = BuildConfig.REMOTE_URL
@@ -112,6 +115,12 @@ class MainActivity : AppCompatActivity() {
 
         // Vídeo em tela cheia (trailers)
         web.webChromeClient = object : WebChromeClient() {
+            // Sem isso, alguns WebViews de TV mostram um ícone cinza de "play" por cima do vídeo antes de começar
+            override fun getDefaultVideoPoster(): android.graphics.Bitmap =
+                android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
+            override fun onConsoleMessage(m: ConsoleMessage): Boolean {
+                android.util.Log.d("NexusPlayWeb", "${m.messageLevel()} ${m.message()} (${m.sourceId()}:${m.lineNumber()})"); return true
+            }
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                 fullView = view; fullCallback = callback
                 (window.decorView as FrameLayout).addView(view, FrameLayout.LayoutParams(-1, -1))

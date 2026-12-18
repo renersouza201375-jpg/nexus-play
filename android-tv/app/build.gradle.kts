@@ -19,8 +19,8 @@ android {
         applicationId = "com.nexusplay.tv"
         minSdk = 24          // Android 7.0+ (exigido pela biblioteca de faixa etária); Fire OS 6+
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         // Site publicado: a TV recebe as atualizações na hora. Sem internet, usa a cópia embutida no APK.
         buildConfigField("String", "REMOTE_URL", "\"https://renersouza201375-jpg.github.io/nexus-play/\"")
     }
@@ -57,7 +57,7 @@ android {
 // Copia o app web (pasta raiz do projeto) para dentro do APK, sem testes nem o próprio projeto Android.
 val copyWeb by tasks.registering(Copy::class) {
     from(rootProject.file("..")) {
-        include("index.html", "manifest.webmanifest", "sw.js", "css/**", "js/**", "data/**", "icons/**")
+        include("index.html", "manifest.webmanifest", "sw.js", "css/**", "js/**", "data/**", "icons/**", "media/**")
     }
     into(layout.projectDirectory.dir("src/main/assets/www"))
 }

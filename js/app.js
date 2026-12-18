@@ -3,6 +3,7 @@ import { $, $$, esc, myList, toast, storage, getSetting, setSetting, applyAgeSig
 import * as P from './pages.js';
 import { openPlayer } from './player.js';
 import { profiles } from './profile.js';
+import { playerTest } from './diag.js';
 
 const NAV = [
   ['inicio', 'Início', '#/', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
@@ -54,7 +55,7 @@ const ROUTES = {
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], lancamentos: ['lancamentos', P.releases],
   'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
-  classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], seriado: ['series', P.serial],
+  classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
 };
 let token = 0;
 async function route() {

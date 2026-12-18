@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android-tv/**', '.github/workflows/android-tv.yml', 'js/**', 'css/**', 'index.html', 'data/**']
+    paths: ['android-tv/**', '.github/workflows/android-tv.yml', 'js/**', 'css/**', 'index.html', 'data/**', 'media/**']
 permissions:
   contents: write
 jobs:
@@ -22,8 +22,8 @@ jobs:
         run: gradle assembleDebug
       - name: Conferir que o app web está dentro do APK
         run: |
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/www/(index.html|js/app.js|css/app.css)"
-          test $(unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -cE "assets/www/(index.html|js/app.js|css/app.css)") -eq 3
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/www/(index.html|js/app.js|css/app.css|media/teste-player.mp4)"
+          test $(unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -cE "assets/www/(index.html|js/app.js|css/app.css|media/teste-player.mp4)") -eq 4
       - name: Assinatura para a Google Play (opcional)
         if: env.HAS_KEY == 'true'
         env:

@@ -15,6 +15,21 @@ function loadYT() {
   }));
 }
 
+// Registro de diagnóstico (lido pela página TESTE DO PLAYER)
+export const playerLog = (window.NexusPlayerLog ||= []);
+const log = (m) => { playerLog.push(new Date().toLocaleTimeString('pt-BR') + ' ' + m); if (playerLog.length > 80) playerLog.shift(); };
+// Mensagem real do erro do elemento <video>
+export function mediaError(err, src = '') {
+  const c = err?.code;
+  const why = {
+    1: 'a reprodução foi interrompida',
+    2: 'falha de rede ao baixar o vídeo (internet ou servidor da fonte)',
+    3: 'o aparelho não conseguiu decodificar o vídeo',
+    4: 'o arquivo não existe, foi bloqueado pela fonte ou o formato não é suportado por este aparelho',
+  }[c] || 'erro desconhecido';
+  return `Não foi possível reproduzir: ${why} (código ${c ?? '?'}${err?.message ? ', ' + err.message : ''}).`;
+}
+
 const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 
 // Continuar assistindo (só para o que toca dentro do Nexus Play)
@@ -102,12 +117,13 @@ export async function openPlayer(source, meta = {}) {
       const YT = await loadYT();
       const el = document.createElement('div'); $('#pl-stage', box).append(el);
       let ccOn = false;
-      await new Promise((res) => {
+      await new Promise((res, rej) => {
+        const readyT = setTimeout(() => rej(new Error('timeout')), 25000);
         const p = new YT.Player(el, {
           videoId: liveVideo || (live ? 'live_stream' : source.youtube), host: live ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com',
           playerVars: { ...(live && !liveVideo ? { channel: source.youtubeChannel } : {}), autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, start: Math.floor(start), cc_lang_pref: 'pt', hl: 'pt-BR', fs: 0, iv_load_policy: 3 },
           events: {
-            onReady: () => { api = {
+            onReady: () => { clearTimeout(readyT); log('YouTube pronto'); api = {
               play: () => p.playVideo(), pause: () => p.pauseVideo(), paused: () => p.getPlayerState() !== 1,
               time: () => p.getCurrentTime() || 0, duration: () => p.getDuration() || 0, seek: (s) => p.seekTo(s, true),
               buffered: () => p.getVideoLoadedFraction() || 0, vol: (v) => { if (v == null) return p.getVolume(); p.setVolume(Math.max(0, Math.min(100, v))); },
@@ -122,14 +138,28 @@ export async function openPlayer(source, meta = {}) {
       });
     } else {
       const v = document.createElement('video');
-      v.src = source.src; v.autoplay = true; v.playsInline = true; if (source.tracks?.length) v.crossOrigin = 'anonymous'; if (meta.poster) v.poster = meta.poster;
+      v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+      if (source.tracks?.length) v.crossOrigin = 'anonymous'; if (meta.poster) v.poster = meta.poster;
+      const isHls = /\.m3u8($|\?)/i.test(source.src);
+      if (isHls && !v.canPlayType('application/vnd.apple.mpegurl')) throw new Error('hls');
+      v.src = source.src;
       (source.tracks || []).forEach((t, i) => { const tr = document.createElement('track'); Object.assign(tr, { kind: 'subtitles', src: t.src, srclang: t.lang, label: t.label, default: i === 0 }); v.append(tr); });
       $('#pl-stage', box).append(v);
-      v.currentTime = start;
-      v.onerror = () => showMsg('Não foi possível carregar o vídeo. Verifique sua conexão.', true);
+      log('Abrindo ' + source.src);
+      v.addEventListener('loadedmetadata', () => { log(`Metadados ok: ${Math.round(v.duration)} s, ${v.videoWidth}x${v.videoHeight}`); if (start > 0 && start < v.duration - 5) v.currentTime = start; }, { once: true });
+      let started = false;
+      const noStart = setTimeout(() => { if (!started && !v.error) { log('Sem resposta em 30 s'); showMsg('O vídeo não começou em 30 segundos. A fonte pode estar lenta ou fora do ar.', true); } }, 30000);
+      v.onerror = () => { clearTimeout(noStart); log('Erro do vídeo: código ' + v.error?.code); showMsg(mediaError(v.error), true); };
       v.onwaiting = () => { msg.hidden = false; msg.innerHTML = '<p>Carregando…</p>'; };
-      v.onplaying = () => { msg.hidden = true; };
+      v.onplaying = () => { started = true; clearTimeout(noStart); msg.hidden = true; log('Reproduzindo em ' + v.currentTime.toFixed(1) + ' s'); };
       v.onended = () => { if (meta.next) { msg.hidden = false; msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else { msg.hidden = false; msg.innerHTML = '<p>Fim do filme.</p>'; } };
+      // play() chamado já no clique do usuário: navegadores de celular (Android e iPhone) bloqueiam autoplay com som fora do clique
+      const tryPlay = () => v.play().then(() => { msg.hidden = true; }).catch((err) => {
+        log('play() recusado: ' + err.name);
+        if (err.name === 'NotAllowedError') { msg.hidden = false; msg.innerHTML = '<p>O aparelho pediu um toque para começar.</p><button class="pbtn main" data-a="tapplay">▶ Toque para assistir</button>'; $('[data-a=tapplay]', msg).focus(); }
+      });
+      tryPlay();
+      box.addEventListener('np:tapplay', tryPlay);
       let ccIdx = 0;
       if (v.audioTracks && v.audioTracks.length > 1) $('[data-a=audio]', box).hidden = false;
       api = {
@@ -142,13 +172,15 @@ export async function openPlayer(source, meta = {}) {
       };
     }
   } catch (e) {
-    showMsg(e.message === 'noembed' ? 'Este canal só permite assistir no YouTube ou no site oficial.' : e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', true);
+    log('Falha ao iniciar: ' + e.message);
+    showMsg(e.message === 'hls' ? 'Este aparelho não toca transmissões HLS (.m3u8) diretamente.' : e.message === 'timeout' ? 'O YouTube não respondeu. Tente de novo ou abra no YouTube.' : e.message === 'noembed' ? 'Este canal só permite assistir no YouTube ou no site oficial.' : e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', true);
   }
   timer = setInterval(tick, 500);
   const act = (a) => {
     if (a === 'back') return close();
     if (a === 'retry') { close(); return openPlayer(source, meta); }
     if (a === 'next' && meta.next) { close(); return meta.next.run(); }
+    if (a === 'tapplay') { box.dispatchEvent(new Event('np:tapplay')); return; }
     if (!api) return;
     if (a === 'play') api.paused() ? api.play() : api.pause();
     if (a === 'rew') api.seek(Math.max(0, api.time() - 10));
@@ -158,7 +190,12 @@ export async function openPlayer(source, meta = {}) {
     if (a === 'mute') { api.mute(); toast(api.muted() ? 'Som desligado' : 'Som ligado'); }
     if (a === 'cc') { const on = api.cc(); toast(on ? 'Legendas ativadas' : 'Legendas desativadas'); }
     if (a === 'audio') api.audio?.();
-    if (a === 'full') (document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen?.())?.catch?.(() => {});
+    if (a === 'full') {
+      const req = box.requestFullscreen || box.webkitRequestFullscreen;
+      const r = document.fullscreenElement ? document.exitFullscreen() : req ? req.call(box) : null;
+      if (!r && !document.fullscreenElement) { const vv = $('video', box); vv?.webkitEnterFullscreen?.(); }
+      r?.catch?.((err) => { log('Tela cheia recusada: ' + err.message); toast('Este aparelho não liberou a tela cheia'); });
+    }
     tick();
   };
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a); else if (e.target.closest('.stage')) act('play'); });
@@ -169,6 +206,6 @@ export async function openPlayer(source, meta = {}) {
     if (e.key === 'MediaRewind') act('rew'); if (e.key === 'MediaFastForward') act('fwd');
   }, true);
   playBtn.focus();
-  try { if (document.documentElement.classList.contains('tv')) box.requestFullscreen?.().catch(() => {}); } catch {}
+  try { if (document.documentElement.classList.contains('tv') && !window.NexusAndroid) box.requestFullscreen?.().catch(() => {}); } catch {}
   return close;
 }

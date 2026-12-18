@@ -775,7 +775,7 @@ export async function search(el, q) {
 /* ===================== CONFIGURAÇÕES ===================== */
 export function settings(el) {
   const k = getSetting('tmdbKey') || '';
-  el.innerHTML = pageHead('Configurações', 'Fontes de dados e curadoria familiar') + `
+  el.innerHTML = pageHead('Configurações', 'Fontes de dados e curadoria familiar', '<a class="btn" href="#/teste-player">Teste do player</a>') + `
   <form class="form" id="cfg">
     <label>Chave da API do TMDB (v3 ou token de leitura v4)
       <input type="password" id="cfg-key" value="${esc(k)}" placeholder="Cole sua chave aqui" autocomplete="off"></label>
