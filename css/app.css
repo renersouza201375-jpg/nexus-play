@@ -323,3 +323,7 @@ html.tv .foot{padding-bottom:40px}
   .phead{padding-top:20px}
 }
 .notice.age{border-left-color:var(--gold2)}.notice.age small{color:var(--mute)}
+
+/* menu do computador em telas médias: itens não se sobrepõem */
+.mainnav a{flex:none}
+@media (min-width:861px) and (max-width:1240px){.mainnav a{padding:8px 9px;font-size:13.5px;gap:5px}.mainnav a svg{display:none}.gsearch{width:min(230px,22vw)}.top{gap:12px}}

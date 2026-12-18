@@ -131,6 +131,7 @@ export function tvmItem(s) {
     imdb: s.externals?.imdb,
   };
 }
+const AUTO_POOL_BLOCK = ['Crime', 'Thriller', 'Horror', 'Adult', 'War'];
 export const tvAllowed = (s) => s && !(s.genres || []).some((g) => CONFIG.blockedTvGenres.includes(g));
 
 let seedsP;
@@ -162,6 +163,9 @@ export async function tvmTrendingPool() {
   for (const ep of [...(web || []), ...(us || [])]) {
     const s = ep.show || ep._embedded?.show;
     if (!s || !tvAllowed(s) || !s.image) continue;
+    // Lista automática (sem curadoria humana): fora crime, suspense e terror, que costumam ter classificação alta.
+    // Séries policiais curadas (Chicago P.D. etc.) entram pela lista editorial em data/seeds.json.
+    if ((s.genres || []).some((g) => AUTO_POOL_BLOCK.includes(g))) continue;
     if (['News', 'Talk Show', 'Game Show', 'Sports'].includes(s.type)) continue;
     if (!shows.has(s.id)) shows.set(s.id, { ...tvmItem(s), newEpisode: ep.number === 1 ? `Estreia da ${ep.season}ª temporada` : '' });
   }
