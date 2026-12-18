@@ -1,0 +1,18 @@
+{
+  "_sobre": "Curadoria editorial: títulos reais que sempre aparecem no catálogo. Os dados de cada um (cartaz, sinopse, temporadas, episódios, elenco) vêm da API do TVmaze/TMDB, nunca deste arquivo.",
+  "series": {
+    "chicago": ["Chicago Fire", "Chicago P.D.", "Chicago Med"],
+    "marvel": ["Loki", "WandaVision", "Hawkeye", "Ms. Marvel", "Moon Knight", "What If...?", "X-Men '97", "Agatha All Along", "Daredevil: Born Again", "Ironheart"],
+    "qualidade": ["The Chosen", "Anne with an E", "Lost in Space", "The Crown", "Heartland", "When Calls the Heart"],
+    "policiais": ["Chicago P.D.", "The Rookie", "Blue Bloods", "Brooklyn Nine-Nine", "NCIS", "Lupin"],
+    "medicas": ["Chicago Med", "Grey's Anatomy", "The Good Doctor", "New Amsterdam", "The Resident", "Call the Midwife"],
+    "investigacao": ["Sherlock", "Monk", "Castle", "Elementary", "Bones", "Murder, She Wrote"],
+    "acao": ["Loki", "Hawkeye", "The Mandalorian", "Avatar: The Last Airbender", "Percy Jackson and the Olympians", "One Piece"],
+    "historicas": ["The Chosen", "The Crown", "Downton Abbey", "Anne with an E", "Little House on the Prairie", "Call the Midwife"],
+    "ficcao": ["Lost in Space", "Loki", "Foundation", "Star Trek: Strange New Worlds", "Doctor Who", "Stranger Things"],
+    "familiares": ["The Chosen", "Anne with an E", "Heartland", "When Calls the Heart", "Bluey", "Avatar: The Last Airbender"],
+    "documentais": ["Our Planet", "Planet Earth", "Cosmos: A Spacetime Odyssey", "Formula 1: Drive to Survive", "Chef's Table", "Night on Earth"],
+    "netflix": ["Anne with an E", "Lost in Space", "Stranger Things", "Lupin", "One Piece", "Avatar: The Last Airbender", "Our Planet", "The Crown"],
+    "outras": ["The Chosen", "Loki", "The Mandalorian", "Foundation", "Chicago Fire", "Percy Jackson and the Olympians", "Bluey", "Grey's Anatomy"]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "_sobre": "Canais com link para a transmissão ou página oficial de cada emissora. O Nexus Play não retransmite sinais: cada canal abre no site ou app oficial.",
+  "categories": [
+    { "id": "abertos", "name": "TV aberta" },
+    { "id": "noticias", "name": "Notícias" },
+    { "id": "publicos", "name": "Públicos e educativos" },
+    { "id": "esportes", "name": "Esportes" },
+    { "id": "infantis", "name": "Infantis e família" },
+    { "id": "religiosos", "name": "Religiosos" }
+  ],
+  "channels": [
+    { "id": "globo", "name": "TV Globo", "cat": "abertos", "color": "#1d4ed8", "free": true, "url": "https://globoplay.globo.com/", "via": "Globoplay (sinal ao vivo gratuito com cadastro)", "tvmaze": ["TV Globo", "Globo"] },
+    { "id": "sbt", "name": "SBT", "cat": "abertos", "color": "#0ea5e9", "free": true, "url": "https://www.sbt.com.br/", "via": "Site oficial / +SBT", "tvmaze": ["SBT"] },
+    { "id": "record", "name": "Record", "cat": "abertos", "color": "#dc2626", "free": true, "url": "https://www.r7.com/", "via": "R7 / RecordPlus", "tvmaze": ["RecordTV", "Record"] },
+    { "id": "band", "name": "Band", "cat": "abertos", "color": "#f59e0b", "free": true, "url": "https://www.band.com.br/", "via": "Site oficial da Band", "tvmaze": ["Band", "Rede Bandeirantes"] },
+    { "id": "redetv", "name": "RedeTV!", "cat": "abertos", "color": "#7c3aed", "free": true, "url": "https://www.redetv.uol.com.br/", "via": "Site oficial", "tvmaze": ["RedeTV!"] },
+    { "id": "cnnbrasil", "name": "CNN Brasil", "cat": "noticias", "color": "#b91c1c", "free": true, "url": "https://www.cnnbrasil.com.br/", "via": "Site oficial e canal oficial no YouTube", "tvmaze": ["CNN Brasil"] },
+    { "id": "globonews", "name": "GloboNews", "cat": "noticias", "color": "#334155", "free": false, "url": "https://globoplay.globo.com/", "via": "Globoplay (assinatura) ou operadora de TV", "tvmaze": ["GloboNews"] },
+    { "id": "jovempan", "name": "Jovem Pan News", "cat": "noticias", "color": "#1e3a8a", "free": true, "url": "https://jovempan.com.br/", "via": "Site oficial e canal oficial no YouTube", "tvmaze": [] },
+    { "id": "bandnews", "name": "BandNews TV", "cat": "noticias", "color": "#ea580c", "free": true, "url": "https://www.band.com.br/bandnews-tv", "via": "Site oficial da Band", "tvmaze": [] },
+    { "id": "cultura", "name": "TV Cultura", "cat": "publicos", "color": "#16a34a", "free": true, "url": "https://cultura.uol.com.br/", "via": "Site oficial (ao vivo)", "tvmaze": ["TV Cultura"] },
+    { "id": "tvbrasil", "name": "TV Brasil", "cat": "publicos", "color": "#0f766e", "free": true, "url": "https://tvbrasil.ebc.com.br/", "via": "Site oficial da EBC (ao vivo)", "tvmaze": ["TV Brasil"] },
+    { "id": "futura", "name": "Canal Futura", "cat": "publicos", "color": "#65a30d", "free": true, "url": "https://futura.frm.org.br/", "via": "Site oficial / Globoplay", "tvmaze": ["Canal Futura"] },
+    { "id": "tvcamara", "name": "TV Câmara", "cat": "publicos", "color": "#15803d", "free": true, "url": "https://www.camara.leg.br/tv", "via": "Site oficial da Câmara dos Deputados", "tvmaze": [] },
+    { "id": "tvsenado", "name": "TV Senado", "cat": "publicos", "color": "#1d4ed8", "free": true, "url": "https://www12.senado.leg.br/tv", "via": "Site oficial do Senado", "tvmaze": [] },
+    { "id": "sportv", "name": "SporTV", "cat": "esportes", "color": "#16a34a", "free": false, "url": "https://globoplay.globo.com/", "via": "Globoplay + canais ou operadora", "tvmaze": [] },
+    { "id": "espn", "name": "ESPN", "cat": "esportes", "color": "#dc2626", "free": false, "url": "https://www.disneyplus.com/pt-br", "via": "Disney+ ou operadora de TV", "tvmaze": [] },
+    { "id": "cazetv", "name": "CazéTV", "cat": "esportes", "color": "#facc15", "free": true, "url": "https://www.youtube.com/@CazeTV", "via": "Canal oficial no YouTube", "tvmaze": [] },
+    { "id": "tntsports", "name": "TNT Sports", "cat": "esportes", "color": "#111827", "free": false, "url": "https://www.max.com/br/pt", "via": "HBO Max ou operadora de TV", "tvmaze": [] },
+    { "id": "premiere", "name": "Premiere", "cat": "esportes", "color": "#047857", "free": false, "url": "https://premiere.globo.com/", "via": "Assinatura Premiere", "tvmaze": [] },
+    { "id": "gloob", "name": "Gloob", "cat": "infantis", "color": "#ec4899", "free": false, "url": "https://globoplay.globo.com/", "via": "Globoplay + canais ou operadora", "tvmaze": ["Gloob"] },
+    { "id": "discoverykids", "name": "Discovery Kids", "cat": "infantis", "color": "#22c55e", "free": false, "url": "https://www.max.com/br/pt", "via": "HBO Max ou operadora de TV", "tvmaze": ["Discovery Kids"] },
+    { "id": "tvratimbum", "name": "TV Rá-Tim-Bum", "cat": "infantis", "color": "#f97316", "free": false, "url": "https://cultura.uol.com.br/", "via": "Operadora de TV / Cultura", "tvmaze": [] },
+    { "id": "cancaonova", "name": "TV Canção Nova", "cat": "religiosos", "color": "#2563eb", "free": true, "url": "https://tv.cancaonova.com/", "via": "Site oficial (ao vivo)", "tvmaze": [] },
+    { "id": "aparecida", "name": "TV Aparecida", "cat": "religiosos", "color": "#1e40af", "free": true, "url": "https://www.a12.com/tv", "via": "Portal A12 (ao vivo)", "tvmaze": [] },
+    { "id": "redevida", "name": "Rede Vida", "cat": "religiosos", "color": "#0369a1", "free": true, "url": "https://www.redevida.com.br/", "via": "Site oficial", "tvmaze": [] }
+  ]
+}

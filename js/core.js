@@ -1,0 +1,202 @@
+// Utilidades: cache, armazenamento, formatação e componentes visuais.
+import { CONFIG } from './config.js';
+
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const stripHtml = (h) => String(h ?? '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').trim();
+
+/* ---------- Armazenamento seguro ---------- */
+const ls = {
+  get(k, d = null) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* cheio ou bloqueado */ } },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+export const storage = ls;
+
+export function getSetting(k) {
+  const s = ls.get('np:settings', {});
+  const v = s[k] ?? CONFIG[k];
+  if (k === 'maxCertification') { const cap = ageCap(); if (cap && CERTS.indexOf(cap) < CERTS.indexOf(v)) return cap; }
+  return v;
+}
+
+/* ---------- Faixa etária da Google Play (ECA Digital), só no app Android ----------
+   Usada apenas para limitar a classificação indicativa de crianças e adolescentes.
+   Não é enviada a nenhum servidor. O PIN continua valendo para o resto do controle parental. */
+export const CERTS = ['L', '10', '12', '14', '16', '18'];
+export function capForAge(lower, upper) {
+  if (lower == null && upper == null) return null;
+  const top = upper ?? Infinity;
+  if (top <= 12) return '10';   // até 12 anos
+  if (top <= 15) return '12';   // 13 a 15 anos
+  if (top <= 17) return '16';   // 16 e 17 anos
+  return null;                  // 18 ou mais: vale a configuração do perfil
+}
+export function ageCap() { const a = ls.get('np:agesignal', null); return a ? capForAge(a.lower, a.upper) : null; }
+export function ageSignal() { return ls.get('np:agesignal', null); }
+export function applyAgeSignal(sig) {
+  if (!sig || sig.status !== 'shared') return false; // sem resposta nova: mantém a última proteção conhecida
+  const prev = ls.get('np:agesignal', null);
+  ls.set('np:agesignal', { lower: sig.lower ?? null, upper: sig.upper ?? null, source: sig.source || '', at: Date.now() });
+  return !prev || prev.lower !== (sig.lower ?? null) || prev.upper !== (sig.upper ?? null);
+}
+export function setSetting(k, v) { const s = ls.get('np:settings', {}); s[k] = v; ls.set('np:settings', s); }
+
+/* ---------- Fetch com cache (memória + localStorage) ---------- */
+const mem = new Map();
+const inflight = new Map();
+function pruneCache() {
+  try {
+    const keys = Object.keys(localStorage).filter((k) => k.startsWith('np:c:'));
+    const items = keys.map((k) => [k, ls.get(k)?.t || 0]).sort((a, b) => a[1] - b[1]);
+    items.slice(0, Math.ceil(items.length / 2)).forEach(([k]) => ls.del(k));
+  } catch {}
+}
+export async function cachedJson(url, { minutes = 60, headers, key } = {}) {
+  const ck = 'np:c:' + (key || url);
+  const now = Date.now();
+  const m = mem.get(ck);
+  if (m && now - m.t < minutes * 60e3) return m.d;
+  const stored = ls.get(ck);
+  if (stored && now - stored.t < minutes * 60e3) { mem.set(ck, stored); return stored.d; }
+  if (inflight.has(ck)) return inflight.get(ck);
+  const p = (async () => {
+    try {
+      const r = await fetch(url, { headers });
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      const rec = { t: Date.now(), d };
+      mem.set(ck, rec);
+      try { localStorage.setItem(ck, JSON.stringify(rec)); } catch { pruneCache(); }
+      return d;
+    } catch (e) {
+      if (stored) return stored.d; // dado antigo é melhor que nada (offline)
+      throw e;
+    } finally { inflight.delete(ck); }
+  })();
+  inflight.set(ck, p);
+  return p;
+}
+
+// Fila com limite de taxa (TVmaze: 20 chamadas / 10 s), com prioridade para o que a tela pede agora
+export function rateLimited(perWindow, windowMs) {
+  const stamps = [], waiting = [];
+  let timer = null;
+  const pump = () => {
+    timer = null;
+    const now = Date.now();
+    while (stamps.length && now - stamps[0] > windowMs) stamps.shift();
+    while (waiting.length && stamps.length < perWindow) { stamps.push(Date.now()); const j = waiting.shift(); j.fn().then(j.res, j.rej); }
+    if (waiting.length && !timer) timer = setTimeout(pump, windowMs - (Date.now() - stamps[0]) + 20);
+  };
+  return function run(fn, prio = 0) {
+    return new Promise((res, rej) => {
+      const job = { fn, res, rej, prio };
+      const i = waiting.findIndex((w) => w.prio < prio);
+      i < 0 ? waiting.push(job) : waiting.splice(i, 0, job);
+      pump();
+    });
+  };
+}
+
+/* ---------- Datas (horário de Brasília) ---------- */
+const TZ = CONFIG.timezone;
+export const fmtTime = (d) => new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(d));
+export const fmtDate = (d, opts = { day: '2-digit', month: 'short', year: 'numeric' }) => {
+  if (!d) return '';
+  const dt = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00:00') : new Date(d);
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, ...opts }).format(dt);
+};
+export function ymdBR(offsetDays = 0) {
+  const d = new Date(Date.now() + offsetDays * 864e5);
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+  return p; // AAAA-MM-DD
+}
+export const todayBR = () => ymdBR(0);
+export const yearOf = (d) => (d ? String(d).slice(0, 4) : '');
+export const fmtRuntime = (m) => (m ? (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}min` : `${m} min`) : '');
+
+/* ---------- Minha lista ---------- */
+export const myList = {
+  all() { return ls.get('np:mylist', []); },
+  has(id) { return this.all().some((x) => x.id === id); },
+  toggle(item) {
+    const list = this.all();
+    const i = list.findIndex((x) => x.id === item.id);
+    if (i >= 0) list.splice(i, 1); else list.unshift({ id: item.id, title: item.title, poster: item.poster, kind: item.kind, year: item.year, added: Date.now() });
+    ls.set('np:mylist', list);
+    return i < 0;
+  },
+};
+
+/* ---------- Disponibilidade ---------- */
+export const AVAIL = {
+  free: { label: 'Grátis', cls: 'free', long: 'Disponível gratuitamente' },
+  sub: { label: 'Assinatura', cls: 'sub', long: 'Disponível em assinatura' },
+  rent: { label: 'Aluguel/compra', cls: 'rent', long: 'Disponível para aluguel ou compra' },
+  cinema: { label: 'Nos cinemas', cls: 'cinema', long: 'Em cartaz no cinema' },
+  soon: { label: 'Em breve', cls: 'soon', long: 'Ainda não disponível para assistir' },
+  unknown: { label: 'Consultar', cls: 'unknown', long: 'Disponibilidade não informada pela fonte' },
+};
+const CERT_ORDER = CERTS;
+export const certAllowed = (c) => !c || CERT_ORDER.indexOf(c) <= CERT_ORDER.indexOf(getSetting('maxCertification'));
+export const certBadge = (c) => (c ? `<span class="cert c${esc(c)}" title="Classificação indicativa">${esc(c)}</span>` : '');
+
+/* ---------- Cards ---------- */
+// item: {id, kind:'movie'|'tv', title, poster, backdrop, year, rating, avail, platform, href}
+export function card(item, { rank } = {}) {
+  const a = item.avail ? AVAIL[item.avail] : null;
+  const img = item.poster
+    ? `<img loading="lazy" src="${esc(item.poster)}" alt="" onerror="this.remove()">`
+    : '';
+  return `<a class="card" href="${esc(item.href)}" data-id="${esc(item.id)}" data-nav>
+    <div class="poster">${img}<span class="ph">${esc(item.title)}</span>
+      ${rank ? `<span class="rank">${rank}</span>` : ''}
+      ${a ? `<span class="badge ${a.cls}">${a.label}</span>` : ''}
+    </div>
+    <div class="meta"><b>${esc(item.title)}</b><small>${esc([item.year, item.platform].filter(Boolean).join(' · '))}</small></div>
+  </a>`;
+}
+
+export function shelf(title, items, { id, more, ranked, note } = {}) {
+  const uniq = dedupe(items);
+  if (!uniq.length) return '';
+  return `<section class="shelf" ${id ? `id="${esc(id)}"` : ''}>
+    <header><h2>${esc(title)}</h2>${note ? `<span class="note">${esc(note)}</span>` : ''}
+      <span class="sp"></span>
+      ${more ? `<a class="more" href="${esc(more)}">Ver tudo</a>` : ''}
+      <button class="arrow" data-dir="-1" aria-label="Anterior">‹</button><button class="arrow" data-dir="1" aria-label="Próximo">›</button>
+    </header>
+    <div class="row">${uniq.map((it, i) => card(it, { rank: ranked ? i + 1 : 0 })).join('')}</div>
+  </section>`;
+}
+
+export function grid(items) {
+  const uniq = dedupe(items);
+  return uniq.length ? `<div class="grid">${uniq.map((it) => card(it)).join('')}</div>` : empty('Nenhum título encontrado com esses filtros.');
+}
+
+export function dedupe(items) {
+  const seen = new Set();
+  return (items || []).filter((it) => {
+    if (!it) return false;
+    const k = it.id;
+    const t = (it.title || '').toLowerCase() + '|' + (it.kind || '');
+    if (seen.has(k) || seen.has(t)) return false;
+    seen.add(k); seen.add(t);
+    return true;
+  });
+}
+
+export const empty = (msg, extra = '') => `<div class="empty"><p>${esc(msg)}</p>${extra}</div>`;
+export const loading = (n = 1) => Array.from({ length: n }, () => `<section class="shelf skel"><header><h2>&nbsp;</h2></header><div class="row">${'<div class="card"><div class="poster"></div></div>'.repeat(8)}</div></section>`).join('');
+export const errorBox = (msg) => `<div class="empty err"><p>${esc(msg)}</p><button class="btn" onclick="location.reload()">Tentar novamente</button></div>`;
+
+export function toast(msg) {
+  let t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200);
+}

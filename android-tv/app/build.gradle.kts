@@ -1,0 +1,64 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// Assinatura para a Google Play: crie android-tv/keystore.properties (não vai para o Git)
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+android {
+    namespace = "com.nexusplay.tv"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.nexusplay.tv"
+        minSdk = 23          // Android TV 6.0+ e todos os Fire TV Stick atuais
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
+        // Endereço do site publicado. Vazio = usa a cópia do app embutida no APK.
+        buildConfigField("String", "REMOTE_URL", "\"\"")
+    }
+
+    signingConfigs {
+        if (keystoreProps.isNotEmpty()) create("release") {
+            storeFile = file(keystoreProps["storeFile"] as String)
+            storePassword = keystoreProps["storePassword"] as String
+            keyAlias = keystoreProps["keyAlias"] as String
+            keyPassword = keystoreProps["keyPassword"] as String
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            if (keystoreProps.isNotEmpty()) signingConfig = signingConfigs.getByName("release")
+        }
+    }
+    buildFeatures { buildConfig = true }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+// Copia o app web (pasta raiz do projeto) para dentro do APK, sem testes nem o próprio projeto Android.
+val copyWeb by tasks.registering(Copy::class) {
+    from(rootProject.file("..")) {
+        include("index.html", "manifest.webmanifest", "sw.js", "css/**", "js/**", "data/**", "icons/**")
+    }
+    into(layout.projectDirectory.dir("src/main/assets/www"))
+}
+tasks.named("preBuild") { dependsOn(copyWeb) }
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-splashscreen:1.0.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.webkit:webkit:1.12.1")
+    // Faixa etária da Google Play (ECA Digital). Versão conferida nas notas de versão oficiais (nov/2026).
+    implementation("com.google.android.play:age-signals:0.0.6")
+}

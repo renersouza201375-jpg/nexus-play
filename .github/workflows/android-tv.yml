@@ -1,0 +1,37 @@
+name: Gerar APK/AAB Android TV
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android-tv/**', 'js/**', 'css/**', 'index.html', 'data/**']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    defaults: { run: { working-directory: android-tv } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: APK de teste (debug)
+        run: gradle assembleDebug
+      - name: Assinatura para a Google Play (opcional)
+        if: env.HAS_KEY == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+          printf "storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" "$PWD/release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+          gradle bundleRelease assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-play-tv
+          path: |
+            android-tv/app/build/outputs/apk/**/*.apk
+            android-tv/app/build/outputs/bundle/**/*.aab

@@ -1,0 +1,90 @@
+// Perfis locais e controle parental por PIN.
+// Observação: sem servidor, os perfis ficam neste aparelho. A sincronização entre
+// celular e TV exige um backend de contas (ver README, seção "Contas").
+import { $, $$, esc, storage, toast, setSetting, getSetting, empty, ageCap, ageSignal, CERTS as CERT_LIST } from './core.js';
+import { resume } from './player.js';
+
+const CERTS = ['L', '10', '12', '14', '16', '18'];
+async function hash(pin) {
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nexus:' + pin)); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+  catch { let h = 0; for (const c of 'nexus:' + pin) h = (h * 31 + c.charCodeAt(0)) | 0; return 'w' + h; }
+}
+let unlocked = false;
+
+function ageBanner() {
+  const a = ageSignal();
+  if (!a) return '';
+  const cap = ageCap();
+  const range = a.upper != null ? `${a.lower ?? 0} a ${a.upper} anos` : `${a.lower} anos ou mais`;
+  return `<section class="sect"><div class="notice age">
+    <b>Faixa etária informada pela Google Play: ${esc(range)}.</b>
+    ${cap ? ` O catálogo fica limitado à classificação ${cap === 'L' ? 'Livre' : 'até ' + esc(cap) + ' anos'} em todos os perfis deste aparelho. Para mudar, o responsável ajusta a idade na conta Google (Family Link).` : ' Vale a classificação escolhida em cada perfil.'}
+    <br><small>Usamos essa informação só para proteger crianças e adolescentes, conforme o ECA Digital. Ela não sai deste aparelho.</small></div></section>`;
+}
+
+export const profiles = {
+  list() { const l = storage.get('np:profiles', null); if (l?.length) return l; const d = [{ id: 'p1', name: 'Família', cert: getSetting('maxCertification'), kids: false }]; storage.set('np:profiles', d); return d; },
+  current() { const id = storage.get('np:profile', 'p1'); return this.list().find((p) => p.id === id) || this.list()[0]; },
+  use(id) { storage.set('np:profile', id); const p = this.current(); setSetting('maxCertification', p.cert); unlocked = false; },
+  save(list) { storage.set('np:profiles', list); },
+  hasPin() { return !!storage.get('np:pin', null); },
+  // Rotas que exigem PIN quando o controle parental está ativo
+  locked(route) { return this.hasPin() && !unlocked && (route === 'config' || (route === 'perfil' && this.current().kids)); },
+  gate(onOk) {
+    const d = document.createElement('div');
+    d.className = 'modal';
+    d.innerHTML = `<form class="mbox pin"><h3>Controle parental</h3><p>Digite o PIN de 4 dígitos para continuar.</p>
+      <input id="pin-in" inputmode="numeric" pattern="[0-9]*" maxlength="4" type="password" autocomplete="off" aria-label="PIN">
+      <p class="err" id="pin-err" hidden>PIN incorreto.</p>
+      <div class="acts"><button class="btn gold">Confirmar</button><button type="button" class="btn ghost x">Cancelar</button></div></form>`;
+    document.body.append(d);
+    const inp = $('#pin-in', d); inp.focus();
+    $('.x', d).onclick = () => { d.remove(); if (location.hash.startsWith('#/config') || location.hash.startsWith('#/perfil')) location.hash = '#/'; };
+    $('form', d).onsubmit = async (e) => {
+      e.preventDefault();
+      if ((await hash(inp.value)) === storage.get('np:pin')) { unlocked = true; d.remove(); onOk(); }
+      else { $('#pin-err', d).hidden = false; inp.value = ''; inp.focus(); }
+    };
+  },
+  page(el) {
+    const cur = this.current();
+    const list = this.list();
+    const cont = resume.all();
+    const cap = ageCap();
+    el.innerHTML = `<div class="phead"><div><h1>Perfil</h1><p>Quem está assistindo, controle parental e continuar assistindo</p></div></div>
+      <section class="sect"><h2>Quem está assistindo?</h2><div class="profiles">${list.map((p) => `<button class="prof${p.id === cur.id ? ' on' : ''}" data-p="${p.id}"><span>${esc(p.name[0])}</span><b>${esc(p.name)}</b><small>${p.kids ? 'Infantil · ' : ''}até ${esc(p.cert)}</small></button>`).join('')}
+        <button class="prof add" id="p-add"><span>+</span><b>Novo perfil</b></button></div></section>
+      ${ageBanner()}
+      <section class="sect"><h2>Controle parental</h2>
+        <form class="form" id="p-form">
+          <label>Nome do perfil<input id="p-name" value="${esc(cur.name)}" maxlength="20"></label>
+          <label>Classificação máxima deste perfil<select id="p-cert">${CERTS.map((c) => `<option${c === cur.cert ? ' selected' : ''}${cap && CERTS.indexOf(c) > CERTS.indexOf(cap) ? ' disabled' : ''}>${c}</option>`).join('')}</select></label>
+          <label class="check"><input type="checkbox" id="p-kids"${cur.kids ? ' checked' : ''}> Perfil infantil (exige PIN para sair ou mudar configurações)</label>
+          <label>${this.hasPin() ? 'Trocar PIN (4 dígitos)' : 'Criar PIN de 4 dígitos'}<input id="p-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="••••"></label>
+          <div class="acts"><button class="btn gold">Salvar perfil</button>${this.hasPin() ? '<button type="button" class="btn ghost" id="p-nopin">Remover PIN</button>' : ''}${list.length > 1 ? '<button type="button" class="btn ghost" id="p-del">Excluir perfil</button>' : ''}</div>
+        </form>
+        <p class="muted">Perfis e lista ficam salvos neste aparelho. A sincronização da conta entre celular e TV depende de um servidor de contas, ainda não configurado.</p>
+      </section>
+      <section class="sect"><h2>Continuar assistindo</h2>${cont.length ? `<div class="row">${cont.map((r) => `<button class="card resume" data-r="${esc(r.id)}"><div class="poster">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : ''}<span class="ph">${esc(r.title)}</span><span class="prog"><i style="width:${Math.min(100, r.t / r.d * 100)}%"></i></span></div><div class="meta"><b>${esc(r.title)}</b><small>Trailer</small></div></button>`).join('')}</div>` : empty('Nada em andamento. Trailers assistidos no Nexus Play aparecem aqui; filmes e séries de plataformas parceiras continuam no app de cada serviço.')}</section>`;
+    $$('[data-p]', el).forEach((b) => b.onclick = () => {
+      const go = () => { this.use(b.dataset.p); toast('Perfil: ' + this.current().name); this.page(el); };
+      cur.kids && this.hasPin() && !unlocked ? this.gate(go) : go();
+    });
+    $('#p-add', el).onclick = () => { const l = this.list(); const id = 'p' + Date.now(); l.push({ id, name: 'Perfil ' + (l.length + 1), cert: '12', kids: false }); this.save(l); this.use(id); this.page(el); };
+    $('#p-form', el).onsubmit = async (e) => {
+      e.preventDefault();
+      const pin = $('#p-pin', el).value;
+      if (pin && !/^\d{4}$/.test(pin)) { toast('O PIN precisa ter 4 números'); return; }
+      const kids = $('#p-kids', el).checked;
+      if (kids && !this.hasPin() && !pin) { toast('Crie um PIN para o perfil infantil'); return; }
+      const l = this.list().map((p) => p.id === cur.id ? { ...p, name: $('#p-name', el).value.trim() || p.name, cert: $('#p-cert', el).value, kids } : p);
+      this.save(l); setSetting('maxCertification', $('#p-cert', el).value);
+      if (pin) storage.set('np:pin', await hash(pin));
+      toast('Perfil salvo'); this.page(el);
+      const who = $('.who'); if (who) who.textContent = this.current().name[0];
+    };
+    $('#p-nopin', el)?.addEventListener('click', () => this.gate(() => { storage.del('np:pin'); toast('PIN removido'); this.page(el); }));
+    $('#p-del', el)?.addEventListener('click', () => { this.save(this.list().filter((p) => p.id !== cur.id)); this.use(this.list()[0].id); this.page(el); });
+    $$('[data-r]', el).forEach((b) => b.onclick = () => { const r = resume.get(b.dataset.r); if (r) import('./player.js').then((m) => m.openPlayer(r.source, { title: r.title, poster: r.poster })); });
+  },
+};

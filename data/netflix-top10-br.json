@@ -1,0 +1,8 @@
+{
+  "source": "https://www.netflix.com/tudum/top10/brazil",
+  "week": null,
+  "updated": null,
+  "films": [],
+  "tv": [],
+  "_sobre": "Preenchido automaticamente pelo processo scripts/update-data.mjs a partir do arquivo oficial do Netflix Top 10. Fica vazio até a primeira execução: o app mostra o aviso em vez de inventar um ranking."
+}

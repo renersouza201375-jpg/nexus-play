@@ -1,0 +1,2 @@
+Abra a pasta android-tv no Android Studio: ele cria o Gradle Wrapper automaticamente.
+Pela linha de comando, com o Gradle instalado: gradle wrapper --gradle-version 8.10.2

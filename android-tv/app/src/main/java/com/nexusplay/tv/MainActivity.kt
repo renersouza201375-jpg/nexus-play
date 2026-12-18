@@ -1,0 +1,154 @@
+package com.nexusplay.tv
+
+import android.annotation.SuppressLint
+import android.app.UiModeManager
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Bundle
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.webkit.*
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.webkit.WebViewAssetLoader
+
+/**
+ * Nexus Play para Android TV, Google TV e Fire TV.
+ * Mostra o mesmo app web (mesmo catálogo, mesmas APIs) em modo TV:
+ * setas do controle movem o foco, OK seleciona, Voltar retorna.
+ */
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var web: WebView
+    private var fullView: View? = null
+    private var fullCallback: WebChromeClient.CustomViewCallback? = null
+
+    private val localHost = "appassets.androidplatform.net"
+    @Volatile private var ageSignalJson: String? = null
+
+    /** Ponte lida pelo app web (js/profile.js) para aplicar a curadoria pela faixa etária. */
+    inner class Bridge {
+        @JavascriptInterface fun getAgeSignal(): String? = ageSignalJson
+    }
+
+    private fun deliverAgeSignal(json: String) {
+        ageSignalJson = json
+        runOnUiThread { web.evaluateJavascript("window.NexusAgeSignal && window.NexusAgeSignal($json)", null) }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        val root = FrameLayout(this)
+        web = WebView(this)
+        root.addView(web, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
+
+        val isTv = (getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature("android.software.leanback") ||
+            packageManager.hasSystemFeature("amazon.hardware.fire_tv")
+
+        // Serve o app embutido por https:// (necessário para módulos JS e APIs com CORS)
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/www/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
+
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            loadWithOverviewMode = true
+            useWideViewPort = true
+            cacheMode = WebSettings.LOAD_DEFAULT
+            if (isTv) userAgentString = "$userAgentString NexusPlayTV/${BuildConfig.VERSION_NAME}"
+        }
+        web.addJavascriptInterface(Bridge(), "NexusAndroid")
+        web.isFocusable = true
+        web.isFocusableInTouchMode = true
+        web.setBackgroundColor(0xFF0A0A0B.toInt())
+
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(request.url)
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url
+                val host = url.host ?: ""
+                val remote = BuildConfig.REMOTE_URL
+                val internal = host == localHost || (remote.isNotEmpty() && url.toString().startsWith(remote))
+                if (internal) return false
+                // Links para serviços oficiais (Globoplay, Netflix, Disney+, YouTube...): abre o app instalado ou o navegador
+                openExternal(url)
+                return true
+            }
+
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame) {
+                    view.loadData(
+                        "<html><body style='background:#0a0a0b;color:#f4f1ea;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0'>" +
+                        "<div style='text-align:center'><h1 style='color:#d4af37'>Sem conexão</h1><p>Verifique a internet da TV e pressione OK para tentar de novo.</p>" +
+                        "<button autofocus onclick='history.back()' style='font-size:24px;padding:12px 28px;background:#d4af37;border:0;border-radius:8px'>Tentar novamente</button></div></body></html>",
+                        "text/html", "utf-8")
+                }
+            }
+        }
+
+        // Vídeo em tela cheia (trailers)
+        web.webChromeClient = object : WebChromeClient() {
+            override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                fullView = view; fullCallback = callback
+                (window.decorView as FrameLayout).addView(view, FrameLayout.LayoutParams(-1, -1))
+                web.visibility = View.GONE
+            }
+            override fun onHideCustomView() {
+                (window.decorView as FrameLayout).removeView(fullView)
+                fullView = null; fullCallback?.onCustomViewHidden(); fullCallback = null
+                web.visibility = View.VISIBLE; web.requestFocus()
+            }
+        }
+
+        if (savedInstanceState != null) web.restoreState(savedInstanceState)
+        else {
+            val start = BuildConfig.REMOTE_URL.ifEmpty { "https://$localHost/www/index.html" }
+            web.loadUrl(if (isTv) "$start${if (start.contains('?')) "&" else "?"}tv=1" else start)
+        }
+        web.requestFocus()
+
+        // Faixa etária da Google Play: consultada a cada abertura do app
+        AgeSignals.fetch(this) { deliverAgeSignal(it) }
+    }
+
+    private fun openExternal(url: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, "Abra no celular ou no app oficial: $url", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // Botão Voltar do controle: primeiro o app web tenta voltar; na tela inicial, sai.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+            if (fullView != null) { web.webChromeClient?.onHideCustomView(); return true }
+            web.evaluateJavascript("(window.NexusBack && window.NexusBack()) ? 'ok' : 'exit'") { r ->
+                if (r?.contains("exit") == true) finish()
+            }
+            return true
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_BACK) return true
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }
+    override fun onPause() { super.onPause(); web.onPause() }
+    override fun onResume() { super.onResume(); web.onResume() }
+}
