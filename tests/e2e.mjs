@@ -138,7 +138,7 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
   ok(`${dname}: filtro de categoria em TV ao vivo`, (await page.locator('.sect h2').allTextContents()).join() === 'Públicos e educativos');
   await page.locator('.channel').first().click();
   await page.waitForTimeout(800);
-  ok(`${dname}: canal abre página com transmissão oficial`, (await page.locator('.chhead .btn.gold').getAttribute('href')).startsWith('https://'));
+  ok(`${dname}: canal abre página com transmissão oficial`, await (async () => { const b = page.locator('.chhead .btn.gold').first(); const live = await b.getAttribute('data-live'); const href = await b.getAttribute('href'); return live !== null || (href || '').startsWith('https://'); })());
   // busca global
   await page.goto(base + '#/');
   await page.waitForTimeout(500);
@@ -200,6 +200,33 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
   await page.goto(base + '?tv=1#/esportes/hoje'); await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(shots, 'tv-esportes.png') });
   ok('TV: sem erros de JavaScript', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
+// ---------- Assistir dentro do app (canais oficiais e clássicos) e área do responsável escondida ----------
+{
+  const { ctx, page, errors } = await setup({ viewport: { width: 1440, height: 900 } });
+  page.setDefaultTimeout(8000);
+  try {
+    await page.goto(base + '#/');
+    await page.waitForSelector('.live-tile', { timeout: 15000 });
+    ok('App: início mostra TV ao vivo grátis no app', (await page.locator('.live-tile').count()) >= 5);
+    ok('App: início mostra clássicos grátis', (await page.locator('.card[href^="#/classico/"]').count()) >= 5);
+    ok('App: rodapé não mostra configurações', (await page.locator('.foot a[href="#/config"], #tvtoggle').count()) === 0);
+    await page.locator('.live-tile').first().click(); await page.waitForTimeout(600);
+    ok('App: canal ao vivo abre no player do app', (await page.locator('.player.is-live').count()) === 1);
+    await page.click('.player [data-a=back]');
+    await page.goto(base + '#/classico/gullivers_travels1939'); await page.waitForTimeout(800);
+    ok('App: ficha do clássico com botão Assistir agora', (await page.locator('#play').count()) === 1);
+    await page.click('#play'); await page.waitForTimeout(500);
+    ok('App: clássico toca no player do app', (await page.locator('.player video').count()) === 1);
+    await page.click('.player [data-a=back]');
+    await page.goto(base + '#/canal/cnnbrasil'); await page.waitForTimeout(800);
+    ok('App: página do canal tem Assistir ao vivo aqui', (await page.locator('.chhead [data-live]').count()) === 1);
+    await page.goto(base + '#/perfil'); await page.waitForTimeout(400);
+    ok('App: área do responsável fica dentro de Perfil', (await page.locator('a[href="#/config"]').count()) === 1);
+  } catch (e) { ok('App: fluxo completo sem travar', false, e.message.split('\n')[0]); }
+  ok('App: sem erros de JavaScript', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
 }
 

@@ -32,7 +32,7 @@ function shell() {
     <a class="who" href="#/perfil" data-nav title="Perfil">${esc(prof?.name?.[0] || '?')}</a>
   </header>
   <main id="main" tabindex="-1"></main>
-  <footer class="foot"><span>NEXUS PLAY</span><a href="#/em-alta">Em alta nas plataformas</a><a href="#/perfil">Perfil e controle parental</a><a href="#/config">Configurações e fontes</a><button class="linklike" id="tvtoggle">${isTV ? 'Sair do modo TV' : 'Modo TV'}</button></footer>
+  <footer class="foot"><span>NEXUS PLAY</span><a href="#/em-alta">Em alta nas plataformas</a><a href="#/perfil">Perfil</a><small>Dados de filmes e séries: TMDB e TVmaze. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</small></footer>
   <nav class="bottomnav" aria-label="Menu inferior">
     ${NAV.filter(([id]) => ['inicio', 'filmes', 'series', 'esportes'].includes(id)).map(([id, t, h, d]) => `<a href="${h}" data-route="${id}">${icon(d)}<span>${t}</span></a>`).join('')}
     <button id="more">${icon('M4 6h16M4 12h16M4 18h16')}<span>Mais</span></button>
@@ -42,12 +42,10 @@ function shell() {
     <a href="#/busca">${icon('M10 3a7 7 0 105 12l5 5 1.5-1.5-5-5A7 7 0 0010 3z')}<span>Buscar</span></a>
     <a href="#/em-alta">${icon('M3 17l6-6 4 4 8-8')}<span>Em alta</span></a>
     <a href="#/perfil">${icon('M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0')}<span>Perfil</span></a>
-    <a href="#/config">${icon('M12 8a4 4 0 100 8 4 4 0 000-8z')}<span>Configurações</span></a>
   </div></div>`;
   $('#gsearch').onsubmit = (e) => { e.preventDefault(); const q = $('#gq').value.trim(); if (q) location.hash = '#/busca/' + encodeURIComponent(q); $('#gq').blur(); };
   $('#more').onclick = () => { $('#sheet').hidden = !$('#sheet').hidden; };
   $('#sheet').onclick = (e) => { if (e.target.id === 'sheet' || e.target.closest('a')) $('#sheet').hidden = true; };
-  $('#tvtoggle').onclick = () => { storage.set('np:tvmode', !isTV); location.search = isTV ? '' : '?tv=1'; };
 }
 
 /* ---------- Roteador ---------- */
@@ -56,6 +54,7 @@ const ROUTES = {
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], lancamentos: ['lancamentos', P.releases],
   'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
+  classico: ['filmes', P.classic],
 };
 let token = 0;
 async function route() {

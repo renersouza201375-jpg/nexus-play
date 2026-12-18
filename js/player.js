@@ -28,16 +28,17 @@ export const resume = {
  * openPlayer({ youtube: 'id' } | { src: 'https://…mp4', tracks:[{src,lang,label}] }, { title, poster, itemHref })
  */
 export async function openPlayer(source, meta = {}) {
-  const id = source.youtube ? 'yt:' + source.youtube : 'src:' + source.src;
-  const start = resume.get(id)?.t || 0;
+  const live = !!source.youtubeChannel;
+  const id = live ? 'live:' + source.youtubeChannel : source.youtube ? 'yt:' + source.youtube : 'src:' + source.src;
+  const start = live ? 0 : resume.get(id)?.t || 0;
   const box = document.createElement('div');
-  box.className = 'player';
+  box.className = 'player' + (live ? ' is-live' : '');
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', 'Player: ' + (meta.title || ''));
   box.innerHTML = `
     <div class="stage" id="pl-stage"></div>
     <div class="pl-ui">
-      <div class="pl-top"><button class="pbtn" data-a="back" aria-label="Voltar">‹ Voltar</button><h3>${esc(meta.title || '')}</h3></div>
+      <div class="pl-top"><button class="pbtn" data-a="back" aria-label="Voltar">‹ Voltar</button><h3>${esc(meta.title || '')}</h3>${live ? '<span class="tag live">AO VIVO</span>' : ''}</div>
       <div class="pl-msg" hidden></div>
       <div class="pl-bottom">
         <div class="pl-bar" tabindex="0" role="slider" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
@@ -68,7 +69,7 @@ export async function openPlayer(source, meta = {}) {
   let timer;
   const close = () => {
     clearInterval(timer);
-    try { if (api) resume.save({ id, t: api.time(), d: api.duration(), title: meta.title, poster: meta.poster, href: meta.itemHref, source, at: Date.now() }); } catch {}
+    try { if (api && !live) resume.save({ id, t: api.time(), d: api.duration(), title: meta.title, poster: meta.poster, href: meta.itemHref, source, at: Date.now() }); } catch {}
     try { api?.destroy(); } catch {}
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.body.classList.remove('noscroll');
@@ -87,15 +88,15 @@ export async function openPlayer(source, meta = {}) {
   };
 
   try {
-    if (source.youtube) {
+    if (source.youtube || live) {
       if (!navigator.onLine) throw new Error('offline');
       const YT = await loadYT();
       const el = document.createElement('div'); $('#pl-stage', box).append(el);
       let ccOn = false;
       await new Promise((res) => {
         const p = new YT.Player(el, {
-          videoId: source.youtube, host: 'https://www.youtube-nocookie.com',
-          playerVars: { autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, start: Math.floor(start), cc_lang_pref: 'pt', hl: 'pt-BR', fs: 0, iv_load_policy: 3 },
+          videoId: live ? 'live_stream' : source.youtube, host: live ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com',
+          playerVars: { ...(live ? { channel: source.youtubeChannel } : {}), autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, start: Math.floor(start), cc_lang_pref: 'pt', hl: 'pt-BR', fs: 0, iv_load_policy: 3 },
           events: {
             onReady: () => { api = {
               play: () => p.playVideo(), pause: () => p.pauseVideo(), paused: () => p.getPlayerState() !== 1,
@@ -105,7 +106,7 @@ export async function openPlayer(source, meta = {}) {
               cc: () => { ccOn = !ccOn; try { if (ccOn) { p.loadModule('captions'); p.setOption('captions', 'track', { languageCode: 'pt' }); } else p.unloadModule('captions'); } catch {} return ccOn; },
               destroy: () => p.destroy(),
             }; res(); },
-            onError: (e) => showMsg({ 2: 'Vídeo inválido.', 5: 'Este vídeo não pode ser reproduzido aqui.', 100: 'Vídeo removido ou privado.', 101: 'O dono do vídeo não permite reprodução incorporada.', 150: 'O dono do vídeo não permite reprodução incorporada.' }[e.data] || 'Erro ao reproduzir o vídeo.', false),
+            onError: (e) => showMsg(live ? 'Este canal não está transmitindo ao vivo agora. Tente mais tarde ou abra o canal oficial.' : { 2: 'Vídeo inválido.', 5: 'Este vídeo não pode ser reproduzido aqui.', 100: 'Vídeo removido ou privado.', 101: 'O dono do vídeo não permite reprodução incorporada.', 150: 'O dono do vídeo não permite reprodução incorporada.' }[e.data] || 'Erro ao reproduzir o vídeo.', false),
             onStateChange: (e) => { if (e.data === 0) showMsg('Fim do vídeo.'); if (e.data === 1) msg.hidden = true; },
           },
         });

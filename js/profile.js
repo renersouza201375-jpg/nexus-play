@@ -65,7 +65,8 @@ export const profiles = {
         </form>
         <p class="muted">Perfis e lista ficam salvos neste aparelho. A sincronização da conta entre celular e TV depende de um servidor de contas, ainda não configurado.</p>
       </section>
-      <section class="sect"><h2>Continuar assistindo</h2>${cont.length ? `<div class="row">${cont.map((r) => `<button class="card resume" data-r="${esc(r.id)}"><div class="poster">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : ''}<span class="ph">${esc(r.title)}</span><span class="prog"><i style="width:${Math.min(100, r.t / r.d * 100)}%"></i></span></div><div class="meta"><b>${esc(r.title)}</b><small>Trailer</small></div></button>`).join('')}</div>` : empty('Nada em andamento. Trailers assistidos no Nexus Play aparecem aqui; filmes e séries de plataformas parceiras continuam no app de cada serviço.')}</section>`;
+      <section class="sect"><h2>Continuar assistindo</h2>${cont.length ? `<div class="row">${cont.map((r) => `<button class="card resume" data-r="${esc(r.id)}"><div class="poster">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : ''}<span class="ph">${esc(r.title)}</span><span class="prog"><i style="width:${Math.min(100, r.t / r.d * 100)}%"></i></span></div><div class="meta"><b>${esc(r.title)}</b><small>Continuar</small></div></button>`).join('')}</div>` : empty('Nada em andamento. O que você assistir aqui no Nexus Play aparece nesta lista.')}</section>
+      <section class="sect"><a class="linklike small" href="#/config">Área do responsável</a></section>`;
     $$('[data-p]', el).forEach((b) => b.onclick = () => {
       const go = () => { this.use(b.dataset.p); toast('Perfil: ' + this.current().name); this.page(el); };
       cur.kids && this.hasPin() && !unlocked ? this.gate(go) : go();

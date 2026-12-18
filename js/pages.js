@@ -7,17 +7,15 @@ import {
 import {
   tmdb, MOVIE_SHELVES, MOVIE_GENRES, movieShelf, featuredMovies, movieDetails, movieCore, movieAvailability, movieItem,
   seedShelf, tvmTrendingPool, tvmShowFull, tvmEpisodes, tvmItem, tmdbTvDiscover, tmdbTvFromTvm, tmdbTvDetails, tmdbSeason, tvCert, TV_GENRES,
-  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze,
+  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, classics, CAZETV,
 } from './sources.js';
 import { openPlayer, resume } from './player.js';
 
 let liveTimer = null;
 export function stopTimers() { clearInterval(liveTimer); liveTimer = null; }
 
-const keyBox = (what) => `<div class="empty key"><h3>Ative o catálogo de ${what}</h3>
-  <p>Os dados de ${what} vêm da API oficial do TMDB (com disponibilidade no Brasil fornecida pela JustWatch). Crie uma chave gratuita em
-  <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org</a> e cole em Configurações.</p>
-  <a class="btn gold" href="#/config">Abrir configurações</a></div>`;
+// Aviso técnico só aparece para o responsável (Configurações); o público não vê nada sobre chaves ou APIs
+const keyBox = () => '';
 
 const pageHead = (title, sub, extra = '') => `<div class="phead"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${extra}</div>`;
 
@@ -73,7 +71,7 @@ async function trendingPlatforms() {
     html += shelf('Top 10 Netflix Brasil: séries', tv.filter(Boolean), { ranked: true, note });
     html += shelf('Top 10 Netflix Brasil: filmes', films.filter(Boolean), { ranked: true, note });
   } else {
-    html += `<div class="notice">O Top 10 Netflix Brasil aparece aqui assim que o processo automático baixar o ranking oficial da semana (fonte: Netflix Tudum). Nenhum ranking é exibido sem fonte.</div>`;
+    // sem ranking oficial disponível: a seção simplesmente não aparece
   }
   if (tmdb.enabled()) {
     const [nfx, others, newOn] = await Promise.all([
@@ -112,7 +110,8 @@ export async function home(el) {
       rows.push(shelf('Em cartaz nos cinemas', cine, { more: '#/filmes/cinema' }));
       rows.push(shelf('Próximos lançamentos', soon, { more: '#/filmes/proximos' }));
     }
-    const [pool, chicago, marvel] = await Promise.all([tvmTrendingPool().catch(() => []), seedShelf('chicago'), seedShelf('marvel')]);
+    const [pool, chicago, marvel, cls, chs] = await Promise.all([tvmTrendingPool().catch(() => []), seedShelf('chicago'), seedShelf('marvel'), classics(), channels().catch(() => ({ channels: [] }))]);
+    rows.unshift(liveChannelsRow(chs.channels.filter((c) => c.youtube)), shelf('Assista agora, grátis, aqui no Nexus Play', cls, { note: 'Clássicos em domínio público', more: '#/filmes' }));
     rows.push(shelf('Séries em alta hoje', pool.slice(0, 20), { more: '#/series/alta' }));
     rows.push(shelf('Universo Chicago', chicago, { more: '#/series/chicago' }));
     rows.push(shelf('Séries Marvel', marvel, { more: '#/series/marvel' }));
@@ -131,6 +130,35 @@ function resumeShelf() {
   return `<section class="shelf"><header><h2>Continuar assistindo</h2><span class="sp"></span><a class="more" href="#/perfil">Ver tudo</a></header><div class="row">${r.slice(0, 12).map((x) => `<button class="card resume" data-resume="${esc(x.id)}"><div class="poster">${x.poster ? `<img src="${esc(x.poster)}" alt="">` : ''}<span class="ph">${esc(x.title)}</span><span class="prog"><i style="width:${Math.min(100, x.t / x.d * 100)}%"></i></span></div><div class="meta"><b>${esc(x.title)}</b><small>Continuar</small></div></button>`).join('')}</div></section>`;
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-resume]'); if (b) { const r = resume.get(b.dataset.resume); if (r) openPlayer(r.source, { title: r.title, poster: r.poster }); } });
+
+function liveChannelsRow(list) {
+  if (!list.length) return '';
+  return `<section class="shelf"><header><h2><span class="dot-live"></span> TV ao vivo grátis no app</h2><span class="sp"></span><a class="more" href="#/tv">Ver canais</a></header>
+    <div class="row">${list.map((ch) => `<button class="channel live-tile" data-live="${esc(ch.youtube)}" data-title="${esc(ch.name)}" data-url="${esc(ch.url)}" style="--c:${esc(ch.color)}"><span class="clogo">${esc(ch.name)}</span><span class="cinfo"><b>${esc(ch.name)}</b><small>Assistir ao vivo</small></span></button>`).join('')}</div></section>`;
+}
+// Qualquer botão com data-live abre o sinal ao vivo oficial (YouTube da emissora) dentro do app
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-live]');
+  if (b) { e.preventDefault(); openPlayer({ youtubeChannel: b.dataset.live }, { title: b.dataset.title || 'Ao vivo', fallback: b.dataset.url }); }
+});
+
+export async function classic(el, id) {
+  const it = (await classics()).find((c) => c.archiveId === decodeURIComponent(id));
+  if (!it) { el.innerHTML = empty('Filme não encontrado.'); return; }
+  el.innerHTML = `<div class="detail" style="--bg:url('${esc(it.poster)}')"><div class="shade"></div><div class="dwrap">
+    <div class="dposter"><img src="${esc(it.poster)}" alt=""></div>
+    <div class="dinfo"><span class="badge big free">Grátis no Nexus Play</span><h1>${esc(it.title)}</h1>
+      <p class="orig">${esc(it.original)}</p>
+      <p class="facts">${esc([it.year, fmtRuntime(it.minutes), it.genre].filter(Boolean).join(' · '))}</p>
+      <p class="syn">${esc(it.overview)}</p>
+      <div class="acts"><button class="btn gold" id="play">▶ Assistir agora</button>
+      <button class="btn ghost" data-list='${esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: 'classic', year: it.year, href: it.href }))}'>${myList.has(it.id) ? '✓ Na minha lista' : '+ Minha lista'}</button></div>
+      <p class="muted small">Filme em domínio público, exibido a partir do acervo do Internet Archive.</p>
+    </div></div></div>
+    ${shelf('Mais clássicos grátis', (await classics()).filter((c) => c.id !== it.id))}`;
+  after(el);
+  $('#play', el).onclick = () => openPlayer({ src: it.src }, { title: it.title, poster: it.poster, itemHref: it.href, fallback: 'https://archive.org/details/' + it.archiveId });
+}
 
 function renderHero(box, items) {
   if (!box) return;
@@ -175,7 +203,7 @@ async function liveStrip(box) {
 
 /* ===================== FILMES ===================== */
 export async function movies(el, sub) {
-  if (!tmdb.enabled()) { el.innerHTML = pageHead('Filmes', 'Catálogo completo de filmes') + keyBox('filmes'); return; }
+  if (!tmdb.enabled()) { el.innerHTML = pageHead('Filmes', 'Clássicos para assistir aqui mesmo') + shelf('Grátis no Nexus Play', await classics()); after(el); return; }
   const st = { cat: sub || '', genre: '', avail: '', year: '', sort: '' };
   const years = Array.from({ length: 30 }, (_, i) => new Date().getFullYear() + 1 - i);
   el.innerHTML = pageHead('Filmes', 'Lançamentos, cinema e catálogo por gênero, atualizados pela API do TMDB') + `
@@ -219,7 +247,7 @@ export async function movies(el, sub) {
     body.innerHTML = `<div id="m-feat"></div>` + loading(3);
     const feat = await featuredMovies().catch(() => []);
     const parts = await Promise.all(MOVIE_SHELVES.map((d) => movieShelf(d).then((r) => shelf(d.title, r.items, { id: 's-' + d.id, more: '#/filmes/' + d.id })).catch(() => '')));
-    body.innerHTML = shelf('Destaques: grandes lançamentos', feat, { note: 'Vingadores: Doutor Destino, Duna: Parte Três e mais' }) + parts.join('');
+    body.innerHTML = shelf('Destaques: grandes lançamentos', feat, { note: 'Vingadores: Doutor Destino, Duna: Parte Três e mais' }) + shelf('Grátis para assistir aqui no Nexus Play', await classics(), { note: 'Clássicos em domínio público' }) + parts.join('');
     after(body);
   };
   $$('.chip', el).forEach((c) => c.onclick = () => { st.cat = c.dataset.cat; history.replaceState(null, '', '#/filmes' + (st.cat ? '/' + st.cat : '')); draw(); });
@@ -445,7 +473,7 @@ export async function serie(el, id) {
           <button class="btn ghost" data-list='${esc(JSON.stringify(item))}'>${myList.has(item.id) ? '✓ Na minha lista' : '+ Minha lista'}</button>
         </div>
         ${!blocked && (wp.flatrate || wp.free || wp.ads) ? `<div class="prov"><span>Onde assistir no Brasil</span>${[...(wp.free || []), ...(wp.ads || []), ...(wp.flatrate || [])].map((p) => `<span class="pv">${p.logo_path ? `<img src="${tmdb.img(p.logo_path, 'w92')}" alt="">` : ''}${esc(p.provider_name)}</span>`).join('')}</div>` : ''}
-        ${!tmdb.enabled() ? `<p class="src">Adicione a chave do TMDB em Configurações para ver a classificação indicativa e onde assistir no Brasil.</p>` : ''}
+
       </div>
     </div>
   </div>
@@ -502,7 +530,7 @@ export async function tv(el, sub) {
         return `<a class="channel" href="#/canal/${esc(ch.id)}" data-nav style="--c:${esc(ch.color)}">
           <span class="clogo">${esc(ch.name)}</span>
           <span class="cinfo"><b>${esc(ch.name)}</b><small>${now ? 'Agora: ' + esc(now.show.name) : esc(ch.via)}</small></span>
-          <span class="tag ${ch.free ? 'free' : 'sub'}">${ch.free ? 'Grátis' : 'Assinatura'}</span></a>`;
+          <span class="tag ${ch.youtube ? 'live' : ch.free ? 'free' : 'sub'}">${ch.youtube ? 'No app' : ch.free ? 'Grátis' : 'Assinatura'}</span></a>`;
       }).join('')}</div></section>`;
     }).join('') || empty('Nenhum canal com esses filtros.');
     if (qInput.value) qInput.dispatchEvent(new Event('input'));
@@ -522,7 +550,7 @@ export async function channel(el, id) {
   el.innerHTML = `<div class="chhead" style="--c:${esc(ch.color)}"><span class="clogo big">${esc(ch.name)}</span>
     <div><h1>${esc(ch.name)}</h1><p class="facts">${esc(data.categories.find((c) => c.id === ch.cat)?.name || '')} · ${ch.free ? 'Sinal gratuito' : 'Requer assinatura'}</p>
     <p>Transmissão oficial: ${esc(ch.via)}</p>
-    <div class="acts"><a class="btn gold" href="${esc(ch.url)}" target="_blank" rel="noopener">▶ Assistir na transmissão oficial</a><a class="btn ghost" href="#/tv">Voltar à grade</a></div></div></div>
+    <div class="acts">${ch.youtube ? `<button class="btn gold" data-live="${esc(ch.youtube)}" data-title="${esc(ch.name)}" data-url="${esc(ch.url)}">▶ Assistir ao vivo aqui</button><a class="btn ghost" href="${esc(ch.url)}" target="_blank" rel="noopener">Site oficial</a>` : `<a class="btn gold" href="${esc(ch.url)}" target="_blank" rel="noopener">▶ Assistir na transmissão oficial</a>`}<a class="btn ghost" href="#/tv">Voltar à grade</a></div></div></div>
     <section class="sect"><h2>Programação de hoje</h2><div id="prog"><p class="muted">Carregando programação…</p></div></section>`;
   const [today, tomorrow] = await Promise.all([brSchedule(todayBR()), brSchedule(ymdBR(1))]).catch(() => [[], []]);
   const list = [...(today || []), ...(tomorrow || [])].filter((ep) => ch.tvmaze.some((n) => (ep.show?.network?.name || '').toLowerCase() === n.toLowerCase())).sort((a, b) => a.airstamp.localeCompare(b.airstamp));
@@ -547,7 +575,8 @@ export function gameCard(e) {
     <header><span class="lg">${esc(e.league.name)}</span>${status}</header>
     ${e.multi ? `<div class="team"><b>${esc(e.name)}</b></div>` : team(e.home) + team(e.away)}
     <footer><span>${fmtTime(e.date)} (Brasília)${e.venue ? ' · ' + esc(e.venue) : ''}</span>
-    <span class="where">${where ? where + ' · ' : ''}<a href="${esc(e.league.official)}" target="_blank" rel="noopener">Onde assistir oficialmente</a></span></footer>
+    <span class="where">${where ? where + ' · ' : ''}<a href="${esc(e.league.official)}" target="_blank" rel="noopener">Onde assistir oficialmente</a></span>
+    ${e.state !== 'post' && e.broadcasts.some((b) => /caz[eé]/i.test(b)) ? `<button class="btn sm gold" data-live="${CAZETV}" data-title="CazéTV: ${esc(e.home?.name || '')} x ${esc(e.away?.name || '')}" data-url="https://www.youtube.com/@CazeTV">▶ Assistir grátis na CazéTV aqui</button>` : ''}</footer>
   </article>`;
 }
 export async function sports(el, sub) {
@@ -648,7 +677,7 @@ export async function trending(el) {
 export function mylist(el) {
   const st = { kind: '' };
   const draw = () => {
-    const list = myList.all().filter((x) => !st.kind || x.kind === st.kind).map((x) => ({ ...x, href: x.href || (x.kind === 'movie' ? '#/filme/' + x.id.replace('movie-', '') : '#/serie/' + x.id) }));
+    const list = myList.all().filter((x) => !st.kind || x.kind === st.kind || (st.kind === 'movie' && x.kind === 'classic')).map((x) => ({ ...x, href: x.href || (x.kind === 'movie' ? '#/filme/' + x.id.replace('movie-', '') : '#/serie/' + x.id) }));
     el.innerHTML = pageHead('Minha lista', 'Títulos que você salvou neste aparelho') + `
       <div class="filters"><div class="chips">${[['', 'Tudo'], ['movie', 'Filmes'], ['tv', 'Séries']].map(([k, t]) => `<button class="chip${st.kind === k ? ' on' : ''}" data-k="${k}">${t}</button>`).join('')}</div>
       <button type="button" class="ftoggle" aria-expanded="false">Filtros e busca</button><div class="selects"><label class="grow">Buscar na lista<input class="qf" type="search" placeholder="Título" autocomplete="off"></label></div></div>` +
@@ -690,7 +719,7 @@ export function settings(el) {
   <form class="form" id="cfg">
     <label>Chave da API do TMDB (v3 ou token de leitura v4)
       <input type="password" id="cfg-key" value="${esc(k)}" placeholder="Cole sua chave aqui" autocomplete="off"></label>
-    <p class="muted">Gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>. Fica salva só neste navegador.</p>
+    <p class="muted">${CONFIG.tmdbKey ? 'O site já tem uma chave configurada para todos os visitantes. Preencha aqui só para usar outra chave neste aparelho.' : 'Gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>. Fica salva só neste navegador. Para valer para todos os visitantes, cadastre a chave no GitHub (veja o README).'}</p>
     <label>Classificação indicativa máxima (curadoria familiar)
       <select id="cfg-cert">${['L', '10', '12', '14', '16', '18'].map((c) => `<option${c === getSetting('maxCertification') ? ' selected' : ''}${ageCap() && ['L', '10', '12', '14', '16', '18'].indexOf(c) > ['L', '10', '12', '14', '16', '18'].indexOf(ageCap()) ? ' disabled' : ''}>${c}</option>`).join('')}</select></label>
     ${ageCap() ? `<p class="muted">Limitado pela faixa etária informada pela Google Play (até ${ageCap()}). Detalhes em Perfil.</p>` : ''}

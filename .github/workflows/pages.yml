@@ -18,6 +18,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Chave do TMDB para todos os visitantes (segredo TMDB_KEY do repositório)
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+        run: node scripts/inject-key.mjs
       - uses: actions/upload-pages-artifact@v3
         with: { path: '.' }
       - id: d

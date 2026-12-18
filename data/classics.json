@@ -1,0 +1,85 @@
+{
+  "_sobre": "Filmes em domínio público, hospedados no Internet Archive com a marca de domínio público (licenseurl publicdomain), conferidos em 18/12/2026. Tocam dentro do app. Sinopses escritas pelo Nexus Play.",
+  "films": [
+    {
+      "id": "The_General_Buster_Keaton",
+      "file": "The_General_512kb.mp4",
+      "title": "A General",
+      "original": "The General",
+      "year": 1926,
+      "minutes": 79,
+      "genre": "Comédia muda",
+      "overview": "Durante a Guerra Civil americana, um maquinista apaixonado pela sua locomotiva parte sozinho para recuperá-la quando ela é roubada. Clássico de Buster Keaton, com perseguições de trem feitas sem dublês."
+    },
+    {
+      "id": "steamboat_bill_ipod",
+      "file": "steamboat_bill_512kb.mp4",
+      "title": "Marinheiro de Encomenda",
+      "original": "Steamboat Bill, Jr.",
+      "year": 1928,
+      "minutes": 69,
+      "genre": "Comédia muda",
+      "overview": "Um jovem estudante volta para ajudar o pai, dono de um velho barco a vapor no rio Mississippi, e acaba no meio de um ciclone. Contém a famosa cena da fachada que cai sobre Buster Keaton."
+    },
+    {
+      "id": "gullivers_travels1939",
+      "file": "gullivers_travels1939_512kb.mp4",
+      "title": "As Viagens de Gulliver",
+      "original": "Gulliver's Travels",
+      "year": 1939,
+      "minutes": 73,
+      "genre": "Animação",
+      "overview": "Animação dos estúdios Fleischer: depois de um naufrágio, Gulliver acorda na terra de Lilliput, onde dois reinos minúsculos estão prestes a entrar em guerra por causa de uma canção de casamento."
+    },
+    {
+      "id": "cco_jackandthebeanstalk",
+      "file": "ccoPublicDomainJack_and_the_Beanstalk_512kb.mp4",
+      "title": "João e o Pé de Feijão",
+      "original": "Jack and the Beanstalk",
+      "year": 1952,
+      "minutes": 82,
+      "genre": "Comédia e fantasia",
+      "overview": "Abbott e Costello em versão cômica do conto de fadas: uma babá atrapalhada sobe por um pé de feijão gigante até o castelo de um gigante."
+    },
+    {
+      "id": "superman_1941",
+      "file": "superman_1941_512kb.mp4",
+      "title": "Superman: O Cientista Louco",
+      "original": "Superman (The Mad Scientist)",
+      "year": 1941,
+      "minutes": 10,
+      "genre": "Animação",
+      "overview": "Primeiro desenho animado do Superman, dos estúdios Fleischer. Um cientista ameaça Metrópolis com um raio destruidor e Lois Lane corre perigo."
+    },
+    {
+      "id": "his_girl_friday",
+      "file": "his_girl_friday_512kb.mp4",
+      "title": "Jejum de Amor",
+      "original": "His Girl Friday",
+      "year": 1940,
+      "minutes": 92,
+      "genre": "Comédia",
+      "overview": "Um editor de jornal tenta impedir que sua ex-mulher, a melhor repórter da cidade, se case de novo, convencendo-a a cobrir uma última grande reportagem. Diálogos rápidos com Cary Grant e Rosalind Russell."
+    },
+    {
+      "id": "angel_and_the_badman",
+      "file": "angel_and_the_badman_512kb.mp4",
+      "title": "O Anjo e o Bandido",
+      "original": "Angel and the Badman",
+      "year": 1947,
+      "minutes": 100,
+      "genre": "Faroeste",
+      "overview": "Um pistoleiro ferido, vivido por John Wayne, é acolhido por uma família quaker e começa a repensar a vida ao se apaixonar pela filha da casa."
+    },
+    {
+      "id": "mclintok_widescreen",
+      "file": "McLintock_512kb.mp4",
+      "title": "Quando um Homem é Homem",
+      "original": "McLintock!",
+      "year": 1963,
+      "minutes": 127,
+      "genre": "Comédia e faroeste",
+      "overview": "Um rico fazendeiro, vivido por John Wayne, vê a vida virar de cabeça para baixo quando a esposa volta para casa decidida a levar a filha embora. Comédia de faroeste com Maureen O'Hara."
+    }
+  ]
+}

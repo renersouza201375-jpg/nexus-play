@@ -301,3 +301,15 @@ export const channels = () => (chP ||= fetch('data/channels.json').then((r) => r
 export async function brSchedule(date = todayBR()) {
   return tvmaze.get('schedule?country=BR&date=' + date, C.schedule, 2).catch(() => []);
 }
+
+/* ======================= Clássicos em domínio público (Internet Archive) ======================= */
+let clP;
+export const classics = () => (clP ||= fetch('data/classics.json').then((r) => r.json()).then((d) => d.films.map(classicItem)).catch(() => []));
+export function classicItem(f) {
+  return {
+    ...f, id: 'classic-' + f.id, archiveId: f.id, kind: 'classic', title: f.title, year: String(f.year),
+    poster: 'https://archive.org/services/img/' + encodeURIComponent(f.id), avail: 'free', platform: 'Grátis no app',
+    href: '#/classico/' + encodeURIComponent(f.id), src: `https://archive.org/download/${encodeURIComponent(f.id)}/${encodeURIComponent(f.file)}`,
+  };
+}
+export const CAZETV = 'UCZiYbVptd3PVPf4f6eR6UaQ';

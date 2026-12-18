@@ -327,3 +327,13 @@ html.tv .foot{padding-bottom:40px}
 /* menu do computador em telas médias: itens não se sobrepõem */
 .mainnav a{flex:none}
 @media (min-width:861px) and (max-width:1240px){.mainnav a{padding:8px 9px;font-size:13.5px;gap:5px}.mainnav a svg{display:none}.gsearch{width:min(230px,22vw)}.top{gap:12px}}
+.player.is-live .pl-bar,.player.is-live .pl-time,.player.is-live [data-a=rew],.player.is-live [data-a=fwd]{display:none}.pl-top .tag.live{margin-left:auto}
+
+/* público: sem avisos técnicos de fonte */
+.src{display:none}
+.small{font-size:13px}
+.foot small{flex-basis:100%;color:#6f6b64;font-size:12px}
+.row .live-tile{width:clamp(230px,24vw,300px);text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.channel .tag.live{background:#ff3b30;color:#fff}
+.game .btn.sm{justify-self:start;margin-top:4px}
+html.tv .row .live-tile{width:clamp(300px,20vw,420px)}
