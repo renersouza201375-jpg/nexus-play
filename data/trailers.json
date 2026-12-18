@@ -1,0 +1,17 @@
+{
+ "_sobre": "Trailers oficiais conferidos em 18/12/2026: publicados pelo canal oficial do estúdio ou da plataforma no YouTube e testados tocando dentro do Nexus Play. Usados quando o TMDB não informa trailer. Chave = título em minúsculas.",
+ "titles": {
+  "avengers: doomsday": { "key": "Wb8Tq_HD4E8", "by": "Marvel Entertainment", "label": "Trailer final" },
+  "vingadores: doutor destino": { "key": "Wb8Tq_HD4E8", "by": "Marvel Entertainment", "label": "Trailer final" },
+  "dune: part three": { "key": "vRq6txB8Ifo", "by": "Warner Bros. Pictures Brasil", "label": "Trailer final" },
+  "duna: parte três": { "key": "vRq6txB8Ifo", "by": "Warner Bros. Pictures Brasil", "label": "Trailer final" },
+  "the chosen": { "key": "2Y9Wc_waDNs", "by": "The Chosen Brasil", "label": "Trailer oficial dublado (1ª temporada)" },
+  "loki": { "key": "xdBWrkcmMwU", "by": "Marvel Brasil", "label": "Trailer oficial dublado" },
+  "lost in space": { "key": "GYn4r6nV0tw", "by": "Netflix Brasil", "label": "Trailer oficial" },
+  "perdidos no espaço": { "key": "GYn4r6nV0tw", "by": "Netflix Brasil", "label": "Trailer oficial" },
+  "anne with an e": { "key": "rFzFgopc27Y", "by": "Netflix Brasil", "label": "Trailer oficial (3ª temporada)" },
+  "chicago fire": { "key": "8XkrTlXtwu8", "by": "One Chicago (NBC)", "label": "Chamada oficial One Chicago" },
+  "chicago p.d.": { "key": "8XkrTlXtwu8", "by": "One Chicago (NBC)", "label": "Chamada oficial One Chicago" },
+  "chicago med": { "key": "8XkrTlXtwu8", "by": "One Chicago (NBC)", "label": "Chamada oficial One Chicago" }
+ }
+}

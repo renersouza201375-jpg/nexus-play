@@ -337,3 +337,16 @@ html.tv .foot{padding-bottom:40px}
 .channel .tag.live{background:#ff3b30;color:#fff}
 .game .btn.sm{justify-self:start;margin-top:4px}
 html.tv .row .live-tile{width:clamp(300px,20vw,420px)}
+
+/* Status verdadeiro do título */
+.status{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.st{font-size:11.5px;font-weight:800;letter-spacing:.04em;padding:5px 9px;border-radius:5px;border:1px solid transparent}
+.st-watch{background:var(--gold,#d4af37);color:#000}
+.st-free{background:var(--free,#2fbf71);color:#000}
+.st-trailer{background:#1d1d24;color:#f3d77a;border-color:#6d5a1e}
+.st-other{background:#1d1d24;color:#cfd3ff;border-color:#3d4380}
+.st-none{background:#2a1416;color:#ffb3b3;border-color:#6b2a2e}
+.stnote{font-size:13px;color:#bdb7a6;margin:0 0 12px}
+.badge.here{background:var(--gold,#d4af37);color:#000}
+.ep.playable{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid #2a2a30;border-radius:10px}
+.ep.playable:hover,.ep.playable:focus{border-color:var(--gold,#d4af37);outline:none}

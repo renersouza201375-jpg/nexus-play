@@ -308,10 +308,27 @@ export const classics = () => (clP ||= fetch('data/classics.json').then((r) => r
 export function classicItem(f) {
   return {
     ...f, id: 'classic-' + f.id, archiveId: f.id, kind: 'classic', title: f.title, year: String(f.year),
-    poster: 'https://archive.org/services/img/' + encodeURIComponent(f.id), avail: 'free', platform: 'Grátis no app',
+    poster: 'https://archive.org/services/img/' + encodeURIComponent(f.id), avail: 'here', platform: 'Grátis no app',
     href: '#/classico/' + encodeURIComponent(f.id), src: `https://archive.org/download/${encodeURIComponent(f.id)}/${encodeURIComponent(f.file)}`,
   };
 }
+/* Seriados em domínio público: cada capítulo é um vídeo completo que toca no app */
+let srP;
+export const serials = () => (srP ||= fetch('data/serials.json').then((r) => r.json()).then((d) => d.serials.map(serialItem)).catch(() => []));
+export function serialItem(s) {
+  return {
+    ...s, id: 'serial-' + s.id, serialId: s.id, kind: 'serial', title: s.title, year: String(s.year), avail: 'here', platform: 'Grátis no app',
+    poster: 'https://archive.org/services/img/' + encodeURIComponent(s.poster), href: '#/seriado/' + encodeURIComponent(s.id),
+    episodes: s.episodes.map((e, i) => ({ ...e, n: i + 1, src: `https://archive.org/download/${encodeURIComponent(e.id)}/${encodeURIComponent(e.file)}` })),
+  };
+}
+/* Trailers oficiais conferidos (canal oficial no YouTube), usados quando o TMDB não traz trailer */
+let trP;
+export const officialTrailer = async (...titles) => {
+  const d = await (trP ||= fetch('data/trailers.json').then((r) => r.json()).catch(() => ({ titles: {} })));
+  for (const t of titles) { const k = String(t || '').toLowerCase().trim(); if (d.titles[k]) return d.titles[k]; }
+  return null;
+};
 export const CAZETV = 'UCZiYbVptd3PVPf4f6eR6UaQ';
 // Canais que estão AO VIVO agora e podem tocar dentro do app (data/live.json, atualizado por um robô a cada 30 min)
 let liveMap = {}, liveP = null, liveAt = 0;

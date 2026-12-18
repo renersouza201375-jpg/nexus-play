@@ -232,6 +232,19 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
     await page.click('.chip[data-g="curtas"]'); await page.waitForTimeout(300);
     const nCurtas = await page.locator('#pd .card').count();
     ok('App: filtro Curtas funciona', nCurtas >= 3 && nCurtas < 15);
+    await page.goto(base + '#/seriado/zorro-1937'); await page.waitForSelector('.ep.playable');
+    ok('Status: seriado mostra DISPONÍVEL PARA ASSISTIR e GRATUITO', (await page.locator('.status .st-watch').count()) === 1 && (await page.locator('.status .st-free').count()) === 1);
+    ok('Série: seriado lista os 12 capítulos', (await page.locator('.ep.playable').count()) === 12);
+    await page.locator('.ep.playable').nth(2).click(); await page.waitForTimeout(500);
+    ok('Série: capítulo escolhido abre no player', (await page.locator('.player video').count()) === 1 && /cap\. 3/.test(await page.locator('.player h3').textContent()));
+    ok('Série: player aponta para o vídeo do capítulo certo', /zorro_rides_again_ep3\/ep3_512kb\.mp4$/.test(await page.locator('.player video').getAttribute('src')));
+    await page.click('.player [data-a=back]');
+    await page.goto(base + '#/classico/gullivers_travels1939'); await page.waitForTimeout(600);
+    ok('Status: clássico mostra DISPONÍVEL PARA ASSISTIR', (await page.locator('.status .st-watch').count()) === 1);
+    await page.goto(base + '#/busca/zorro'); await page.waitForSelector('#q-body .card[href]', { timeout: 15000 }).catch(() => {});
+    ok('Busca: encontra o seriado que toca no app', (await page.locator('.card[href="#/seriado/zorro-1937"]').count()) === 1, (await page.locator('#q-body').innerHTML()).slice(0, 300));
+    await page.goto(base + '#/dominio-publico'); await page.waitForSelector('#pd .card');
+    ok('Domínio público: mostra os seriados', (await page.locator('.card[href^="#/seriado/"]').count()) === 2);
     await page.goto(base + '#/perfil'); await page.waitForTimeout(400);
     ok('App: área do responsável fica dentro de Perfil', (await page.locator('a[href="#/config"]').count()) === 1);
   } catch (e) { ok('App: fluxo completo sem travar', false, e.message.split('\n')[0]); }

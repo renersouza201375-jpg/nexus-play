@@ -54,7 +54,7 @@ const ROUTES = {
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], lancamentos: ['lancamentos', P.releases],
   'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
-  classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain],
+  classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], seriado: ['series', P.serial],
 };
 let token = 0;
 async function route() {

@@ -129,6 +129,7 @@ export async function openPlayer(source, meta = {}) {
       v.onerror = () => showMsg('Não foi possível carregar o vídeo. Verifique sua conexão.', true);
       v.onwaiting = () => { msg.hidden = false; msg.innerHTML = '<p>Carregando…</p>'; };
       v.onplaying = () => { msg.hidden = true; };
+      v.onended = () => { if (meta.next) { msg.hidden = false; msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else { msg.hidden = false; msg.innerHTML = '<p>Fim do filme.</p>'; } };
       let ccIdx = 0;
       if (v.audioTracks && v.audioTracks.length > 1) $('[data-a=audio]', box).hidden = false;
       api = {
@@ -147,6 +148,7 @@ export async function openPlayer(source, meta = {}) {
   const act = (a) => {
     if (a === 'back') return close();
     if (a === 'retry') { close(); return openPlayer(source, meta); }
+    if (a === 'next' && meta.next) { close(); return meta.next.run(); }
     if (!api) return;
     if (a === 'play') api.paused() ? api.play() : api.pause();
     if (a === 'rew') api.seek(Math.max(0, api.time() - 10));

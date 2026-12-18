@@ -133,12 +133,13 @@ export const myList = {
 
 /* ---------- Disponibilidade ---------- */
 export const AVAIL = {
-  free: { label: 'Grátis', cls: 'free', long: 'Disponível gratuitamente' },
-  sub: { label: 'Assinatura', cls: 'sub', long: 'Disponível em assinatura' },
-  rent: { label: 'Aluguel/compra', cls: 'rent', long: 'Disponível para aluguel ou compra' },
+  here: { label: '▶ Assistir aqui', cls: 'here', long: 'Disponível para assistir aqui, grátis' },
+  free: { label: 'Grátis fora do app', cls: 'free', long: 'Grátis em outra plataforma' },
+  sub: { label: 'Assinatura', cls: 'sub', long: 'Em outra plataforma, por assinatura' },
+  rent: { label: 'Aluguel/compra', cls: 'rent', long: 'Em outra plataforma, para alugar ou comprar' },
   cinema: { label: 'Nos cinemas', cls: 'cinema', long: 'Em cartaz no cinema' },
   soon: { label: 'Em breve', cls: 'soon', long: 'Ainda não disponível para assistir' },
-  unknown: { label: 'Consultar', cls: 'unknown', long: 'Disponibilidade não informada pela fonte' },
+  unknown: { label: 'Sem fonte', cls: 'unknown', long: 'Sem fonte de reprodução informada' },
 };
 const CERT_ORDER = CERTS;
 export const certAllowed = (c) => !c || CERT_ORDER.indexOf(c) <= CERT_ORDER.indexOf(getSetting('maxCertification'));
@@ -199,4 +200,13 @@ export function toast(msg) {
   if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
   t.textContent = msg; t.classList.add('on');
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200);
+}
+
+// Status verdadeiro de cada título (o botão ASSISTIR só existe quando há fonte real e autorizada no app)
+export const STATUS = {
+  watch: 'DISPONÍVEL PARA ASSISTIR', free: 'GRATUITO', trailer: 'TRAILER DISPONÍVEL',
+  other: 'DISPONÍVEL EM OUTRA PLATAFORMA', none: 'SEM FONTE DE REPRODUÇÃO',
+};
+export function statusRow(keys, note = '') {
+  return `<div class="status" aria-label="Status do título">${keys.map((k) => `<span class="st st-${k}">${STATUS[k]}</span>`).join('')}</div>${note ? `<p class="stnote">${esc(note)}</p>` : ''}`;
 }

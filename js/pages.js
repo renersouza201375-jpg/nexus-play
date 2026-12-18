@@ -1,13 +1,13 @@
 // Páginas do Nexus Play. Cada rota do menu é uma página independente.
 import { CONFIG } from './config.js';
 import {
-  $, $$, esc, shelf, grid, card, dedupe, empty, loading, errorBox, toast, myList, AVAIL, certAllowed, certBadge,
+  $, $$, esc, shelf, grid, card, dedupe, empty, loading, errorBox, toast, myList, AVAIL, certAllowed, certBadge, statusRow,
   fmtDate, fmtTime, fmtRuntime, todayBR, ymdBR, yearOf, getSetting, setSetting, storage, stripHtml, ageCap,
 } from './core.js';
 import {
   tmdb, MOVIE_SHELVES, MOVIE_GENRES, movieShelf, featuredMovies, movieDetails, movieCore, movieAvailability, movieItem,
   seedShelf, tvmTrendingPool, tvmShowFull, tvmEpisodes, tvmItem, tmdbTvDiscover, tmdbTvFromTvm, tmdbTvDetails, tmdbSeason, tvCert, TV_GENRES,
-  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, classics, CAZETV, liveNow, liveOk,
+  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, classics, CAZETV, liveNow, liveOk, serials, officialTrailer,
 } from './sources.js';
 import { openPlayer, resume } from './player.js';
 
@@ -143,12 +143,13 @@ document.addEventListener('click', (e) => {
 });
 
 export async function publicDomain(el, sub) {
-  const all = await classics();
+  const [all, sr] = await Promise.all([classics(), serials()]);
   const groups = [['', 'Todos'], ['comedia', 'Comédia'], ['aventura', 'Aventura'], ['animacao', 'Animação'], ['drama', 'Drama e romance'], ['musical', 'Musical'], ['curtas', 'Curtas'], ['mudos', 'Cinema mudo']];
   const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const match = (c, g) => !g || (g === 'curtas' ? c.minutes && c.minutes < 40 : g === 'mudos' ? /mud[ao]/.test(norm(c.genre)) || +c.year < 1928 : g === 'drama' ? /drama|romance/.test(norm(c.genre)) : norm(c.genre).includes(g));
   el.innerHTML = pageHead('Domínio público', `${all.length} filmes lançados até 1955 que tocam aqui mesmo no Nexus Play, de graça`) + `
     <div class="filters"><div class="chips">${groups.map(([id, t]) => `<button class="chip" data-g="${id}">${esc(t)}</button>`).join('')}</div></div><div id="pd"></div>
+    ${sr.length ? `<section class="sect"><h2>Seriados completos (com capítulos)</h2>${grid(sr)}</section>` : ''}
     <p class="muted small">Filmes em domínio público, exibidos a partir do acervo do Internet Archive. Sinopses do Nexus Play.</p>`;
   const draw = (g) => {
     $$('.chip', el).forEach((c) => c.classList.toggle('on', c.dataset.g === g));
@@ -161,12 +162,39 @@ export async function publicDomain(el, sub) {
   draw(groups.some(([id]) => id === sub) ? sub : '');
 }
 
+export async function serial(el, id) {
+  const s = (await serials()).find((x) => x.serialId === decodeURIComponent(id));
+  if (!s) { el.innerHTML = empty('Seriado não encontrado.'); return; }
+  const done = JSON.parse(localStorage.getItem('np:serial:' + s.serialId) || '0') || 0;
+  el.innerHTML = `<div class="detail" style="--bg:url('${esc(s.poster)}')"><div class="shade"></div><div class="dwrap">
+    <div class="dposter"><img src="${esc(s.poster)}" alt=""></div>
+    <div class="dinfo">${statusRow(['watch', 'free'], `Série completa: ${s.episodes.length} capítulos em domínio público, todos tocam aqui no Nexus Play.`)}<h1>${esc(s.title)}</h1>
+      <p class="orig">${esc(s.original)}</p>
+      <p class="facts">${esc([s.year, s.episodes.length + ' capítulos', s.genre].join(' · '))}</p>
+      <p class="syn">${esc(s.overview)}</p>
+      <div class="acts"><button class="btn gold" data-ep="${Math.min(done, s.episodes.length - 1)}">▶ ${done ? 'Continuar: capítulo ' + (Math.min(done, s.episodes.length - 1) + 1) : 'Assistir capítulo 1'}</button>
+      <button class="btn ghost" data-list='${esc(JSON.stringify({ id: s.id, title: s.title, poster: s.poster, kind: 'serial', year: s.year, href: s.href }))}'>${myList.has(s.id) ? '✓ Na minha lista' : '+ Minha lista'}</button></div>
+      <p class="muted small">Exibido a partir do acervo do Internet Archive.</p>
+    </div></div></div>
+    <section class="sect"><div class="eph"><h2>Capítulos</h2></div><div class="eps">${s.episodes.map((e, i) => `<button class="ep playable" data-ep="${i}">
+      <div class="still"><span>${e.n}</span></div><div><h3>${e.n}. ${esc(e.title)}</h3><p class="facts">${e.minutes} min · ▶ Assistir aqui</p></div></button>`).join('')}</div></section>`;
+  after(el);
+  const play = (i) => {
+    const e = s.episodes[i];
+    localStorage.setItem('np:serial:' + s.serialId, String(i));
+    const next = s.episodes[i + 1];
+    openPlayer({ src: e.src }, { title: `${s.title}: cap. ${e.n}, ${e.title}`, poster: s.poster, itemHref: s.href, fallback: 'https://archive.org/details/' + e.id,
+      next: next ? { label: `Próximo: capítulo ${next.n}`, run: () => play(i + 1) } : null });
+  };
+  el.querySelectorAll('[data-ep]').forEach((b) => b.onclick = () => play(+b.dataset.ep));
+}
+
 export async function classic(el, id) {
   const it = (await classics()).find((c) => c.archiveId === decodeURIComponent(id));
   if (!it) { el.innerHTML = empty('Filme não encontrado.'); return; }
   el.innerHTML = `<div class="detail" style="--bg:url('${esc(it.poster)}')"><div class="shade"></div><div class="dwrap">
     <div class="dposter"><img src="${esc(it.poster)}" alt=""></div>
-    <div class="dinfo"><span class="badge big free">Grátis no Nexus Play</span><h1>${esc(it.title)}</h1>
+    <div class="dinfo">${statusRow(['watch', 'free'], 'Filme completo, em domínio público, toca aqui no Nexus Play.')}<h1>${esc(it.title)}</h1>
       <p class="orig">${esc(it.original)}</p>
       <p class="facts">${esc([it.year, fmtRuntime(it.minutes), it.genre].filter(Boolean).join(' · '))}</p>
       <p class="syn">${esc(it.overview)}</p>
@@ -295,29 +323,30 @@ export async function movie(el, id) {
   const blocked = (a.cert && !certAllowed(a.cert)) || (m.genres || []).some((g) => CONFIG.blockedMovieGenres.includes(g.id));
   const item = movieItem({ ...m, genre_ids: (m.genres || []).map((g) => g.id) });
   const vids = (m.videos?.results || []).filter((v) => v.site === 'YouTube' && /Trailer|Teaser/.test(v.type));
-  const trailer = vids.find((v) => v.iso_639_1 === 'pt') || vids[0];
+  const trailer = vids.find((v) => v.iso_639_1 === 'pt') || vids[0] || (await officialTrailer(m.title, m.original_title));
   const wp = a.providers;
   const prov = (list, label) => list?.length ? `<div class="prov"><span>${label}</span>${list.map((p) => `<span class="pv" title="${esc(p.provider_name)}">${p.logo_path ? `<img src="${tmdb.img(p.logo_path, 'w92')}" alt="">` : ''}${esc(p.provider_name)}</span>`).join('')}</div>` : '';
   let actions = '';
   if (blocked) actions = `<p class="notice">Este título está fora da curadoria familiar do Nexus Play (classificação ${esc(a.cert || 'restrita')}).</p>`;
-  else if (['free', 'sub', 'rent'].includes(a.state)) actions = `<a class="btn gold" href="${esc(wp.link || 'https://www.justwatch.com/br')}" target="_blank" rel="noopener">▶ Assistir no serviço oficial</a>`;
+  else if (['free', 'sub', 'rent'].includes(a.state)) actions = `<a class="btn" href="${esc(wp.link || 'https://www.justwatch.com/br')}" target="_blank" rel="noopener">↗ Ver onde assistir (abre fora do app)</a>`;
   else if (a.state === 'cinema') actions = `<a class="btn gold" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('sessões ' + m.title + ' cinema')}">Consultar sessões</a>`;
   else if (a.state === 'soon') actions = `<span class="btn disabled">Estreia ${a.releaseBR ? fmtDate(a.releaseBR) : 'em breve'}</span>`;
-  else actions = `<a class="btn" href="${esc(wp.link || 'https://www.justwatch.com/br')}" target="_blank" rel="noopener">Ver onde assistir</a>`;
+  else actions = `<a class="btn ghost" href="${esc(wp.link || 'https://www.justwatch.com/br')}" target="_blank" rel="noopener">↗ Procurar onde assistir (fora do app)</a>`;
   el.innerHTML = `
   <div class="detail" style="--bg:url('${esc(tmdb.img(m.backdrop_path, 'w1280'))}')">
     <div class="shade"></div>
     <div class="dwrap">
       <div class="dposter">${m.poster_path ? `<img src="${tmdb.img(m.poster_path, 'w500')}" alt="">` : ''}</div>
       <div class="dinfo">
-        <span class="badge big ${AVAIL[a.state].cls}">${AVAIL[a.state].long}</span>
+        ${statusRow([...(trailer ? ['trailer'] : []), ...(['free', 'sub', 'rent'].includes(a.state) ? ['other'] : []), ...(!trailer && !['free', 'sub', 'rent'].includes(a.state) ? ['none'] : [])],
+          ['free', 'sub', 'rent'].includes(a.state) ? AVAIL[a.state].long + '. O filme completo não toca no Nexus Play: os direitos são da plataforma.' : a.state === 'cinema' ? 'Em cartaz nos cinemas. Ainda não existe fonte para assistir em casa.' : a.state === 'soon' ? 'Ainda não lançado. Não existe fonte de reprodução.' : 'Nenhuma plataforma oficial informada para o Brasil.')}
         <h1>${esc(m.title)}</h1>
         ${m.original_title && m.original_title !== m.title ? `<p class="orig">${esc(m.original_title)}</p>` : ''}
         <p class="facts">${[yearOf(m.release_date), fmtRuntime(m.runtime), (m.genres || []).map((g) => g.name).join(', ')].filter(Boolean).map(esc).join(' · ')} ${certBadge(a.cert)}</p>
         ${a.releaseBR ? `<p class="facts">Estreia no Brasil: <b>${fmtDate(a.releaseBR)}</b>${a.theatrical && a.state === 'cinema' ? ' (cinemas)' : ''}</p>` : ''}
         <p class="syn">${esc(m.overview || 'Sinopse ainda não disponível em português.')}</p>
         <div class="acts">${actions}
-          ${trailer ? `<button class="btn ghost" id="trailer" data-key="${esc(trailer.key)}">▶ Trailer</button>` : ''}
+          ${trailer ? `<button class="btn gold" id="trailer" data-key="${esc(trailer.key)}">▶ Ver trailer aqui</button>` : ''}
           <button class="btn ghost" data-list='${esc(JSON.stringify({ id: item.id, title: item.title, poster: item.poster, kind: 'movie', year: item.year, href: item.href }))}'>${myList.has(item.id) ? '✓ Na minha lista' : '+ Minha lista'}</button>
         </div>
         ${!blocked ? prov(wp.free, 'Grátis') + prov(wp.ads, 'Grátis com anúncios') + prov(wp.flatrate, 'Assinatura') + prov(wp.rent, 'Aluguel') + prov(wp.buy, 'Compra') : ''}
@@ -414,7 +443,9 @@ export async function series(el, sub) {
         body.innerHTML = html.join('') + loading(1);
         after(body);
       }
-      body.innerHTML = html.join('') || empty('Nenhuma série encontrada com esses filtros.');
+      const sr = await serials();
+      if (!body.isConnected) return;
+      body.innerHTML = (html.length && sr.length ? shelf('Séries completas para assistir aqui, grátis', sr, { note: 'Seriados em domínio público', more: '#/dominio-publico' }) : '') + (html.join('') || empty('Nenhuma série encontrada com esses filtros.'));
     }
     after(body);
   };
@@ -468,6 +499,7 @@ export async function serie(el, id) {
       };
     }
   } catch { el.innerHTML = errorBox('Não foi possível carregar esta série.'); return; }
+  if (!d.trailer) d.trailer = await officialTrailer(d.title).catch(() => null);
   const blocked = d.blockedGenre || (d.cert && !certAllowed(d.cert));
   const wp = d.providers || {};
   const firstProv = wp.free?.[0] || wp.ads?.[0] || wp.flatrate?.[0] || wp.rent?.[0] || wp.buy?.[0];
@@ -480,15 +512,16 @@ export async function serie(el, id) {
     <div class="dwrap">
       <div class="dposter">${d.poster ? `<img src="${esc(d.poster)}" alt="">` : ''}</div>
       <div class="dinfo">
-        <span class="badge big ${AVAIL[state].cls}">${AVAIL[state].long}${firstProv ? ': ' + esc(firstProv.provider_name) : ''}</span>
+        ${statusRow([...(d.trailer ? ['trailer'] : []), ...(firstProv || watchUrl ? ['other'] : []), ...(!d.trailer && !firstProv && !watchUrl ? ['none'] : [])],
+          firstProv ? `${AVAIL[state].long}: ${firstProv.provider_name}. Os episódios não tocam no Nexus Play: os direitos são da plataforma.` : watchUrl ? 'Os episódios ficam no site oficial e não tocam no Nexus Play.' : 'Nenhuma plataforma oficial informada.')}
         <h1>${esc(d.title)}</h1>
         <p class="facts">${[d.year, d.runtime ? `${d.runtime} min por episódio` : '', d.status, (d.genres || []).join(', ')].filter(Boolean).map(esc).join(' · ')} ${certBadge(d.cert)}</p>
         <p class="facts">Plataforma oficial: <b>${esc(d.platform || 'não informada')}</b>${d.seasons.length ? ` · ${d.seasons.length} temporada${d.seasons.length > 1 ? 's' : ''}` : ''}</p>
         ${d.next ? `<p class="facts gold">Próximo episódio: T${d.next.season}E${d.next.number}${d.next.name ? ' “' + esc(d.next.name) + '”' : ''} em ${fmtDate(d.next.airdate)}</p>` : ''}
         <p class="syn">${esc(d.overview || 'Sinopse não disponível.')}</p>
         <div class="acts">
-          ${blocked ? `<p class="notice">Fora da curadoria familiar do Nexus Play.</p>` : watchUrl ? `<a class="btn gold" href="${esc(watchUrl)}" target="_blank" rel="noopener">▶ Assistir${firstProv ? ' em ' + esc(firstProv.provider_name) : ' no site oficial'}</a>` : `<span class="btn disabled">Sem link oficial informado</span>`}
-          ${d.trailer ? `<button class="btn ghost" id="trailer">▶ Trailer</button>` : ''}
+          ${blocked ? `<p class="notice">Fora da curadoria familiar do Nexus Play.</p>` : watchUrl ? `<a class="btn" href="${esc(watchUrl)}" target="_blank" rel="noopener">↗ Ver${firstProv ? ' em ' + esc(firstProv.provider_name) : ' no site oficial'} (abre fora do app)</a>` : `<span class="btn disabled">Sem link oficial informado</span>`}
+          ${d.trailer ? `<button class="btn gold" id="trailer">▶ Ver trailer aqui</button>` : ''}
           <button class="btn ghost" data-list='${esc(JSON.stringify(item))}'>${myList.has(item.id) ? '✓ Na minha lista' : '+ Minha lista'}</button>
         </div>
         ${!blocked && (wp.flatrate || wp.free || wp.ads) ? `<div class="prov"><span>Onde assistir no Brasil</span>${[...(wp.free || []), ...(wp.ads || []), ...(wp.flatrate || [])].map((p) => `<span class="pv">${p.logo_path ? `<img src="${tmdb.img(p.logo_path, 'w92')}" alt="">` : ''}${esc(p.provider_name)}</span>`).join('')}</div>` : ''}
@@ -714,6 +747,13 @@ export async function search(el, q) {
   if (!q) return;
   const qBody = $('#q-body', el);
   const lq = q.toLowerCase();
+  // Primeiro o que toca aqui no app (local, instantâneo); depois as buscas nas fontes externas
+  const nq = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const hit = (x) => nq(x.title + ' ' + x.original + ' ' + x.genre).includes(nq(q));
+  const here = [...(await classics()).filter(hit), ...(await serials()).filter(hit)];
+  const hereHtml = here.length ? `<h2 class="gtitle">Para assistir aqui, grátis</h2>` + grid(here) : '';
+  if (!qBody.isConnected) return;
+  if (hereHtml) { qBody.innerHTML = hereHtml + loading(1); after(qBody); }
   const [titles, chs, evs] = await Promise.all([
     searchAll(q).catch(() => []),
     channels().then((d) => d.channels.filter((c) => c.name.toLowerCase().includes(lq))).catch(() => []),
@@ -721,6 +761,7 @@ export async function search(el, q) {
   ]);
   const mv = titles.filter((t) => t.kind === 'movie'), sr = titles.filter((t) => t.kind === 'tv');
   const html = [
+    hereHtml,
     mv.length ? `<h2 class="gtitle">Filmes</h2>` + grid(mv) : '',
     sr.length ? `<h2 class="gtitle">Séries</h2>` + grid(sr) : '',
     chs.length ? `<h2 class="gtitle">Canais</h2><div class="chgrid">${chs.map((ch) => `<a class="channel" href="#/canal/${esc(ch.id)}" data-nav style="--c:${esc(ch.color)}"><span class="clogo">${esc(ch.name)}</span><span class="cinfo"><b>${esc(ch.name)}</b><small>${esc(ch.via)}</small></span></a>`).join('')}</div>` : '',

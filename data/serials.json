@@ -1,0 +1,54 @@
+{
+ "_sobre": "Seriados de cinema em domínio público (lançados até 1955), hospedados no Internet Archive com a marca de domínio público (licenseurl publicdomain), conferidos em 18/12/2026. Cada capítulo é um vídeo completo que toca dentro do app. Sinopses e títulos em português escritos pelo Nexus Play.",
+ "serials": [
+  {
+   "id": "zorro-1937",
+   "title": "Zorro Cavalga Novamente",
+   "original": "Zorro Rides Again",
+   "year": 1937,
+   "genre": "Aventura",
+   "poster": "zorro_rides_again_ep1",
+   "overview": "Seriado em 12 capítulos: o bisneto do Zorro original veste a máscara para proteger uma ferrovia no México de uma quadrilha que quer tomá-la à força. Cada capítulo termina num gancho para o próximo.",
+   "episodes": [
+    { "id": "zorro_rides_again_ep1", "file": "ep1_512kb.mp4", "title": "Morte que vem do céu", "minutes": 30 },
+    { "id": "zorro_rides_again_ep2", "file": "ep2_512kb.mp4", "title": "O minuto fatal", "minutes": 18 },
+    { "id": "zorro_rides_again_ep3", "file": "ep3_512kb.mp4", "title": "O rolo compressor", "minutes": 16 },
+    { "id": "zorro_rides_again_ep4", "file": "ep4_512kb.mp4", "title": "Desmascarado", "minutes": 16 },
+    { "id": "zorro_rides_again_ep5", "file": "ep5_512kb.mp4", "title": "Piratas do céu", "minutes": 17 },
+    { "id": "zorro_rides_again_ep6", "file": "ep6_512kb.mp4", "title": "O tiro fatal", "minutes": 14 },
+    { "id": "zorro_rides_again_ep7", "file": "ep7_512kb.mp4", "title": "Brasas", "minutes": 15 },
+    { "id": "zorro_rides_again_ep8", "file": "ep8_512kb.mp4", "title": "Mergulho do terror", "minutes": 17 },
+    { "id": "zorro_rides_again_ep9", "file": "ep9_512kb.mp4", "title": "O túnel do terror", "minutes": 17 },
+    { "id": "zorro_rides_again_ep10", "file": "ep10_512kb.mp4", "title": "Encurralado", "minutes": 17 },
+    { "id": "zorro_rides_again_ep11", "file": "ep11_512kb.mp4", "title": "Direito de passagem", "minutes": 16 },
+    { "id": "zorro_rides_again_ep12", "file": "ep12_512kb.mp4", "title": "O acerto de contas", "minutes": 16 }
+   ]
+  },
+  {
+   "id": "capitao-america-1944",
+   "title": "Capitão América (seriado de 1944)",
+   "original": "Captain America",
+   "year": 1944,
+   "genre": "Aventura",
+   "poster": "captain_america_ep1",
+   "overview": "A primeira aparição do Capitão América no cinema, em 15 capítulos. O promotor Grant Gardner usa o uniforme do herói para enfrentar o Escaravelho, um vilão que provoca uma onda de crimes misteriosos com uma substância chamada Morte Púrpura.",
+   "episodes": [
+    { "id": "captain_america_ep1", "file": "ep1_512kb.mp4", "title": "A Morte Púrpura", "minutes": 25 },
+    { "id": "captain_america_ep2", "file": "ep2_512kb.mp4", "title": "O carrasco mecânico", "minutes": 16 },
+    { "id": "captain_america_ep3", "file": "ep3_512kb.mp4", "title": "A mortalha escarlate", "minutes": 16 },
+    { "id": "captain_america_ep4", "file": "ep4_512kb.mp4", "title": "Prévia de um crime", "minutes": 16 },
+    { "id": "captain_america_ep5", "file": "ep5_512kb.mp4", "title": "A lâmina da ira", "minutes": 16 },
+    { "id": "captain_america_ep6", "file": "ep6_512kb.mp4", "title": "O cofre da vingança", "minutes": 16 },
+    { "id": "captain_america_ep7", "file": "ep7_512kb.mp4", "title": "Destruição em massa", "minutes": 16 },
+    { "id": "captain_america_ep8", "file": "ep8_512kb.mp4", "title": "Fogo nas nuvens", "minutes": 16 },
+    { "id": "captain_america_ep9", "file": "ep9_512kb.mp4", "title": "Tragédia tripla", "minutes": 16 },
+    { "id": "captain_america_ep10", "file": "ep10_512kb.mp4", "title": "O vingador que voltou", "minutes": 16 },
+    { "id": "captain_america_ep11", "file": "ep11_512kb.mp4", "title": "O morto retorna", "minutes": 16 },
+    { "id": "captain_america_ep12", "file": "ep12_512kb.mp4", "title": "Terror na estrada", "minutes": 15 },
+    { "id": "captain_america_ep13", "file": "ep13_512kb.mp4", "title": "Queda do arranha-céu", "minutes": 15 },
+    { "id": "captain_america_ep14", "file": "ep14_512kb.mp4", "title": "O Escaravelho ataca", "minutes": 15 },
+    { "id": "captain_america_ep15", "file": "ep15_512kb.mp4", "title": "O preço da condenação", "minutes": 16 }
+   ]
+  }
+ ]
+}
