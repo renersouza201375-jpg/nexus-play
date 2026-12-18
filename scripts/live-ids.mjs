@@ -20,10 +20,16 @@ async function liveOf(channelId) {
   const r = await fetch(`https://www.youtube.com/channel/${channelId}/live`, { headers, redirect: 'follow' });
   if (!r.ok) return { error: 'http ' + r.status };
   const html = await r.text();
-  const m = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/);
-  if (!m) { if (process.env.DEBUG_LIVE) console.log('  sem vídeo:', r.url, html.length, (html.match(/<title>([^<]*)/) || [])[1]); return null; }
-  const isLive = /"isLiveNow":true|"isLive":true/.test(html);
-  if (!isLive) { if (process.env.DEBUG_LIVE) console.log('  vídeo não está ao vivo:', m[1]); return null; }
+  const pick = (re) => (html.match(re) || [])[1];
+  // 1) link canônico (página normal)  2) videoDetails do player (quando o YouTube responde de forma reduzida)
+  const video = pick(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/)
+    || pick(/"videoDetails":\{"videoId":"([\w-]{11})"/)
+    || pick(/<meta property="og:url" content="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/)
+    || pick(/"currentVideoEndpoint":\{[^}]*?"videoId":"([\w-]{11})"/);
+  const live = /"isLiveNow":true|"isLive":true|"isLiveContent":true/.test(html);
+  if (process.env.DEBUG_LIVE) console.log('  ', r.url, html.length, 'video=' + video, 'live=' + live, 'status=' + pick(/"playabilityStatus":\{"status":"(\w+)"/), 'reason=' + (pick(/"playabilityStatus":\{"status":"\w+","reason":"([^"]{0,80})/) || ''));
+  if (!video || !live) return null; // canal sem transmissão no momento
+  const m = [null, video];
   if (/"playableInEmbed":false/.test(html)) return { video: m[1], embed: false };
   const title = (html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || '';
   return { video: m[1], embed: true, title: title.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").slice(0, 140) };
