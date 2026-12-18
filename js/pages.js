@@ -622,9 +622,12 @@ export function gameCard(e) {
   const live = e.state === 'in', post = e.state === 'post';
   const status = live ? `<span class="tag live">Ao vivo${e.detail ? ' · ' + esc(e.detail) : ''}</span>` : post ? `<span class="tag done">Encerrado</span>` : `<span class="tag">${fmtDate(e.date, { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${fmtTime(e.date)}</span>`;
   const team = (t) => t ? `<div class="team">${t.logo ? `<img loading="lazy" src="${esc(t.logo)}" alt="">` : '<span class="nologo"></span>'}<b>${esc(t.name)}</b>${e.state !== 'pre' && !e.multi ? `<span class="score">${esc(t.score)}</span>` : ''}</div>` : '';
-  const where = e.broadcasts.length ? `Transmissão: ${e.broadcasts.slice(0, 3).map(esc).join(', ')}` : '';
+  const where = e.broadcasts.length ? `Transmissão: ${e.broadcasts.slice(0, 3).map(esc).join(', ')}` : 'Transmissão não informada pela fonte';
+  // Sinal gratuito identificado pela fonte (ESPN): CazéTV no YouTube ou TV aberta. Não toca no app: as emissoras não liberam o sinal para outros apps.
+  const free = e.broadcasts.find((b) => /caz[eé]|^(tv )?globo$|record|sbt|band(?!sports)|tv cultura|redetv|youtube/i.test(b));
+  const freeTag = free && !post ? `<span class="tag free" title="Transmissão gratuita fora do app">Grátis: ${esc(free)} (fora do app)</span>` : '';
   return `<article class="game${live ? ' is-live' : ''}" data-nav tabindex="0">
-    <header><span class="lg">${esc(e.league.name)}</span>${status}</header>
+    <header><span class="lg">${esc(e.league.name)}</span>${status}</header>${freeTag ? `<div class="gfree">${freeTag}</div>` : ''}
     ${e.multi ? `<div class="team"><b>${esc(e.name)}</b></div>` : team(e.home) + team(e.away)}
     <footer><span>${fmtTime(e.date)} (Brasília)${e.venue ? ' · ' + esc(e.venue) : ''}</span>
     <span class="where">${where ? where + ' · ' : ''}<a href="${esc(e.league.official)}" target="_blank" rel="noopener">Site oficial da liga ↗</a></span>
@@ -639,6 +642,7 @@ export async function sports(el, sub) {
     <div class="filters"><div class="chips">${[{ id: '', name: 'Todos' }, ...LEAGUE_GROUPS].map((g) => `<button class="chip" data-g="${g.id}">${esc(g.name)}</button>`).join('')}</div>
     <button type="button" class="ftoggle" aria-expanded="false">Filtros e busca</button><div class="selects"><label>Campeonato<select id="sp-lg"><option value="">Todos</option>${LEAGUE_GROUPS.map((g) => `<optgroup label="${esc(g.name)}">${g.leagues.map((l) => `<option value="${l.code}">${esc(l.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <label class="grow">Buscar time<input id="sp-q" type="search" placeholder="Nome do time" autocomplete="off"></label></div></div>
+    <p class="stnote">Placares e horários reais (ESPN). Nenhum jogo toca dentro do Nexus Play hoje: as transmissões gratuitas (CazéTV, TV aberta) não liberam o sinal para outros apps. Quando a fonte informa, o jogo mostra onde assistir grátis.</p>
     <div id="sp-body">${loading(1)}</div>`;
   const body = $('#sp-body', el);
   let events = [];

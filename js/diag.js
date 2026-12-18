@@ -84,7 +84,8 @@ export function playerTest(el) {
     // 7: Android
     const isAndroid = /Android/.test(navigator.userAgent);
     const r7 = row('t-android', '7. Funciona no Android');
-    results.push(r7(isAndroid ? results.slice(0, 4).every(Boolean) : true, isAndroid ? 'teste feito neste aparelho Android' : 'este aparelho não é Android: rode este teste na TV ou no celular Android'));
+    if (isAndroid) results.push(r7(results.slice(0, 4).every(Boolean), 'teste feito neste aparelho Android'));
+    else { const li = $('#t-android', res); li.className = 'skip'; li.innerHTML = '<b>–</b> 7. Funciona no Android <small>Não testado aqui: este aparelho não é Android. Abra esta página na TV ou no celular Android.</small>'; }
     // 8: erros são identificados (arquivo inexistente de propósito)
     const r8 = row('t-err', '8. Os erros são identificados');
     const bad = document.createElement('video'); bad.preload = 'auto'; bad.src = 'media/nao-existe.mp4';

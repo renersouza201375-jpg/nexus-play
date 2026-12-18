@@ -365,3 +365,5 @@ html.tv .row .live-tile{width:clamp(300px,20vw,420px)}
 .dres li.fail{border-color:#7a2f33}.dres li.fail b{color:#ff6b6b}
 .dres li.total{font-weight:800;font-size:16px}
 .dlog{background:#0d0d10;border:1px solid #2a2a30;border-radius:8px;padding:10px;max-height:220px;overflow:auto;font-size:12px;white-space:pre-wrap}
+.dres li.skip b{color:#bdb7a6}
+.game .gfree{margin:6px 0 0}
