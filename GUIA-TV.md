@@ -37,6 +37,9 @@ O app Android consulta a faixa etária da conta Google pela API oficial Play Age
 
 ## Como gerar o APK
 
+**Já pronto:** a cada atualização do código, o GitHub gera o APK sozinho e o deixa neste link fixo:
+https://github.com/renersouza201375-jpg/nexus-play/releases/download/tv-teste/nexus-play-tv.apk
+
 **Opção 1, sem instalar nada (GitHub):** envie o projeto para um repositório no GitHub, abra a aba Actions, escolha "Gerar APK/AAB Android TV" e clique em Run workflow. Ao terminar, baixe o arquivo `nexus-play-tv` na página da execução: dentro está `app-debug.apk`.
 
 **Opção 2, no computador:** instale o Android Studio, abra a pasta `android-tv` e use Build > Build App Bundle(s)/APK(s) > Build APK(s). O APK fica em `android-tv/app/build/outputs/apk/debug/`.
@@ -46,7 +49,7 @@ O build copia o app web para dentro do APK, então ele funciona mesmo sem hosped
 ## Como instalar na TV (APK de teste)
 
 1. Na TV: Configurações > Preferências do dispositivo > Sobre > clique 7 vezes em "Build" para ativar o modo desenvolvedor. Depois ative "Depuração USB/ADB" e permita "Fontes desconhecidas" para o app que você vai usar.
-2. Jeito mais simples: instale o app "Downloader" (Android TV e Fire TV), coloque o APK num link (Google Drive, GitHub) e abra o link no Downloader.
+2. Jeito mais simples: instale o app "Downloader" (Android TV e Fire TV), abra-o e digite o link fixo do APK acima.
 3. Pelo computador, com o ADB: `adb connect IP-DA-TV` e depois `adb install app-debug.apk`.
 4. O Nexus Play aparece na fileira de apps da TV com o banner dourado.
 

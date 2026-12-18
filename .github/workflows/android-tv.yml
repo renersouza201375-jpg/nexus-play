@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['android-tv/**', 'js/**', 'css/**', 'index.html', 'data/**']
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +37,11 @@ jobs:
           path: |
             android-tv/app/build/outputs/apk/**/*.apk
             android-tv/app/build/outputs/bundle/**/*.aab
+      - name: Publicar APK de teste num link fixo (Releases)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk nexus-play-tv.apk
+          gh release view tv-teste >/dev/null 2>&1 || gh release create tv-teste --title "Nexus Play TV (APK de teste)" --notes "APK de teste gerado automaticamente a cada atualização. Para instalar na TV, veja GUIA-TV.md." --prerelease
+          gh release upload tv-teste nexus-play-tv.apk --clobber
