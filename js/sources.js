@@ -265,10 +265,16 @@ export const LEAGUE_GROUPS = [
 ];
 
 const compact = (ymd) => ymd.replaceAll('-', '');
+// A ESPN aceita um dia (AAAAMMDD) ou um mês inteiro (AAAAMM), não intervalos.
 export async function leagueEvents(lg, from, to, minutes) {
-  const url = `https://site.api.espn.com/apis/site/v2/sports/${lg.sport}/${lg.code}/scoreboard?dates=${compact(from)}-${compact(to)}&limit=300&lang=pt&region=br`;
-  const d = await cachedJson(url, { minutes });
-  return (d?.events || []).map((e) => normalizeEvent(e, lg)).filter(Boolean);
+  const base = `https://site.api.espn.com/apis/site/v2/sports/${lg.sport}/${lg.code}/scoreboard?limit=300&lang=pt&region=br&dates=`;
+  const keys = from === to ? [compact(from)] : [...new Set([from.slice(0, 7), to.slice(0, 7)])].map((m) => m.replace('-', ''));
+  const pages = await Promise.all(keys.map((k) => cachedJson(base + k, { minutes }).catch(() => null)));
+  const dayBR = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.timezone }).format(new Date(d));
+  const seen = new Set();
+  return pages.flatMap((d) => d?.events || [])
+    .filter((e) => { const k = dayBR(e.date); if (seen.has(e.id) || k < from || k > to) return false; seen.add(e.id); return true; })
+    .map((e) => normalizeEvent(e, lg)).filter(Boolean);
 }
 function normalizeEvent(e, lg) {
   const comp = e.competitions?.[0] || {};
