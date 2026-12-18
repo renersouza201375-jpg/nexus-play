@@ -21,9 +21,9 @@ async function liveOf(channelId) {
   if (!r.ok) return { error: 'http ' + r.status };
   const html = await r.text();
   const m = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/);
-  if (!m) return null; // canal sem transmissão no momento
+  if (!m) { if (process.env.DEBUG_LIVE) console.log('  sem vídeo:', r.url, html.length, (html.match(/<title>([^<]*)/) || [])[1]); return null; }
   const isLive = /"isLiveNow":true|"isLive":true/.test(html);
-  if (!isLive) return null;
+  if (!isLive) { if (process.env.DEBUG_LIVE) console.log('  vídeo não está ao vivo:', m[1]); return null; }
   if (/"playableInEmbed":false/.test(html)) return { video: m[1], embed: false };
   const title = (html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || '';
   return { video: m[1], embed: true, title: title.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").slice(0, 140) };
