@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android-tv/**', 'js/**', 'css/**', 'index.html', 'data/**']
+    paths: ['android-tv/**', '.github/workflows/android-tv.yml', 'js/**', 'css/**', 'index.html', 'data/**']
 permissions:
   contents: write
 jobs:
