@@ -7,7 +7,7 @@ import {
 import {
   tmdb, MOVIE_SHELVES, MOVIE_GENRES, movieShelf, featuredMovies, movieDetails, movieCore, movieAvailability, movieItem,
   seedShelf, tvmTrendingPool, tvmShowFull, tvmEpisodes, tvmItem, tmdbTvDiscover, tmdbTvFromTvm, tmdbTvDetails, tmdbSeason, tvCert, TV_GENRES,
-  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, classics, CAZETV,
+  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, classics, CAZETV, liveNow, liveOk,
 } from './sources.js';
 import { openPlayer, resume } from './player.js';
 
@@ -110,8 +110,8 @@ export async function home(el) {
       rows.push(shelf('Em cartaz nos cinemas', cine, { more: '#/filmes/cinema' }));
       rows.push(shelf('Próximos lançamentos', soon, { more: '#/filmes/proximos' }));
     }
-    const [pool, chicago, marvel, cls, chs] = await Promise.all([tvmTrendingPool().catch(() => []), seedShelf('chicago'), seedShelf('marvel'), classics(), channels().catch(() => ({ channels: [] }))]);
-    rows.unshift(liveChannelsRow(chs.channels.filter((c) => c.youtube)), shelf('Assista agora, grátis, aqui no Nexus Play', cls, { note: 'Clássicos em domínio público', more: '#/filmes' }));
+    const [pool, chicago, marvel, cls, chs] = await Promise.all([tvmTrendingPool().catch(() => []), seedShelf('chicago'), seedShelf('marvel'), classics(), channels().catch(() => ({ channels: [] })), liveNow()]);
+    rows.unshift(shelf('Filmes em domínio público: assista aqui, grátis', cls, { note: 'Clássicos lançados até 1955', more: '#/dominio-publico' }), liveChannelsRow(chs.channels.filter((c) => liveOk(c.youtube))));
     rows.push(shelf('Séries em alta hoje', pool.slice(0, 20), { more: '#/series/alta' }));
     rows.push(shelf('Universo Chicago', chicago, { more: '#/series/chicago' }));
     rows.push(shelf('Séries Marvel', marvel, { more: '#/series/marvel' }));
@@ -142,6 +142,25 @@ document.addEventListener('click', (e) => {
   if (b) { e.preventDefault(); openPlayer({ youtubeChannel: b.dataset.live }, { title: b.dataset.title || 'Ao vivo', fallback: b.dataset.url }); }
 });
 
+export async function publicDomain(el, sub) {
+  const all = await classics();
+  const groups = [['', 'Todos'], ['comedia', 'Comédia'], ['aventura', 'Aventura'], ['animacao', 'Animação'], ['drama', 'Drama e romance'], ['musical', 'Musical'], ['curtas', 'Curtas'], ['mudos', 'Cinema mudo']];
+  const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const match = (c, g) => !g || (g === 'curtas' ? c.minutes && c.minutes < 40 : g === 'mudos' ? /mud[ao]/.test(norm(c.genre)) || +c.year < 1928 : g === 'drama' ? /drama|romance/.test(norm(c.genre)) : norm(c.genre).includes(g));
+  el.innerHTML = pageHead('Domínio público', `${all.length} filmes lançados até 1955 que tocam aqui mesmo no Nexus Play, de graça`) + `
+    <div class="filters"><div class="chips">${groups.map(([id, t]) => `<button class="chip" data-g="${id}">${esc(t)}</button>`).join('')}</div></div><div id="pd"></div>
+    <p class="muted small">Filmes em domínio público, exibidos a partir do acervo do Internet Archive. Sinopses do Nexus Play.</p>`;
+  const draw = (g) => {
+    $$('.chip', el).forEach((c) => c.classList.toggle('on', c.dataset.g === g));
+    const list = all.filter((c) => match(c, g));
+    const box = $('#pd', el);
+    box.innerHTML = list.length ? grid(list) : empty('Nenhum filme nesse filtro.');
+    after(box);
+  };
+  $$('.chip', el).forEach((c) => c.onclick = () => { history.replaceState(null, '', '#/dominio-publico' + (c.dataset.g ? '/' + c.dataset.g : '')); draw(c.dataset.g); });
+  draw(groups.some(([id]) => id === sub) ? sub : '');
+}
+
 export async function classic(el, id) {
   const it = (await classics()).find((c) => c.archiveId === decodeURIComponent(id));
   if (!it) { el.innerHTML = empty('Filme não encontrado.'); return; }
@@ -155,7 +174,7 @@ export async function classic(el, id) {
       <button class="btn ghost" data-list='${esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: 'classic', year: it.year, href: it.href }))}'>${myList.has(it.id) ? '✓ Na minha lista' : '+ Minha lista'}</button></div>
       <p class="muted small">Filme em domínio público, exibido a partir do acervo do Internet Archive.</p>
     </div></div></div>
-    ${shelf('Mais clássicos grátis', (await classics()).filter((c) => c.id !== it.id))}`;
+    ${shelf('Mais filmes em domínio público', (await classics()).filter((c) => c.id !== it.id), { more: '#/dominio-publico' })}`;
   after(el);
   $('#play', el).onclick = () => openPlayer({ src: it.src }, { title: it.title, poster: it.poster, itemHref: it.href, fallback: 'https://archive.org/details/' + it.archiveId });
 }
@@ -203,7 +222,7 @@ async function liveStrip(box) {
 
 /* ===================== FILMES ===================== */
 export async function movies(el, sub) {
-  if (!tmdb.enabled()) { el.innerHTML = pageHead('Filmes', 'Clássicos para assistir aqui mesmo') + shelf('Grátis no Nexus Play', await classics()); after(el); return; }
+  if (!tmdb.enabled()) { el.innerHTML = pageHead('Filmes', 'Clássicos em domínio público para assistir aqui mesmo') + grid(await classics()); after(el); return; }
   const st = { cat: sub || '', genre: '', avail: '', year: '', sort: '' };
   const years = Array.from({ length: 30 }, (_, i) => new Date().getFullYear() + 1 - i);
   el.innerHTML = pageHead('Filmes', 'Lançamentos, cinema e catálogo por gênero, atualizados pela API do TMDB') + `
@@ -247,7 +266,7 @@ export async function movies(el, sub) {
     body.innerHTML = `<div id="m-feat"></div>` + loading(3);
     const feat = await featuredMovies().catch(() => []);
     const parts = await Promise.all(MOVIE_SHELVES.map((d) => movieShelf(d).then((r) => shelf(d.title, r.items, { id: 's-' + d.id, more: '#/filmes/' + d.id })).catch(() => '')));
-    body.innerHTML = shelf('Destaques: grandes lançamentos', feat, { note: 'Vingadores: Doutor Destino, Duna: Parte Três e mais' }) + shelf('Grátis para assistir aqui no Nexus Play', await classics(), { note: 'Clássicos em domínio público' }) + parts.join('');
+    body.innerHTML = shelf('Destaques: grandes lançamentos', feat, { note: 'Vingadores: Doutor Destino, Duna: Parte Três e mais' }) + shelf('Domínio público: assista aqui, grátis', await classics(), { note: 'Clássicos lançados até 1955', more: '#/dominio-publico' }) + parts.join('');
     after(body);
   };
   $$('.chip', el).forEach((c) => c.onclick = () => { st.cat = c.dataset.cat; history.replaceState(null, '', '#/filmes' + (st.cat ? '/' + st.cat : '')); draw(); });
@@ -506,7 +525,7 @@ export async function serie(el, id) {
 
 /* ===================== TV AO VIVO ===================== */
 export async function tv(el, sub) {
-  const data = await channels();
+  const [data] = await Promise.all([channels(), liveNow()]);
   const st = { cat: sub || '' };
   el.innerHTML = pageHead('TV ao vivo', 'Canais organizados por categoria. Cada canal abre a transmissão oficial da emissora.') + `
     <div class="filters"><div class="chips">${[{ id: '', name: 'Todos' }, ...data.categories].map((c) => `<button class="chip" data-cat="${c.id}">${esc(c.name)}</button>`).join('')}</div>
@@ -530,7 +549,7 @@ export async function tv(el, sub) {
         return `<a class="channel" href="#/canal/${esc(ch.id)}" data-nav style="--c:${esc(ch.color)}">
           <span class="clogo">${esc(ch.name)}</span>
           <span class="cinfo"><b>${esc(ch.name)}</b><small>${now ? 'Agora: ' + esc(now.show.name) : esc(ch.via)}</small></span>
-          <span class="tag ${ch.youtube ? 'live' : ch.free ? 'free' : 'sub'}">${ch.youtube ? 'No app' : ch.free ? 'Grátis' : 'Assinatura'}</span></a>`;
+          <span class="tag ${liveOk(ch.youtube) ? 'live' : ch.free ? 'free' : 'sub'}">${liveOk(ch.youtube) ? 'No app' : ch.free ? 'Grátis' : 'Assinatura'}</span></a>`;
       }).join('')}</div></section>`;
     }).join('') || empty('Nenhum canal com esses filtros.');
     if (qInput.value) qInput.dispatchEvent(new Event('input'));
@@ -544,13 +563,13 @@ export async function tv(el, sub) {
 }
 
 export async function channel(el, id) {
-  const data = await channels();
+  const [data] = await Promise.all([channels(), liveNow()]);
   const ch = data.channels.find((c) => c.id === id);
   if (!ch) { el.innerHTML = empty('Canal não encontrado.'); return; }
   el.innerHTML = `<div class="chhead" style="--c:${esc(ch.color)}"><span class="clogo big">${esc(ch.name)}</span>
     <div><h1>${esc(ch.name)}</h1><p class="facts">${esc(data.categories.find((c) => c.id === ch.cat)?.name || '')} · ${ch.free ? 'Sinal gratuito' : 'Requer assinatura'}</p>
     <p>Transmissão oficial: ${esc(ch.via)}</p>
-    <div class="acts">${ch.youtube ? `<button class="btn gold" data-live="${esc(ch.youtube)}" data-title="${esc(ch.name)}" data-url="${esc(ch.url)}">▶ Assistir ao vivo aqui</button><a class="btn ghost" href="${esc(ch.url)}" target="_blank" rel="noopener">Site oficial</a>` : `<a class="btn gold" href="${esc(ch.url)}" target="_blank" rel="noopener">▶ Assistir na transmissão oficial</a>`}<a class="btn ghost" href="#/tv">Voltar à grade</a></div></div></div>
+    <div class="acts">${liveOk(ch.youtube) ? `<button class="btn gold" data-live="${esc(ch.youtube)}" data-title="${esc(ch.name)}" data-url="${esc(ch.url)}">▶ Assistir ao vivo aqui</button><a class="btn ghost" href="${esc(ch.url)}" target="_blank" rel="noopener">Site oficial</a>` : `<a class="btn gold" href="${esc(ch.url)}" target="_blank" rel="noopener">▶ Assistir na transmissão oficial</a>`}<a class="btn ghost" href="#/tv">Voltar à grade</a></div></div></div>
     <section class="sect"><h2>Programação de hoje</h2><div id="prog"><p class="muted">Carregando programação…</p></div></section>`;
   const [today, tomorrow] = await Promise.all([brSchedule(todayBR()), brSchedule(ymdBR(1))]).catch(() => [[], []]);
   const list = [...(today || []), ...(tomorrow || [])].filter((ep) => ch.tvmaze.some((n) => (ep.show?.network?.name || '').toLowerCase() === n.toLowerCase())).sort((a, b) => a.airstamp.localeCompare(b.airstamp));
@@ -576,7 +595,7 @@ export function gameCard(e) {
     ${e.multi ? `<div class="team"><b>${esc(e.name)}</b></div>` : team(e.home) + team(e.away)}
     <footer><span>${fmtTime(e.date)} (Brasília)${e.venue ? ' · ' + esc(e.venue) : ''}</span>
     <span class="where">${where ? where + ' · ' : ''}<a href="${esc(e.league.official)}" target="_blank" rel="noopener">Onde assistir oficialmente</a></span>
-    ${e.state !== 'post' && e.broadcasts.some((b) => /caz[eé]/i.test(b)) ? `<button class="btn sm gold" data-live="${CAZETV}" data-title="CazéTV: ${esc(e.home?.name || '')} x ${esc(e.away?.name || '')}" data-url="https://www.youtube.com/@CazeTV">▶ Assistir grátis na CazéTV aqui</button>` : ''}</footer>
+    ${liveOk(CAZETV) && e.state !== 'post' && e.broadcasts.some((b) => /caz[eé]/i.test(b)) ? `<button class="btn sm gold" data-live="${CAZETV}" data-title="CazéTV: ${esc(e.home?.name || '')} x ${esc(e.away?.name || '')}" data-url="https://www.youtube.com/@CazeTV">▶ Assistir grátis na CazéTV aqui</button>` : ''}</footer>
   </article>`;
 }
 export async function sports(el, sub) {

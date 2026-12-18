@@ -313,3 +313,11 @@ export function classicItem(f) {
   };
 }
 export const CAZETV = 'UCZiYbVptd3PVPf4f6eR6UaQ';
+// Canais que estão AO VIVO agora e podem tocar dentro do app (data/live.json, atualizado por um robô a cada 30 min)
+let liveMap = {}, liveP = null, liveAt = 0;
+export function liveNow() {
+  if (!liveP || Date.now() - liveAt > 10 * 60e3) { liveAt = Date.now(); liveP = fetch('data/live.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => (liveMap = Object.fromEntries(Object.entries(d.channels || {}).filter(([, v]) => v && v.video && v.embed !== false)))).catch(() => liveMap); }
+  return liveP;
+}
+export const liveOk = (yt) => !!(yt && liveMap[yt]);
+liveNow();

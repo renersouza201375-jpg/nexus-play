@@ -28,6 +28,7 @@ async function setup(device) {
     // Os testes usam dados simulados fixos, não os arquivos reais gerados pelo processo automático
     if (url.startsWith(base + 'data/series-cache.json')) return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
     if (url.startsWith(base + 'data/netflix-top10-br.json')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ week: '2026-12-13', films: [{ rank: 1, show_title: 'Filme Top' }], tv: [{ rank: 1, show_title: 'The Chosen' }, { rank: 2, show_title: 'Lost in Space' }] }) });
+    if (url.startsWith(base + 'data/live.json')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ channels: Object.fromEntries(['UCvdwhh_fDyWccR42-rReZLw', 'UCP391YRAjSOdM_bwievgaZA', 'UCjOJvvYe6tyEHY21OD33h8A', 'UCSv9d0kQegylHWpP83jWSQg', 'UCLgti7NuK0RuW9wty-fxPjQ', 'UCZiYbVptd3PVPf4f6eR6UaQ'].map((c, i) => [c, { video: 'aaaaaaaaaa' + i, embed: true }])) }) });
     if (url.startsWith(base)) return route.continue();
     if (url.includes('fonts.g')) return route.fulfill({ status: 200, body: '', contentType: 'text/css' });
     if (url.includes('iframe_api')) return route.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.YT={Player:function(el,o){var s=1,t=0;setTimeout(function(){o.events.onReady()},50);return{playVideo(){s=1},pauseVideo(){s=2},getPlayerState(){return s},getCurrentTime(){return t+=.5},getDuration(){return 120},seekTo(x){t=x},getVideoLoadedFraction(){return .5},getVolume(){return 50},setVolume(){},isMuted(){return false},mute(){},unMute(){},loadModule(){},unloadModule(){},setOption(){},destroy(){}}}};setTimeout(function(){window.onYouTubeIframeAPIReady()},10);' });
@@ -223,6 +224,14 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
     await page.click('.player [data-a=back]');
     await page.goto(base + '#/canal/cnnbrasil'); await page.waitForTimeout(800);
     ok('App: página do canal tem Assistir ao vivo aqui', (await page.locator('.chhead [data-live]').count()) === 1);
+    await page.goto(base + '#/canal/globo'); await page.waitForTimeout(800);
+    ok('App: canal sem transmissão aberta mantém só o link oficial', (await page.locator('.chhead [data-live]').count()) === 0);
+    await page.goto(base + '#/dominio-publico'); await page.waitForSelector('#pd .card');
+    ok('App: página Domínio público lista os filmes', (await page.locator('#pd .card').count()) >= 20);
+    ok('App: nenhum filme depois de 1955', !(await page.locator('#pd .card').allTextContents()).some((t) => /19(5[6-9]|[6-9]\d)|20\d\d/.test(t)));
+    await page.click('.chip[data-g="curtas"]'); await page.waitForTimeout(300);
+    const nCurtas = await page.locator('#pd .card').count();
+    ok('App: filtro Curtas funciona', nCurtas >= 3 && nCurtas < 15);
     await page.goto(base + '#/perfil'); await page.waitForTimeout(400);
     ok('App: área do responsável fica dentro de Perfil', (await page.locator('a[href="#/config"]').count()) === 1);
   } catch (e) { ok('App: fluxo completo sem travar', false, e.message.split('\n')[0]); }

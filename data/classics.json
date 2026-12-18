@@ -1,85 +1,265 @@
 {
-  "_sobre": "Filmes em domínio público, hospedados no Internet Archive com a marca de domínio público (licenseurl publicdomain), conferidos em 18/12/2026. Tocam dentro do app. Sinopses escritas pelo Nexus Play.",
-  "films": [
-    {
-      "id": "The_General_Buster_Keaton",
-      "file": "The_General_512kb.mp4",
-      "title": "A General",
-      "original": "The General",
-      "year": 1926,
-      "minutes": 79,
-      "genre": "Comédia muda",
-      "overview": "Durante a Guerra Civil americana, um maquinista apaixonado pela sua locomotiva parte sozinho para recuperá-la quando ela é roubada. Clássico de Buster Keaton, com perseguições de trem feitas sem dublês."
-    },
-    {
-      "id": "steamboat_bill_ipod",
-      "file": "steamboat_bill_512kb.mp4",
-      "title": "Marinheiro de Encomenda",
-      "original": "Steamboat Bill, Jr.",
-      "year": 1928,
-      "minutes": 69,
-      "genre": "Comédia muda",
-      "overview": "Um jovem estudante volta para ajudar o pai, dono de um velho barco a vapor no rio Mississippi, e acaba no meio de um ciclone. Contém a famosa cena da fachada que cai sobre Buster Keaton."
-    },
-    {
-      "id": "gullivers_travels1939",
-      "file": "gullivers_travels1939_512kb.mp4",
-      "title": "As Viagens de Gulliver",
-      "original": "Gulliver's Travels",
-      "year": 1939,
-      "minutes": 73,
-      "genre": "Animação",
-      "overview": "Animação dos estúdios Fleischer: depois de um naufrágio, Gulliver acorda na terra de Lilliput, onde dois reinos minúsculos estão prestes a entrar em guerra por causa de uma canção de casamento."
-    },
-    {
-      "id": "cco_jackandthebeanstalk",
-      "file": "ccoPublicDomainJack_and_the_Beanstalk_512kb.mp4",
-      "title": "João e o Pé de Feijão",
-      "original": "Jack and the Beanstalk",
-      "year": 1952,
-      "minutes": 82,
-      "genre": "Comédia e fantasia",
-      "overview": "Abbott e Costello em versão cômica do conto de fadas: uma babá atrapalhada sobe por um pé de feijão gigante até o castelo de um gigante."
-    },
-    {
-      "id": "superman_1941",
-      "file": "superman_1941_512kb.mp4",
-      "title": "Superman: O Cientista Louco",
-      "original": "Superman (The Mad Scientist)",
-      "year": 1941,
-      "minutes": 10,
-      "genre": "Animação",
-      "overview": "Primeiro desenho animado do Superman, dos estúdios Fleischer. Um cientista ameaça Metrópolis com um raio destruidor e Lois Lane corre perigo."
-    },
-    {
-      "id": "his_girl_friday",
-      "file": "his_girl_friday_512kb.mp4",
-      "title": "Jejum de Amor",
-      "original": "His Girl Friday",
-      "year": 1940,
-      "minutes": 92,
-      "genre": "Comédia",
-      "overview": "Um editor de jornal tenta impedir que sua ex-mulher, a melhor repórter da cidade, se case de novo, convencendo-a a cobrir uma última grande reportagem. Diálogos rápidos com Cary Grant e Rosalind Russell."
-    },
-    {
-      "id": "angel_and_the_badman",
-      "file": "angel_and_the_badman_512kb.mp4",
-      "title": "O Anjo e o Bandido",
-      "original": "Angel and the Badman",
-      "year": 1947,
-      "minutes": 100,
-      "genre": "Faroeste",
-      "overview": "Um pistoleiro ferido, vivido por John Wayne, é acolhido por uma família quaker e começa a repensar a vida ao se apaixonar pela filha da casa."
-    },
-    {
-      "id": "mclintok_widescreen",
-      "file": "McLintock_512kb.mp4",
-      "title": "Quando um Homem é Homem",
-      "original": "McLintock!",
-      "year": 1963,
-      "minutes": 127,
-      "genre": "Comédia e faroeste",
-      "overview": "Um rico fazendeiro, vivido por John Wayne, vê a vida virar de cabeça para baixo quando a esposa volta para casa decidida a levar a filha embora. Comédia de faroeste com Maureen O'Hara."
-    }
-  ]
+ "_sobre": "Filmes em domínio público (lançados até 1955), hospedados no Internet Archive com a marca de domínio público (licenseurl publicdomain), conferidos em 18/12/2026. Tocam dentro do app. Sinopses escritas pelo Nexus Play.",
+ "films": [
+  {
+   "id": "The_General_Buster_Keaton",
+   "file": "The_General_512kb.mp4",
+   "title": "A General",
+   "original": "The General",
+   "year": 1926,
+   "minutes": 79,
+   "genre": "Comédia muda",
+   "overview": "Durante a Guerra Civil americana, um maquinista apaixonado pela sua locomotiva parte sozinho para recuperá-la quando ela é roubada. Clássico de Buster Keaton, com perseguições de trem feitas sem dublês."
+  },
+  {
+   "id": "steamboat_bill_ipod",
+   "file": "steamboat_bill_512kb.mp4",
+   "title": "Marinheiro de Encomenda",
+   "original": "Steamboat Bill, Jr.",
+   "year": 1928,
+   "minutes": 69,
+   "genre": "Comédia muda",
+   "overview": "Um jovem estudante volta para ajudar o pai, dono de um velho barco a vapor no rio Mississippi, e acaba no meio de um ciclone. Contém a famosa cena da fachada que cai sobre Buster Keaton."
+  },
+  {
+   "id": "gullivers_travels1939",
+   "file": "gullivers_travels1939_512kb.mp4",
+   "title": "As Viagens de Gulliver",
+   "original": "Gulliver's Travels",
+   "year": 1939,
+   "minutes": 73,
+   "genre": "Animação",
+   "overview": "Animação dos estúdios Fleischer: depois de um naufrágio, Gulliver acorda na terra de Lilliput, onde dois reinos minúsculos estão prestes a entrar em guerra por causa de uma canção de casamento."
+  },
+  {
+   "id": "cco_jackandthebeanstalk",
+   "file": "ccoPublicDomainJack_and_the_Beanstalk_512kb.mp4",
+   "title": "João e o Pé de Feijão",
+   "original": "Jack and the Beanstalk",
+   "year": 1952,
+   "minutes": 82,
+   "genre": "Comédia e fantasia",
+   "overview": "Abbott e Costello em versão cômica do conto de fadas: uma babá atrapalhada sobe por um pé de feijão gigante até o castelo de um gigante."
+  },
+  {
+   "id": "superman_1941",
+   "file": "superman_1941_512kb.mp4",
+   "title": "Superman: O Cientista Louco",
+   "original": "Superman (The Mad Scientist)",
+   "year": 1941,
+   "minutes": 10,
+   "genre": "Animação",
+   "overview": "Primeiro desenho animado do Superman, dos estúdios Fleischer. Um cientista ameaça Metrópolis com um raio destruidor e Lois Lane corre perigo."
+  },
+  {
+   "id": "his_girl_friday",
+   "file": "his_girl_friday_512kb.mp4",
+   "title": "Jejum de Amor",
+   "original": "His Girl Friday",
+   "year": 1940,
+   "minutes": 92,
+   "genre": "Comédia",
+   "overview": "Um editor de jornal tenta impedir que sua ex-mulher, a melhor repórter da cidade, se case de novo, convencendo-a a cobrir uma última grande reportagem. Diálogos rápidos com Cary Grant e Rosalind Russell."
+  },
+  {
+   "id": "angel_and_the_badman",
+   "file": "angel_and_the_badman_512kb.mp4",
+   "title": "O Anjo e o Bandido",
+   "original": "Angel and the Badman",
+   "year": 1947,
+   "minutes": 100,
+   "genre": "Faroeste",
+   "overview": "Um pistoleiro ferido, vivido por John Wayne, é acolhido por uma família quaker e começa a repensar a vida ao se apaixonar pela filha da casa."
+  },
+  {
+   "id": "JungleBook",
+   "file": "Jungle_Book_512kb.mp4",
+   "title": "Mogli, o Menino Lobo",
+   "original": "Jungle Book",
+   "year": 1942,
+   "minutes": 105,
+   "genre": "Aventura",
+   "overview": "Criado por lobos na selva da Índia, Mogli volta a viver entre as pessoas e precisa enfrentar o tigre Shere Khan e a ganância dos homens. Versão colorida com Sabu."
+  },
+  {
+   "id": "20000LeaguesUndertheSea",
+   "file": "20000_Leagues_Under_the_Sea_512kb.mp4",
+   "title": "20.000 Léguas Submarinas",
+   "original": "20,000 Leagues Under the Sea",
+   "year": 1916,
+   "minutes": 99,
+   "genre": "Aventura muda",
+   "overview": "Primeira adaptação do romance de Júlio Verne: náufragos são recolhidos pelo submarino Náutilus e descobrem os segredos do misterioso Capitão Nemo. Pioneira nas filmagens debaixo d'água."
+  },
+  {
+   "id": "lost_world",
+   "file": "lost_world_512kb.mp4",
+   "title": "O Mundo Perdido",
+   "original": "The Lost World",
+   "year": 1925,
+   "minutes": 68,
+   "genre": "Aventura muda",
+   "overview": "Uma expedição à Amazônia encontra um planalto onde dinossauros ainda vivem. Baseado em Arthur Conan Doyle, com efeitos de animação quadro a quadro que inspiraram King Kong."
+  },
+  {
+   "id": "CC_1917_06_17_TheImmigrant",
+   "file": "CC_1917_06_17_TheImmigrant_512kb.mp4",
+   "title": "O Imigrante",
+   "original": "The Immigrant",
+   "year": 1917,
+   "minutes": 20,
+   "genre": "Curta de comédia",
+   "overview": "Carlitos atravessa o oceano rumo à América num navio que balança sem parar e, já em terra, tenta pagar a conta de um restaurante sem ter uma moeda no bolso."
+  },
+  {
+   "id": "CC_1916_12_04_TheRink",
+   "file": "CC_1916_12_04_TheRink_512kb.mp4",
+   "title": "Carlitos Patinador",
+   "original": "The Rink",
+   "year": 1916,
+   "minutes": 19,
+   "genre": "Curta de comédia",
+   "overview": "Garçom atrapalhado durante o dia, Carlitos vira o rei da pista de patinação à noite, num balé de tombos e escapadas."
+  },
+  {
+   "id": "CC_1916_10_02_ThePawnshop",
+   "file": "CC_1916_10_02_ThePawnshop_512kb.mp4",
+   "title": "Carlitos na Casa de Penhores",
+   "original": "The Pawnshop",
+   "year": 1916,
+   "minutes": 20,
+   "genre": "Curta de comédia",
+   "overview": "Ajudante numa loja de penhores, Carlitos examina um despertador como se fosse um paciente e transforma o expediente numa confusão completa."
+  },
+  {
+   "id": "charlie_chaplin_film_fest",
+   "file": "charlie_chaplin_film_fest_512kb.mp4",
+   "title": "Festival Charlie Chaplin",
+   "original": "Charlie Chaplin Festival",
+   "year": 1938,
+   "minutes": 77,
+   "genre": "Comédia",
+   "overview": "Coletânea com quatro curtas clássicos de Carlitos, sonorizados com música e efeitos, para assistir em sequência."
+  },
+  {
+   "id": "TheGoat",
+   "file": "The_Goat_512kb.mp4",
+   "title": "O Bode Expiatório",
+   "original": "The Goat",
+   "year": 1921,
+   "minutes": 23,
+   "genre": "Curta de comédia",
+   "overview": "Confundido com um fugitivo perigoso, Buster Keaton passa o filme inteiro escapando da polícia, com perseguições de bonde, trem e elevador."
+  },
+  {
+   "id": "MushAndMilk",
+   "file": "MushnMilk_512kb.mp4",
+   "title": "Os Batutinhas: Mingau com Leite",
+   "original": "Mush and Milk",
+   "year": 1933,
+   "minutes": 18,
+   "genre": "Curta de comédia",
+   "overview": "A turminha dos Batutinhas vive num internato onde a comida é sempre mingau, até que o velho Cap ganha um dinheiro e promete uma festa."
+  },
+  {
+   "id": "little_princess",
+   "file": "little_princess_512kb.mp4",
+   "title": "A Princesinha",
+   "original": "The Little Princess",
+   "year": 1939,
+   "minutes": 92,
+   "genre": "Drama familiar",
+   "overview": "Shirley Temple vive Sara, menina rica que vai parar no sótão do colégio interno quando o pai some na guerra, mas não perde a gentileza nem a esperança de reencontrá-lo."
+  },
+  {
+   "id": "oliver_twist",
+   "file": "oliver_twist_512kb.mp4",
+   "title": "Oliver Twist",
+   "original": "Oliver Twist",
+   "year": 1933,
+   "minutes": 71,
+   "genre": "Drama",
+   "overview": "O órfão Oliver foge do orfanato para Londres e cai num bando de pequenos batedores de carteira comandado por Fagin. Adaptação do romance de Charles Dickens."
+  },
+  {
+   "id": "mr_robinson_crusoe",
+   "file": "mr._robinson_crusoe_512kb.mp4",
+   "title": "O Robinson Crusoé Moderno",
+   "original": "Mr. Robinson Crusoe",
+   "year": 1932,
+   "minutes": 70,
+   "genre": "Aventura e comédia",
+   "overview": "Por causa de uma aposta, Douglas Fairbanks decide viver sozinho numa ilha dos Mares do Sul e construir com as próprias mãos todo o conforto de casa."
+  },
+  {
+   "id": "iron_mask",
+   "file": "iron_mask_512kb.mp4",
+   "title": "O Máscara de Ferro",
+   "original": "The Iron Mask",
+   "year": 1929,
+   "minutes": 95,
+   "genre": "Aventura",
+   "overview": "D'Artagnan e os três mosqueteiros voltam à ação para salvar o verdadeiro rei da França, trocado por um irmão gêmeo e escondido atrás de uma máscara."
+  },
+  {
+   "id": "AfricaScreams",
+   "file": "Africa_Screams_512kb.mp4",
+   "title": "Abbott e Costello na África",
+   "original": "Africa Screams",
+   "year": 1949,
+   "minutes": 79,
+   "genre": "Comédia",
+   "overview": "A dupla Abbott e Costello entra numa expedição pela selva africana atrás de diamantes, fingindo entender de mapas, leões e gorilas."
+  },
+  {
+   "id": "TheFlyingDeuces",
+   "file": "The_Flying_Deuces_512kb.mp4",
+   "title": "O Gordo e o Magro na Legião Estrangeira",
+   "original": "The Flying Deuces",
+   "year": 1939,
+   "minutes": 69,
+   "genre": "Comédia",
+   "overview": "Para esquecer um amor, o Gordo e o Magro se alistam na Legião Estrangeira francesa e acabam fugindo num avião que nenhum dos dois sabe pilotar."
+  },
+  {
+   "id": "behave_yourself_ipod",
+   "file": "behave_yourself_512kb.mp4",
+   "title": "Comporte-se!",
+   "original": "Behave Yourself!",
+   "year": 1951,
+   "minutes": 80,
+   "genre": "Comédia",
+   "overview": "Um cachorrinho adotado por um casal recém-casado é, sem que eles saibam, treinado por uma quadrilha, e a confusão começa quando todos querem o cão de volta."
+  },
+  {
+   "id": "royal_wedding",
+   "file": "royal_wedding_512kb.mp4",
+   "title": "Núpcias Reais",
+   "original": "Royal Wedding",
+   "year": 1951,
+   "minutes": 93,
+   "genre": "Musical",
+   "overview": "Dois irmãos dançarinos levam seu espetáculo a Londres durante o casamento real. Fred Astaire dança nas paredes e no teto numa das cenas mais famosas do cinema."
+  },
+  {
+   "id": "meet_john_doe",
+   "file": "meet_john_doe_512kb.mp4",
+   "title": "Adorável Vagabundo",
+   "original": "Meet John Doe",
+   "year": 1941,
+   "minutes": 122,
+   "genre": "Drama",
+   "overview": "Uma jornalista inventa um homem comum revoltado e contrata um ex-jogador sem emprego para vivê-lo, mas o personagem vira um movimento nacional. Direção de Frank Capra."
+  },
+  {
+   "id": "Cyrano_DeBergerac",
+   "file": "Cyrano_De_Bergerac_512kb.mp4",
+   "title": "Cyrano de Bergerac",
+   "original": "Cyrano de Bergerac",
+   "year": 1950,
+   "minutes": 112,
+   "genre": "Drama e romance",
+   "overview": "Poeta e espadachim de nariz enorme, Cyrano escreve as cartas de amor que um colega entrega à mulher que ele próprio ama em segredo."
+  }
+ ]
 }

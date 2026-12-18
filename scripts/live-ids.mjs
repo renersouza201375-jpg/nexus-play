@@ -28,7 +28,8 @@ async function liveOf(channelId) {
     || pick(/"currentVideoEndpoint":\{[^}]*?"videoId":"([\w-]{11})"/);
   const live = /"isLiveNow":true|"isLive":true|"isLiveContent":true/.test(html);
   if (process.env.DEBUG_LIVE) console.log('  ', r.url, html.length, 'video=' + video, 'live=' + live, 'status=' + pick(/"playabilityStatus":\{"status":"(\w+)"/), 'reason=' + (pick(/"playabilityStatus":\{"status":"\w+","reason":"([^"]{0,80})/) || ''));
-  if (!video || !live) return null; // canal sem transmissão no momento
+  const status = pick(/"playabilityStatus":\{"status":"(\w+)"/);
+  if (!video || !live || status === 'LIVE_STREAM_OFFLINE') return null; // canal sem transmissão no momento
   const m = [null, video];
   if (/"playableInEmbed":false/.test(html)) return { video: m[1], embed: false };
   const title = (html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || '';
