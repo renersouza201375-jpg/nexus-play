@@ -26,7 +26,7 @@ async function liveOf(channelId) {
     || pick(/"videoDetails":\{"videoId":"([\w-]{11})"/)
     || pick(/<meta property="og:url" content="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/)
     || pick(/"currentVideoEndpoint":\{[^}]*?"videoId":"([\w-]{11})"/);
-  const live = /"isLiveNow":true|"isLive":true|"isLiveContent":true/.test(html);
+  const live = /"videoDetails":\{[^]*?"isLive":true/.test(html) || /"isLiveNow":true/.test(html); // isLiveContent vale também para gravações antigas: não serve
   if (process.env.DEBUG_LIVE) console.log('  ', r.url, html.length, 'video=' + video, 'live=' + live, 'status=' + pick(/"playabilityStatus":\{"status":"(\w+)"/), 'reason=' + (pick(/"playabilityStatus":\{"status":"\w+","reason":"([^"]{0,80})/) || ''));
   const status = pick(/"playabilityStatus":\{"status":"(\w+)"/);
   if (!video || !live || status === 'LIVE_STREAM_OFFLINE') return null; // canal sem transmissão no momento

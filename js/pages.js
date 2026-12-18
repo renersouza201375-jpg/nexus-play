@@ -627,8 +627,8 @@ export function gameCard(e) {
     <header><span class="lg">${esc(e.league.name)}</span>${status}</header>
     ${e.multi ? `<div class="team"><b>${esc(e.name)}</b></div>` : team(e.home) + team(e.away)}
     <footer><span>${fmtTime(e.date)} (Brasília)${e.venue ? ' · ' + esc(e.venue) : ''}</span>
-    <span class="where">${where ? where + ' · ' : ''}<a href="${esc(e.league.official)}" target="_blank" rel="noopener">Onde assistir oficialmente</a></span>
-    ${liveOk(CAZETV) && e.state !== 'post' && e.broadcasts.some((b) => /caz[eé]/i.test(b)) ? `<button class="btn sm gold" data-live="${CAZETV}" data-title="CazéTV: ${esc(e.home?.name || '')} x ${esc(e.away?.name || '')}" data-url="https://www.youtube.com/@CazeTV">▶ Assistir grátis na CazéTV aqui</button>` : ''}</footer>
+    <span class="where">${where ? where + ' · ' : ''}<a href="${esc(e.league.official)}" target="_blank" rel="noopener">Site oficial da liga ↗</a></span>
+    </footer>
   </article>`;
 }
 export async function sports(el, sub) {

@@ -221,6 +221,10 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
     ok('App: ficha do clássico com botão Assistir agora', (await page.locator('#play').count()) === 1);
     await page.click('#play'); await page.waitForTimeout(500);
     ok('App: clássico toca no player do app', (await page.locator('.player video').count()) === 1);
+    await page.click('.player [data-a=full]'); await page.waitForTimeout(500);
+    ok('Player: botão Tela cheia coloca o player em tela cheia', await page.evaluate(() => !!document.fullscreenElement && document.fullscreenElement.classList.contains('player')));
+    await page.click('.player [data-a=full]'); await page.waitForTimeout(400);
+    ok('Player: Tela cheia sai da tela cheia', await page.evaluate(() => !document.fullscreenElement));
     await page.click('.player [data-a=back]');
     await page.goto(base + '#/canal/cnnbrasil'); await page.waitForTimeout(800);
     ok('App: página do canal tem Assistir ao vivo aqui', (await page.locator('.chhead [data-live]').count()) === 1);
