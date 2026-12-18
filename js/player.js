@@ -122,7 +122,7 @@ export async function openPlayer(source, meta = {}) {
       });
     } else {
       const v = document.createElement('video');
-      v.src = source.src; v.autoplay = true; v.playsInline = true; v.crossOrigin = 'anonymous'; if (meta.poster) v.poster = meta.poster;
+      v.src = source.src; v.autoplay = true; v.playsInline = true; if (source.tracks?.length) v.crossOrigin = 'anonymous'; if (meta.poster) v.poster = meta.poster;
       (source.tracks || []).forEach((t, i) => { const tr = document.createElement('track'); Object.assign(tr, { kind: 'subtitles', src: t.src, srclang: t.lang, label: t.label, default: i === 0 }); v.append(tr); });
       $('#pl-stage', box).append(v);
       v.currentTime = start;
