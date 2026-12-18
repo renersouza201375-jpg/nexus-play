@@ -25,6 +25,9 @@ async function setup(device) {
   const ctx = await browser.newContext({ ...device, serviceWorkers: 'block' });
   await ctx.route('**/*', (route) => {
     const url = route.request().url();
+    // Os testes usam dados simulados fixos, não os arquivos reais gerados pelo processo automático
+    if (url.startsWith(base + 'data/series-cache.json')) return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    if (url.startsWith(base + 'data/netflix-top10-br.json')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ week: '2026-12-13', films: [{ rank: 1, show_title: 'Filme Top' }], tv: [{ rank: 1, show_title: 'The Chosen' }, { rank: 2, show_title: 'Lost in Space' }] }) });
     if (url.startsWith(base)) return route.continue();
     if (url.includes('fonts.g')) return route.fulfill({ status: 200, body: '', contentType: 'text/css' });
     if (url.includes('iframe_api')) return route.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.YT={Player:function(el,o){var s=1,t=0;setTimeout(function(){o.events.onReady()},50);return{playVideo(){s=1},pauseVideo(){s=2},getPlayerState(){return s},getCurrentTime(){return t+=.5},getDuration(){return 120},seekTo(x){t=x},getVideoLoadedFraction(){return .5},getVolume(){return 50},setVolume(){},isMuted(){return false},mute(){},unMute(){},loadModule(){},unloadModule(){},setOption(){},destroy(){}}}};setTimeout(function(){window.onYouTubeIframeAPIReady()},10);' });
@@ -111,7 +114,8 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
   ok(`${dname}: item salvo aparece na Minha lista`, (await page.locator('.grid .card').count()) === 1);
   // série
   await page.goto(base + '#/series/chicago');
-  await page.waitForTimeout(2500);
+  await page.waitForSelector('.grid .card:not(.skel .card)', { timeout: 25000 }).catch(() => {});
+  await page.waitForTimeout(500);
   const chicago = await page.locator('.grid .card').allTextContents();
   ok(`${dname}: prateleira Chicago tem Fire, P.D. e Med`, ['Chicago Fire', 'Chicago P.D.', 'Chicago Med'].every((t) => chicago.join('|').includes(t)), chicago.length + ' cards');
   await page.locator('.grid .card').first().click();
@@ -140,8 +144,9 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
   await page.waitForTimeout(500);
   await page.fill('#gq', 'Globo');
   await page.press('#gq', 'Enter');
-  await page.waitForTimeout(1500);
-  ok(`${dname}: busca global encontra canais e títulos`, (await page.locator('.channel').count()) > 0 && (await page.locator('.card').count()) > 0);
+  await page.waitForSelector('#q-body .gtitle, #q-body .empty', { timeout: 25000 }).catch(() => {});
+  const nCh = await page.locator('#q-body .channel').count(), nCard = await page.locator('#q-body .card').count();
+  ok(`${dname}: busca global encontra canais e títulos`, nCh > 0 && nCard > 0, `${nCh} canais, ${nCard} títulos, ${await page.evaluate(() => location.hash)}`);
   } catch (e) { ok(`${dname}: fluxo completo sem travar`, false, e.message.split('\n')[0]); }
   ok(`${dname}: sem erros de JavaScript`, errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();

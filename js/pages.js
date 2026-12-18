@@ -66,6 +66,9 @@ async function trendingPlatforms() {
       Promise.all(top.tv.slice(0, 10).map((r) => matchTitle(r.show_title, 'tv').then((it) => it && { ...it, platform: 'Netflix' }))),
       Promise.all(top.films.slice(0, 10).map((r) => matchTitle(r.show_title, 'movie').then((it) => it && { ...it, platform: 'Netflix', avail: 'sub' }))),
     ]);
+    // Curadoria familiar também no ranking: séries acima da classificação permitida ficam de fora
+    const tvOk = await Promise.all(tv.map((it) => (it && it.tmdbId && it.kind === 'tv' ? tmdbTvDetails(it.tmdbId).then((t) => certAllowed(tvCert(t))).catch(() => true) : true)));
+    tv.forEach((it, i) => { if (!tvOk[i]) tv[i] = null; });
     const note = `Ranking oficial Netflix Brasil · semana de ${fmtDate(top.week)}`;
     html += shelf('Top 10 Netflix Brasil: séries', tv.filter(Boolean), { ranked: true, note });
     html += shelf('Top 10 Netflix Brasil: filmes', films.filter(Boolean), { ranked: true, note });
