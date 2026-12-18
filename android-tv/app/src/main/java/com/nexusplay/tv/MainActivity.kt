@@ -30,6 +30,10 @@ class MainActivity : AppCompatActivity() {
 
     private val localHost = "appassets.androidplatform.net"
     @Volatile private var ageSignalJson: String? = null
+    private val localStart = "https://appassets.androidplatform.net/assets/www/index.html"
+    private var usingLocal = false
+    private var isTv = false
+    private fun tvUrl(u: String) = if (isTv) "$u${if (u.contains('?')) "&" else "?"}tv=1" else u
 
     /** Ponte lida pelo app web (js/profile.js) para aplicar a curadoria pela faixa etária. */
     inner class Bridge {
@@ -47,18 +51,20 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
         val root = FrameLayout(this)
         web = WebView(this)
         root.addView(web, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
 
-        val isTv = (getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+        isTv = (getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
             packageManager.hasSystemFeature("android.software.leanback") ||
             packageManager.hasSystemFeature("amazon.hardware.fire_tv")
 
         // Serve o app embutido por https:// (necessário para módulos JS e APIs com CORS)
         val loader = WebViewAssetLoader.Builder()
-            .addPathHandler("/www/", WebViewAssetLoader.AssetsPathHandler(this))
+            // "/assets/www/index.html" -> arquivo assets/www/index.html dentro do APK
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
         web.settings.apply {
@@ -93,6 +99,8 @@ class MainActivity : AppCompatActivity() {
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) {
+                    // Site publicado fora do ar ou sem internet: usa a cópia embutida no APK
+                    if (!usingLocal && BuildConfig.REMOTE_URL.isNotEmpty()) { usingLocal = true; view.loadUrl(tvUrl(localStart)); return }
                     view.loadData(
                         "<html><body style='background:#0a0a0b;color:#f4f1ea;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0'>" +
                         "<div style='text-align:center'><h1 style='color:#d4af37'>Sem conexão</h1><p>Verifique a internet da TV e pressione OK para tentar de novo.</p>" +
@@ -118,13 +126,13 @@ class MainActivity : AppCompatActivity() {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else {
-            val start = BuildConfig.REMOTE_URL.ifEmpty { "https://$localHost/www/index.html" }
-            web.loadUrl(if (isTv) "$start${if (start.contains('?')) "&" else "?"}tv=1" else start)
+            usingLocal = BuildConfig.REMOTE_URL.isEmpty()
+            web.loadUrl(tvUrl(BuildConfig.REMOTE_URL.ifEmpty { localStart }))
         }
         web.requestFocus()
 
-        // Faixa etária da Google Play: consultada a cada abertura do app
-        AgeSignals.fetch(this) { deliverAgeSignal(it) }
+        // Faixa etária da Google Play: consultada a cada abertura do app (nunca impede o app de abrir)
+        try { AgeSignals.fetch(this) { deliverAgeSignal(it) } } catch (t: Throwable) { android.util.Log.w("NexusPlay", "Age signals: ${t.message}") }
     }
 
     private fun openExternal(url: Uri) {

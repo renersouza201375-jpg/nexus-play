@@ -20,6 +20,10 @@ jobs:
         with: { gradle-version: '8.10.2' }
       - name: APK de teste (debug)
         run: gradle assembleDebug
+      - name: Conferir que o app web está dentro do APK
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/www/(index.html|js/app.js|css/app.css)"
+          test $(unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -cE "assets/www/(index.html|js/app.js|css/app.css)") -eq 3
       - name: Assinatura para a Google Play (opcional)
         if: env.HAS_KEY == 'true'
         env:
