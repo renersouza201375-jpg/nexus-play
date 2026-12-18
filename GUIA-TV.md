@@ -31,8 +31,8 @@ O app Android consulta a faixa etária da conta Google pela API oficial Play Age
 
 | Plataforma | Situação |
 |---|---|
-| Android TV e Google TV (Android 6.0 ou mais novo) | Projeto pronto em `android-tv/`. Ainda não testado em aparelho real nem em emulador. |
-| Amazon Fire TV (Fire OS 5 ou mais novo, baseado em Android) | Mesmo APK; o app detecta Fire TV. Não testado em aparelho real. |
+| Android TV e Google TV (Android 7.0 ou mais novo) | Projeto pronto em `android-tv/`. Ainda não testado em aparelho real nem em emulador. |
+| Amazon Fire TV (Fire OS 6 ou mais novo, baseado em Android) | Mesmo APK; o app detecta Fire TV. Não testado em aparelho real. |
 | Samsung (Tizen) e LG (webOS) | Ainda não implementado. O app web já reconhece essas TVs e aceita os códigos de Voltar delas; falta empacotar cada uma. |
 
 ## Como gerar o APK

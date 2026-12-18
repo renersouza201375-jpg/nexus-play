@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         applicationId = "com.nexusplay.tv"
-        minSdk = 23          // Android TV 6.0+ e todos os Fire TV Stick atuais
+        minSdk = 24          // Android 7.0+ (exigido pela biblioteca de faixa etária); Fire OS 6+
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
