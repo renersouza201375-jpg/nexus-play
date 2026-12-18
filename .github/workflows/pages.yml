@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["Atualizar dados do Nexus Play"]
+    workflows: ["Atualizar dados do Nexus Play", "Atualizar canais ao vivo"]
     types: [completed]
   workflow_dispatch:
 permissions:

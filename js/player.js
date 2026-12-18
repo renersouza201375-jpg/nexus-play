@@ -90,13 +90,22 @@ export async function openPlayer(source, meta = {}) {
   try {
     if (source.youtube || live) {
       if (!navigator.onLine) throw new Error('offline');
+      let liveVideo = null;
+      if (live) {
+        try {
+          const lj = await fetch(new URL('../data/live.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json());
+          const info = lj.channels?.[source.youtubeChannel];
+          if (info && info.embed === false) throw new Error('noembed');
+          if (info?.video) liveVideo = info.video;
+        } catch (e) { if (e.message === 'noembed') throw e; }
+      }
       const YT = await loadYT();
       const el = document.createElement('div'); $('#pl-stage', box).append(el);
       let ccOn = false;
       await new Promise((res) => {
         const p = new YT.Player(el, {
-          videoId: live ? 'live_stream' : source.youtube, host: live ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com',
-          playerVars: { ...(live ? { channel: source.youtubeChannel } : {}), autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, start: Math.floor(start), cc_lang_pref: 'pt', hl: 'pt-BR', fs: 0, iv_load_policy: 3 },
+          videoId: liveVideo || (live ? 'live_stream' : source.youtube), host: live ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com',
+          playerVars: { ...(live && !liveVideo ? { channel: source.youtubeChannel } : {}), autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, start: Math.floor(start), cc_lang_pref: 'pt', hl: 'pt-BR', fs: 0, iv_load_policy: 3 },
           events: {
             onReady: () => { api = {
               play: () => p.playVideo(), pause: () => p.pauseVideo(), paused: () => p.getPlayerState() !== 1,
@@ -132,7 +141,7 @@ export async function openPlayer(source, meta = {}) {
       };
     }
   } catch (e) {
-    showMsg(e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', true);
+    showMsg(e.message === 'noembed' ? 'Este canal só permite assistir no YouTube ou no site oficial.' : e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', true);
   }
   timer = setInterval(tick, 500);
   const act = (a) => {
