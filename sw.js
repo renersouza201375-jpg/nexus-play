@@ -1,7 +1,7 @@
 // Cache do Nexus Play: app abre rápido e funciona com dados recentes mesmo sem rede.
-const SHELL = 'np-shell-v2', DATA = 'np-data-v2', IMG = 'np-img-v1';
+const SHELL = 'np-shell-v3', DATA = 'np-data-v3', IMG = 'np-img-v1';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'js/config.js', 'js/sources.js', 'js/pages.js', 'js/player.js', 'js/profile.js', 'data/seeds.json', 'data/channels.json', 'manifest.webmanifest', 'icons/icon.svg'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => ![SHELL, DATA, IMG].includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
