@@ -1,4 +1,30 @@
 {
-  "updated": "2026-12-19T03:30:13.875Z",
-  "channels": {}
+  "updated": "2026-12-19T05:59:58.098Z",
+  "channels": {
+    "UCvdwhh_fDyWccR42-rReZLw": {
+      "video": "TfYyPRiYl6M",
+      "embed": true,
+      "title": "AO VIVO: CNN MADRUGADA - 19/12/2026"
+    },
+    "UCP391YRAjSOdM_bwievgaZA": {
+      "video": "eTz4XgOQaAE",
+      "embed": true,
+      "title": "Jovem Pan News Av. Paulista | AO VIVO"
+    },
+    "UCuiLR4p6wQ3xLEm15pEn1Xw": {
+      "video": "1lS5eRZ5i0Y",
+      "embed": true,
+      "title": "AO VIVO: Acompanhe as principais notícias do dia na Record News"
+    },
+    "UC376n347Ob5Lwzq2WGzF1AA": {
+      "video": "oBAO8Z2el70",
+      "embed": true,
+      "title": "SBT NOTÍCIAS | 19/12/2026"
+    },
+    "UCfYrK5JU5EznsnK3wQE7iIg": {
+      "video": "4CAmwaFJo6k",
+      "embed": true,
+      "title": "TV Aparecida - AO VIVO"
+    }
+  }
 }
