@@ -1,67 +1,67 @@
 {
   "source": "https://www.netflix.com/tudum/top10/brazil",
-  "week": "2026-12-13",
-  "updated": "2026-12-22T18:59:13.341Z",
+  "week": "2026-12-20",
+  "updated": "2026-12-23T01:12:41.349Z",
   "films": [
     {
       "rank": 1,
-      "show_title": "Bad Day",
+      "show_title": "Proxies",
       "season_title": "N/A",
-      "weeks": 1
+      "weeks": 2
     },
     {
       "rank": 2,
-      "show_title": "Rio 2",
+      "show_title": "Bad Day",
       "season_title": "N/A",
       "weeks": 2
     },
     {
       "rank": 3,
-      "show_title": "Real Steel",
+      "show_title": "Give Me Some Sugah",
       "season_title": "N/A",
-      "weeks": 2
+      "weeks": 1
     },
     {
       "rank": 4,
-      "show_title": "Rio",
+      "show_title": "The Faithful Gathering",
       "season_title": "N/A",
-      "weeks": 2
+      "weeks": 1
     },
     {
       "rank": 5,
-      "show_title": "Proxies",
+      "show_title": "Another Disaster Holiday",
       "season_title": "N/A",
       "weeks": 1
     },
     {
       "rank": 6,
-      "show_title": "Surf's Up",
+      "show_title": "Dr. Seuss' The Grinch",
+      "season_title": "N/A",
+      "weeks": 14
+    },
+    {
+      "rank": 7,
+      "show_title": "Paw Patrol: The Movie",
+      "season_title": "N/A",
+      "weeks": 12
+    },
+    {
+      "rank": 8,
+      "show_title": "Black Bag",
+      "season_title": "N/A",
+      "weeks": 1
+    },
+    {
+      "rank": 9,
+      "show_title": "Rio 2",
       "season_title": "N/A",
       "weeks": 3
     },
     {
-      "rank": 7,
-      "show_title": "In a Holidaze",
-      "season_title": "N/A",
-      "weeks": 2
-    },
-    {
-      "rank": 8,
-      "show_title": "Ferdinand",
-      "season_title": "N/A",
-      "weeks": 9
-    },
-    {
-      "rank": 9,
-      "show_title": "Steps",
-      "season_title": "N/A",
-      "weeks": 4
-    },
-    {
       "rank": 10,
-      "show_title": "Dr. Seuss' The Grinch",
+      "show_title": "The Chosen: The Three Kings",
       "season_title": "N/A",
-      "weeks": 13
+      "weeks": 1
     }
   ],
   "tv": [
@@ -69,61 +69,61 @@
       "rank": 1,
       "show_title": "Grifters",
       "season_title": "Grifters: Season 1",
-      "weeks": 1
+      "weeks": 2
     },
     {
       "rank": 2,
-      "show_title": "Trinity",
-      "season_title": "Trinity: Season 1",
+      "show_title": "The Murder of JonBenét Ramsey",
+      "season_title": "The Murder of JonBenét Ramsey: Limited Series",
       "weeks": 2
     },
     {
       "rank": 3,
-      "show_title": "Pride and Prejudice",
-      "season_title": "Pride and Prejudice: Limited Series",
-      "weeks": 2
+      "show_title": "The Rookie",
+      "season_title": "The Rookie: Season 8",
+      "weeks": 1
     },
     {
       "rank": 4,
-      "show_title": "The Chosen",
-      "season_title": "The Chosen: Season 6",
+      "show_title": "Hide and See!",
+      "season_title": "Hide and See!: Limited Series",
       "weeks": 1
     },
     {
       "rank": 5,
-      "show_title": "Stranded with my Mother-in-Law",
-      "season_title": "Stranded with my Mother-in-Law: Season 4",
-      "weeks": 3
-    },
-    {
-      "rank": 6,
-      "show_title": "Gabby’s Dollhouse: Makers and Bakers Holiday",
-      "season_title": "Gabby’s Dollhouse: Makers and Bakers Holiday: Season 1",
-      "weeks": 1
-    },
-    {
-      "rank": 7,
-      "show_title": "The Body",
-      "season_title": "The Body: Season 1",
-      "weeks": 5
-    },
-    {
-      "rank": 8,
-      "show_title": "The Riot",
-      "season_title": "The Riot: Season 1",
-      "weeks": 1
-    },
-    {
-      "rank": 9,
-      "show_title": "Power",
-      "season_title": "Power: Season 1",
+      "show_title": "The Chosen",
+      "season_title": "The Chosen: Season 6",
       "weeks": 2
     },
     {
+      "rank": 6,
+      "show_title": "Trinity",
+      "season_title": "Trinity: Season 1",
+      "weeks": 3
+    },
+    {
+      "rank": 7,
+      "show_title": "Pride and Prejudice",
+      "season_title": "Pride and Prejudice: Limited Series",
+      "weeks": 3
+    },
+    {
+      "rank": 8,
+      "show_title": "Lottie Dottie Chicken",
+      "season_title": "Lottie Dottie Chicken: 2ª temporada",
+      "weeks": 138
+    },
+    {
+      "rank": 9,
+      "show_title": "Stranded with my Mother-in-Law",
+      "season_title": "Stranded with my Mother-in-Law: Season 4",
+      "weeks": 4
+    },
+    {
       "rank": 10,
-      "show_title": "The Murder of JonBenét Ramsey",
-      "season_title": "The Murder of JonBenét Ramsey: Limited Series",
-      "weeks": 1
+      "show_title": "The Body",
+      "season_title": "The Body: Season 1",
+      "weeks": 6
     }
   ]
 }
