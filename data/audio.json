@@ -1,5 +1,5 @@
 {
- "_sobre": "Áudio que toca dentro do Nexus Play. Rádios: só emissoras que publicam a autorização para repetir o sinal, com o endereço oficial. Podcasts: o arquivo público (RSS) que o próprio programa distribui. Audiolivros e músicas: gravações em domínio público ou de licença livre no Internet Archive. A lista de faixas (data/audio-itens.json) é gerada por scripts/build-audio.mjs, que confere a licença de cada item.",
+ "_sobre": "Áudio que toca dentro do Nexus Play. Rádios: só emissoras que publicam a autorização para repetir o sinal, com o endereço oficial. Podcasts: o arquivo público (RSS) que o próprio programa distribui. Audiolivros e músicas: gravações em domínio público ou de licença livre no Internet Archive. A lista de faixas (data/audio-itens.json) é gerada por scripts/build-audio.mjs, que confere a licença de cada item. Podcast com \"fora\": true não tocou em outro site no teste real (jornal.usp.br, 27/12/2026): o app abre a página oficial.",
  "radios": [
   {
    "id": "radio-camara",
@@ -358,14 +358,16 @@
    "title": "Manhã com Bach",
    "artist": "Jornal da USP",
    "genre": "Música",
-   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_manhacombach/manhacombach.xml"
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_manhacombach/manhacombach.xml",
+   "fora": true
   },
   {
    "id": "vira-e-mexe",
    "title": "Vira e Mexe",
    "artist": "Jornal da USP",
    "genre": "Música",
-   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_vira-e-mexe/vira-e-mexe.xml"
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_vira-e-mexe/vira-e-mexe.xml",
+   "fora": true
   },
   {
    "id": "trilha-das-artes",
@@ -386,21 +388,24 @@
    "title": "Cultura na USP",
    "artist": "Jornal da USP",
    "genre": "Cultura",
-   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_cultura-na-usp/cultura-na-usp.xml"
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_cultura-na-usp/cultura-na-usp.xml",
+   "fora": true
   },
   {
    "id": "novos-cientistas",
    "title": "Novos Cientistas",
    "artist": "Jornal da USP",
    "genre": "Ciência e tecnologia",
-   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_novos-cientistas/novos-cientistas.xml"
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_novos-cientistas/novos-cientistas.xml",
+   "fora": true
   },
   {
    "id": "momento-tecnologia",
    "title": "Momento Tecnologia",
    "artist": "Jornal da USP",
    "genre": "Ciência e tecnologia",
-   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_momento-tecnologia/momento-tecnologia.xml"
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_momento-tecnologia/momento-tecnologia.xml",
+   "fora": true
   },
   {
    "id": "aqui-tem-ciencia",
@@ -450,13 +455,6 @@
    "artist": "Rádio Senado",
    "genre": "Notícias",
    "feed": "https://www12.senado.leg.br/radio/1/pe-de-meia/podcast.xml"
-  },
-  {
-   "id": "momento-sociedade",
-   "title": "Momento Sociedade",
-   "artist": "Jornal da USP",
-   "genre": "Notícias",
-   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_momento-sociedade-usp/momento-sociedade-usp.xml"
   },
   {
    "id": "resumo-da-semana",

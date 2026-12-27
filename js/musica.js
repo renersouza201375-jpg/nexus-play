@@ -23,7 +23,7 @@ export const audioLib = () => (libP ||= Promise.all([json('audio.json'), json('a
   });
   const podcasts = d.podcasts.filter((p) => got.podcasts?.[p.id]?.list?.length).map((p) => {
     const g = got.podcasts[p.id], auth = `Episódio distribuído publicamente por ${p.artist} (RSS do programa)`;
-    return { ...p, tipo: 'podcast', slug: p.id, overview: g.sum, poster: g.img, auth: g.fora ? `${p.artist} só libera a reprodução no próprio site` : auth, off: '', fora: !!g.fora, site: g.site || '', list: g.list.map((e) => ({ title: e.title, s: e.s, date: e.date, sum: e.sum, source: g.fora ? null : { src: e.src, format: 'mp3', key: e.src, auth, audio: true } })) };
+    return { ...p, tipo: 'podcast', slug: p.id, overview: g.sum, poster: g.img, auth: g.fora ? `O áudio de ${p.artist} só toca no site oficial` : auth, off: '', fora: !!g.fora, site: g.site || '', list: g.list.map((e) => ({ title: e.title, s: e.s, date: e.date, sum: e.sum, source: g.fora ? null : { src: e.src, format: 'mp3', key: e.src, auth, audio: true } })) };
   });
   registerAudio(radios.map((r) => r.source), podcasts.flatMap((p) => p.list.map((e) => e.source).filter(Boolean)));
   const all = [...podcasts, ...items].map((x) => ({ ...x, id: 'audio-' + x.slug, kind: 'audio', href: '#/audio/' + encodeURIComponent(x.slug), avail: x.off ? 'unknown' : x.fora ? 'free' : 'listen', platform: x.artist }));

@@ -72,7 +72,7 @@ Onde fica cada parte:
 
 - `js/musica.js`: página Música (rádios, podcasts, audiolivros, música livre e busca nos serviços pagos). Tudo toca em `js/player.js` no modo áudio, que pode ser minimizado e continua com a tela apagada.
 - `data/audio.json`: escolha das fontes e o texto da autorização de cada uma. Só entram rádios que publicam a permissão para repetir o sinal, podcasts distribuídos em RSS pelo próprio programa e gravações em domínio público ou licença livre.
-- `data/audio-itens.json`: faixas e episódios, gerado por `scripts/build-audio.mjs`, que confere a licença no Internet Archive.
+- `data/audio-itens.json`: faixas e episódios, gerado por `scripts/build-audio.mjs`, que confere a licença no Internet Archive e se o servidor do podcast aceita tocar em outro site. Quando não aceita (Rádio Senado e Jornal da USP), o app mostra os episódios e abre a página oficial.
 - TV Brasil, Rádio Nacional e Rádio MEC abrem o player oficial da EBC dentro do app, com a fonte citada. Os botões de tocar são os da EBC.
 - Canal do YouTube que o robô não confirmou: a página do canal pergunta ao player oficial, sem som, e só mostra o PLAY se a imagem começar.
 
