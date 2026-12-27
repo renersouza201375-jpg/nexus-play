@@ -1,6 +1,6 @@
 // Times seguidos e avisos de jogos. Tudo fica só neste aparelho.
 // Sem servidor, o aviso aparece enquanto o Nexus Play está aberto (mesmo tocando um vídeo). Com o app fechado, vale o lembrete no calendário.
-import { $, esc, storage, fmtTime } from './core.js';
+import { $, esc, mine, fmtTime } from './core.js';
 import { anyLeague, teamInfo } from './sources.js';
 
 const T = 'np:times', A = 'np:avisos', BEFORE = 15 * 60e3, HOUR = 3600e3;
@@ -8,25 +8,25 @@ export const gameHref = (e) => '#/jogo/' + encodeURIComponent(e.id);
 export const gameTitle = (e) => (e.home && e.away && !e.multi ? `${e.home.name} x ${e.away.name}` : e.name);
 
 export const myTeams = {
-  all: () => storage.get(T, []),
+  all: () => mine.get(T, []),
   has(id) { return this.all().some((t) => t.id === String(id)); },
   toggle(t) {
     const on = !this.has(t.id);
-    storage.set(T, on ? [...this.all(), { ...t, id: String(t.id) }] : this.all().filter((x) => x.id !== String(t.id)));
-    if (!on) storage.set(A, alerts.all().filter((a) => a.team !== String(t.id)));
+    mine.set(T, on ? [...this.all(), { ...t, id: String(t.id) }] : this.all().filter((x) => x.id !== String(t.id)));
+    if (!on) mine.set(A, alerts.all().filter((a) => a.team !== String(t.id)));
     else alerts.refreshTeams(true);
     return on;
   },
 };
 
 export const alerts = {
-  all: () => storage.get(A, []),
+  all: () => mine.get(A, []),
   has(id) { return this.all().some((a) => a.id === id && !a.off); },
   record: (e, team) => ({ id: e.id, title: gameTitle(e), league: e.league?.name || '', at: e.date, ...(team ? { team } : {}) }),
   toggle(e) {
     const on = !this.has(e.id), old = this.all().find((a) => a.id === e.id);
     // Aviso desligado à mão de um time seguido fica marcado, para não voltar sozinho
-    storage.set(A, [...this.all().filter((a) => a.id !== e.id), ...(on ? [{ ...this.record(e), ...(old?.team ? { team: old.team } : {}) }] : old?.team ? [{ ...old, off: true }] : [])]);
+    mine.set(A, [...this.all().filter((a) => a.id !== e.id), ...(on ? [{ ...this.record(e), ...(old?.team ? { team: old.team } : {}) }] : old?.team ? [{ ...old, off: true }] : [])]);
     if (on) askPermission();
     return on;
   },
@@ -35,7 +35,7 @@ export const alerts = {
     const l = this.all(); if (!l.length) return;
     let ch = false;
     for (const e of events) { const a = l.find((x) => x.id === e.id); if (a && a.at !== e.date && e.state === 'pre') { a.at = e.date; delete a.said; ch = true; } }
-    if (ch) storage.set(A, l);
+    if (ch) mine.set(A, l);
   },
   async refreshTeams(force) {
     if (!force && Date.now() - (this.last || 0) < 30 * 60e3) return;
@@ -46,7 +46,7 @@ export const alerts = {
       this.sync(info.next);
       const l = this.all();
       for (const e of info.next.slice(0, 5)) if (!e.tbd && e.state === 'pre' && !l.some((a) => a.id === e.id)) l.push(this.record(e, t.id));
-      storage.set(A, l);
+      mine.set(A, l);
     }
   },
   check() {
@@ -62,7 +62,7 @@ export const alerts = {
       a.said = step; ch = true;
       show(a, step === 'antes' ? `Começa às ${fmtTime(a.at)}` : 'Está começando agora');
     }
-    if (ch || keep.length !== l.length) storage.set(A, keep);
+    if (ch || keep.length !== l.length) mine.set(A, keep);
   },
   start() { this.refreshTeams(); this.check(); setInterval(() => { this.refreshTeams(); this.check(); }, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) this.check(); }); },
 };

@@ -94,6 +94,15 @@ const offersOf = (wp) => [...(wp.free?.length || wp.ads?.length ? ['free'] : [])
 const videos = (v) => ({ results: (v?.results || []).filter((x) => x.site === 'YouTube' && /Trailer|Teaser/.test(x.type) && x.official !== false).slice(0, 6).map(({ site, type, key: k, iso_639_1, name }) => ({ site, type, key: k, iso_639_1, name })) });
 const cast = (c) => ({ cast: (c?.cast || []).slice(0, 18).map(({ name, character, profile_path }) => ({ name, character, profile_path })) });
 
+// Pessoas: elenco principal e direção, para a pesquisa por ator e diretor (data/tmdb/people.json)
+const people = new Map(); // id -> { n: nome, p: foto, a: filmes no elenco, d: filmes dirigidos, s: séries no elenco, c: séries criadas }
+const credit = (p, k, id, main = true) => {
+  if (!p?.id || !p.name) return;
+  const x = people.get(p.id) || { n: p.name, p: p.profile_path || '', main: false, a: [], d: [], s: [], c: [] };
+  if (!x[k].includes(id)) x[k].push(id); x.main ||= main; x.p ||= p.profile_path || ''; people.set(p.id, x);
+};
+const directors = (m) => (m.credits?.crew || []).filter((c) => c.job === 'Director').map(({ id, name, profile_path }) => ({ id, name, profile_path }));
+
 const all = new Set([...Object.values(shelves).flat(), ...extra]);
 const movies = {}, full = new Map();
 const failed = await pool(all, 12, async (id) => {
@@ -108,8 +117,9 @@ const failed = await pool(all, 12, async (id) => {
 });
 if (Object.keys(movies).length < all.size / 2 || !all.size) { console.log('::warning::Metade ou mais dos filmes falhou; o catálogo anterior foi mantido.'); process.exit(0); }
 for (const [id, m] of full) {
+  (m.credits?.cast || []).slice(0, 18).forEach((c, i) => credit(c, 'a', id, i < 6)); directors(m).forEach((c) => credit(c, 'd', id));
   await write(`movie/${id}.json`, {
-    ...slim(m), overview: m.overview, runtime: m.runtime, genres: m.genres, videos: videos(m.videos), credits: cast(m.credits),
+    ...slim(m), overview: m.overview, runtime: m.runtime, genres: m.genres, videos: videos(m.videos), credits: { ...cast(m.credits), crew: directors(m).map((c) => ({ ...c, job: 'Director' })) },
     release_dates: { results: (m.release_dates?.results || []).filter((r) => r.iso_3166_1 === 'BR') }, 'watch/providers': regions(m['watch/providers']),
     // só semelhantes que também estão no catálogo, para nenhum card abrir uma ficha vazia
     similar: { results: (m.similar?.results || []).filter((x) => movies[x.id]).slice(0, 16).map((x) => ({ ...slim(x), genre_ids: x.genre_ids })) },
@@ -122,8 +132,9 @@ async function saveTv(t, imdb) {
   if (t && imdb && tv[t.id]) tvByImdb[imdb] = t.id;
   if (!t || tv[t.id] || t.adult || (t.genres || []).some((g) => CONFIG.blockedTvGenres.includes(g.name))) return;
   const offers = offersOf(t['watch/providers']?.results?.BR || {});
-  tv[t.id] = { id: t.id, name: t.name, original_name: t.original_name, poster_path: t.poster_path, first_air_date: t.first_air_date, popularity: t.popularity, cert: S.tvCert(t), offers, state: offers[0] || 'unknown' };
+  tv[t.id] = { id: t.id, name: t.name, original_name: t.original_name, poster_path: t.poster_path, first_air_date: t.first_air_date, popularity: t.popularity, vote_average: t.vote_average, genre_ids: (t.genres || []).map((g) => g.id), cert: S.tvCert(t), offers, state: offers[0] || 'unknown' };
   if (imdb) tvByImdb[imdb] = t.id;
+  (t.credits?.cast || []).slice(0, 18).forEach((c, i) => credit(c, 's', t.id, i < 6)); (t.created_by || []).forEach((c) => credit(c, 'c', t.id));
   await write(`tv/${t.id}.json`, {
     id: t.id, imdb, name: t.name, overview: t.overview, poster_path: t.poster_path, backdrop_path: t.backdrop_path, first_air_date: t.first_air_date,
     content_ratings: { results: (t.content_ratings?.results || []).filter((r) => r.iso_3166_1 === 'BR') }, 'watch/providers': regions(t['watch/providers']), videos: videos(t.videos),
@@ -139,7 +150,11 @@ const failedTv = await pool(tvIds, 12, async (id) => { if (!tv[id]) { const t = 
 
 for (const k of Object.keys(shelves)) shelves[k] = shelves[k].filter((id) => movies[id]);
 await write('index.json', { updated: new Date().toISOString(), source: 'TMDB', shelves, movies, tv, posters, alias, tvByImdb });
+// Fica quem tem papel principal ou aparece em mais de um título: figurantes só aumentariam o arquivo
+const kept = [...people].filter(([, x]) => x.main || x.a.length + x.d.length + x.s.length + x.c.length > 1)
+  .map(([id, { main, ...x }]) => [id, Object.fromEntries(Object.entries(x).filter(([, v]) => v.length))]);
+await write('people.json', Object.fromEntries(kept));
 await fs.rm(out, { recursive: true, force: true });
 await fs.rename(out + '.novo', out);
-console.log(`Catálogo pronto: ${Object.keys(movies).length} filmes, ${Object.keys(tv).length} séries, ${failed + failedTv} falhas.`);
+console.log(`Catálogo pronto: ${Object.keys(movies).length} filmes, ${Object.keys(tv).length} séries, ${kept.length} pessoas, ${failed + failedTv} falhas.`);
 process.exit(0);

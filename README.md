@@ -12,7 +12,7 @@ Plataforma de streaming com curadoria familiar, identidade preta e dourada, que 
 | TV ao vivo | 25 canais em 6 categorias, filtro grátis/assinatura, programação (quando a fonte publica) e botão para a transmissão oficial |
 | Esportes | Abas Ao vivo, Hoje, Amanhã, Próximos jogos, Resultados, Campeonatos; grupos Futebol brasileiro, Internacional, Libertadores, Champions, Seleções, Outros esportes; atualização a cada 60 s |
 | Lançamentos | Estreias da semana, próximas estreias, novidades em casa, novas temporadas, Em alta nas plataformas |
-| Minha lista | Títulos salvos, filtro filmes/séries, busca |
+| Minha biblioteca | Assistir depois, Para você (sugestões), Favoritos, Assistidos, Continuar assistindo, Histórico e Meus gostos (gêneros, favoritos e clubes). Cada perfil tem a sua, guardada no aparelho (`js/biblioteca.js`) |
 
 Também: busca global (filmes, séries, canais e jogos), página Em alta nas plataformas (Top 10 Netflix Brasil oficial), perfis com controle parental por PIN, Configurações.
 
@@ -68,6 +68,11 @@ Onde fica cada parte:
 - `js/planos.js`: base para planos, anúncios e comissões. Hoje só existe o plano gratuito: nada é cobrado e nenhum link é de afiliado.
 - `node tests/fontes-reais.mjs`: toca cada vídeo pela internet, sem simulação.
 
+## Pesquisa
+
+- `#/busca`: títulos, atores e diretores, canais, programas da TV de hoje (TVmaze), rádios, podcasts, audiolivros e jogos. As últimas buscas ficam só no aparelho (`np:buscas`).
+- `#/pessoa/<id>`: filmes dirigidos, filmes no elenco e séries. Vem de `data/tmdb/people.json`, gerado por `scripts/build-catalog.mjs`, e respeita a classificação do perfil.
+
 ## Música e áudio
 
 - `js/musica.js`: página Música (rádios, podcasts, audiolivros, música livre e busca nos serviços pagos). Tudo toca em `js/player.js` no modo áudio, que pode ser minimizado e continua com a tela apagada.
@@ -88,7 +93,7 @@ Classificação máxima padrão 14 anos (ajustável por perfil), filme de terror
 
 ## Testes
 
-`node tests/e2e.mjs` (precisa de Playwright e Chrome). Testa celular (390 px), tablet (820 px), computador (1440 px) e TV 1920×1080 só com setas, OK e Voltar: 143 verificações de menus, filtros, cards, fichas, player, Minha lista, esportes, TV ao vivo, busca global, faixa etária, rolagem lateral e erros de JavaScript. `node tests/regressoes.mjs` confere catálogo, fontes, troca automática, HLS, DASH, legendas, diagnóstico e central esportiva, com vídeo de verdade (`SO=Esportes` roda só esses cenários). Usa respostas simuladas de `tests/fixtures.mjs` (só para teste).
+`node tests/e2e.mjs` (precisa de Playwright e Chrome). Testa celular (390 px), tablet (820 px), computador (1440 px) e TV 1920×1080 só com setas, OK e Voltar: 143 verificações de menus, filtros, cards, fichas, player, Minha biblioteca, esportes, TV ao vivo, busca global, faixa etária, rolagem lateral e erros de JavaScript. `node tests/regressoes.mjs` confere catálogo, fontes, troca automática, HLS, DASH, legendas, diagnóstico e central esportiva, com vídeo de verdade (`SO=Esportes` roda só esses cenários). Usa respostas simuladas de `tests/fixtures.mjs` (só para teste).
 
 `node tests/regressoes.mjs` confere os problemas corrigidos na auditoria de 12/2026: catálogo sem expor a chave, progresso salvo, retomada com próximo capítulo, curadoria dos trailers e uso sem internet. Os dois rodam sozinhos a cada pull request (`.github/workflows/testes.yml`).
 

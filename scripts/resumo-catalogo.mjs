@@ -9,6 +9,9 @@ console.log('Séries:', tv.length, JSON.stringify(Object.fromEntries(count(tv.ma
 console.log('Prateleiras:', JSON.stringify(Object.fromEntries(Object.entries(d.shelves).map(([k, v]) => [k, v.length]))));
 console.log('Cartazes dos filmes do app:', Object.keys(d.posters).length);
 console.log('Índice:', Math.round(fs.statSync(dir + 'index.json').size / 1024), 'KB');
+const pp = Object.values(JSON.parse(fs.readFileSync(dir + 'people.json', 'utf8')));
+const find = (n) => { const x = pp.find((p) => p.n === n); return `${n}: ${x ? `${(x.a || []).length} filmes no elenco, ${(x.d || []).length} dirigidos, ${(x.s || []).length} séries` : 'não está no catálogo'}`; };
+console.log('Pessoas:', pp.length, Math.round(fs.statSync(dir + 'people.json').size / 1024), 'KB |', ['Tom Hanks', 'Steven Spielberg', 'Christopher Nolan', 'Fernanda Montenegro', 'Wagner Moura', 'Selton Mello'].map(find).join('; '));
 let total = 0; const names = [];
 for (const k of ['movie', 'tv']) for (const f of fs.readdirSync(dir + k)) {
   const t = fs.readFileSync(dir + k + '/' + f, 'utf8'); total += t.length;
@@ -20,3 +23,11 @@ console.log('Serviços com conector:', count(names.filter(connectorOf)).map((x) 
 console.log('Sem conector (abrem pela página do título):', count(names.filter((n) => !connectorOf(n))).slice(0, 40).map((x) => x.join(' ')).join(', '));
 console.log('Exemplos grátis:', movies.filter((m) => m.state === 'free').sort((a, b) => b.popularity - a.popularity).slice(0, 15).map((m) => m.title).join('; '));
 console.log('Exemplos novos:', d.shelves.streaming.slice(0, 15).map((i) => d.movies[i].title).join('; '));
+// Sugestões de "Para você" com o catálogo de verdade, pelo mesmo código do app
+globalThis.fetch = async (f) => new Response(fs.readFileSync(String(f)));
+const { loadCatalog, picksByGenre, similarTo } = await import('../js/sources.js');
+await loadCatalog();
+for (const [nome, w] of [['Comédia', { 35: 3 }], ['Ação e ficção', { 28: 3, 878: 3 }], ['Drama', { 18: 3 }], ['Documentário', { 99: 3 }]]) console.log(`Sugestões para ${nome}:`, (await picksByGenre(w)).slice(0, 12).map((x) => `${x.title} (${x.kind === 'tv' ? 'série' : 'filme'}, ${x.avail})`).join('; '));
+const pop = d.shelves.populares[0];
+console.log(`Semelhantes a ${d.movies[pop].title}:`, (await similarTo(String(pop))).slice(0, 8).map((x) => x.title).join('; '));
+console.log('Séries com gênero:', tv.filter((t) => t.genre_ids?.length).length, 'de', tv.length);

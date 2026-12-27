@@ -58,6 +58,12 @@ async function news(body) {
 }
 
 /* ---------- Meus times ---------- */
+/** Próximos jogos dos times seguidos, por data. null = a fonte não respondeu. */
+export async function myGames() {
+  const infos = (await Promise.all(myTeams.all().map((t) => teamInfo(anyLeague(t.league), t.id).catch(() => null)))).filter(Boolean);
+  if (!infos.length && myTeams.all().length) return null;
+  return [...new Map(infos.flatMap((i) => i.next.slice(0, 3)).map((e) => [e.id, e])).values()].sort((a, b) => a.date.localeCompare(b.date));
+}
 async function teams(body) {
   const list = myTeams.all();
   const lgs = LEAGUE_GROUPS.flatMap((g) => g.leagues).filter((l) => hasTable(l) && l.sport !== 'racing');
@@ -78,10 +84,9 @@ async function teams(body) {
   };
   sel.onchange = pick; if (sel.value) pick();
   if (!list.length) return;
-  const infos = await Promise.all(list.map((t) => teamInfo(anyLeague(t.league), t.id).catch(() => null)));
+  const evs = await myGames();
   const box = $('#tm-next', body); if (!box) return;
-  const evs = [...new Map(infos.filter(Boolean).flatMap((i) => i.next.slice(0, 3)).map((e) => [e.id, e])).values()].sort((a, b) => a.date.localeCompare(b.date));
-  box.innerHTML = infos.every((i) => !i) ? errorBox(down) : evs.length ? `<div class="ggrid">${evs.map(gameCard).join('')}</div>` : empty('Nenhum jogo marcado ainda.');
+  box.innerHTML = !evs ? errorBox(down) : evs.length ? `<div class="ggrid">${evs.map(gameCard).join('')}</div>` : empty('Nenhum jogo marcado ainda.');
 }
 export const SPORT_PAGES = { tabelas: tables, noticias: news, times: teams };
 

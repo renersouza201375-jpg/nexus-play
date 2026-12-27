@@ -1,5 +1,5 @@
 // Nexus Play: roteador, menus, busca global, modo TV (controle remoto) e perfis.
-import { $, $$, esc, myList, favs, LIKE, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap } from './core.js';
+import { $, $$, esc, SAVE, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap } from './core.js';
 import * as P from './pages.js';
 import { openPlayer } from './player.js';
 import { profiles } from './profile.js';
@@ -9,6 +9,7 @@ import * as E from './esportes.js';
 import { sourcesPage } from './painel.js';
 import { alerts } from './avisos.js';
 import { music, audioItem } from './musica.js';
+import { library } from './biblioteca.js';
 import { startTV } from './transmitir.js';
 
 const NAV = [
@@ -19,7 +20,7 @@ const NAV = [
   ['esportes', 'Esportes', '#/esportes', 'M12 2a10 10 0 100 20 10 10 0 000-20zM12 7l4 3-1.5 5h-5L8 10z'],
   ['musica', 'Música', '#/musica', 'M9 18a3 3 0 11-3-3c1 0 2 .3 3 1V4l11-2v13a3 3 0 11-3-3c1 0 2 .3 3 1'],
   ['lancamentos', 'Lançamentos', '#/lancamentos', 'M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z'],
-  ['minha-lista', 'Minha lista', '#/minha-lista', 'M12 5v14M5 12h14'],
+  ['minha-lista', 'Minha biblioteca', '#/minha-lista', 'M12 5v14M5 12h14'],
 ];
 const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -36,7 +37,7 @@ function shell() {
   <header class="top">
     <a class="logo" href="#/" aria-label="Nexus Play, início"><span>NEXUS</span><b>PLAY</b></a>
     <nav class="mainnav" aria-label="Menu principal">${NAV.map(([id, t, h, d]) => `<a href="${h}" data-route="${id}" data-nav>${icon(d)}<span>${t}</span></a>`).join('')}</nav>
-    <form class="gsearch" role="search" id="gsearch"><input id="gq" type="search" placeholder="Buscar filmes, séries, canais, times" aria-label="Busca global" autocomplete="off" enterkeyhint="search"><button aria-label="Buscar">${icon('M10 3a7 7 0 105 12l5 5 1.5-1.5-5-5A7 7 0 0010 3z')}</button></form>
+    <form class="gsearch" role="search" id="gsearch"><input id="gq" type="search" placeholder="Buscar filmes, atores, séries, canais" aria-label="Busca global" autocomplete="off" enterkeyhint="search"><button aria-label="Buscar">${icon('M10 3a7 7 0 105 12l5 5 1.5-1.5-5-5A7 7 0 0010 3z')}</button></form>
     <a class="who" href="#/perfil" data-nav title="Perfil">${esc(prof?.name?.[0] || '?')}</a>
   </header>
   <main id="main" tabindex="-1"></main>
@@ -61,7 +62,7 @@ function shell() {
 const ROUTES = {
   '': ['inicio', P.home], filmes: ['filmes', P.movies], filme: ['filmes', P.movie], series: ['series', P.series], serie: ['series', P.serie],
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases], musica: ['musica', music], audio: ['musica', audioItem],
-  'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], config: ['', P.settings], 'em-alta': ['', P.trending],
+  'minha-lista': ['minha-lista', library], biblioteca: ['minha-lista', library], busca: ['', P.search], pessoa: ['', P.person], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
   classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], gratis: ['filmes', P.publicDomain], fontes: ['', sourcesPage], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
 };
@@ -93,34 +94,25 @@ window.addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
   const ft = e.target.closest('.ftoggle');
   if (ft) { const f = ft.closest('.filters'); f.classList.toggle('open'); ft.setAttribute('aria-expanded', f.classList.contains('open')); return; }
-  const fv = e.target.closest('[data-fav]');
-  if (fv) {
-    const on = favs.toggle(JSON.parse(fv.dataset.fav));
-    fv.textContent = LIKE(on); fv.setAttribute('aria-pressed', on);
-    toast(on ? 'Adicionado aos favoritos' : 'Removido dos favoritos');
-    return;
-  }
-  const b = e.target.closest('[data-list]');
+  const b = e.target.closest('[data-save]');
   if (b) {
-    const it = JSON.parse(b.dataset.list);
-    const added = myList.toggle(it);
-    b.textContent = added ? '✓ Na minha lista' : '+ Minha lista';
-    toast(added ? 'Adicionado à Minha lista' : 'Removido da Minha lista');
+    const [list, on, off, added, removed] = SAVE[b.dataset.save], has = list.toggle(JSON.parse(b.dataset.item));
+    b.textContent = has ? on : off; b.setAttribute('aria-pressed', has);
+    toast(has ? added : removed);
   }
 });
 
 /* ---------- Navegação por controle remoto (setas, OK, voltar) ---------- */
 const FOCUSABLE = 'a[href], button:not([disabled]), select, input, [data-nav], [tabindex="0"]';
 const visible = (el) => { if (el.closest('[hidden]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
-function candidates() {
-  const modal = $('.pl-menu') || $('.modal, .player:not(.mini)');
-  const root = modal || document;
-  return $$(FOCUSABLE, root).filter((el) => visible(el) && !el.closest('.bottomnav, .skip, #sheet[hidden]'));
+const SKIP = '.bottomnav, .skip, #sheet[hidden]';
+const focusRoot = () => $('.pl-menu') || $('.modal, .player:not(.mini)') || document;
+/** near: deixa de fora as fileiras a mais de uma tela e meia. Medir centenas de cartazes a cada tecla trava a TV. */
+function candidates(near) {
+  const far = new Set(near ? $$('.shelf').filter((s) => { const r = s.getBoundingClientRect(); return r.bottom < -1.5 * innerHeight || r.top > 2.5 * innerHeight; }) : []);
+  return $$(FOCUSABLE, focusRoot()).filter((el) => !el.closest(SKIP) && !(far.size && far.has(el.closest('.shelf'))));
 }
-function move(dir) {
-  const cur = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
-  const list = candidates();
-  if (!cur || !list.includes(cur)) { list[0]?.focus(); return true; }
+function nearest(dir, cur, list) {
   const r = cur.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   let best = null, bestScore = Infinity;
@@ -135,8 +127,16 @@ function move(dir) {
     else if (dir === 'down') { if (o.top < r.bottom - 4) continue; primary = o.top - r.bottom; secondary = Math.abs(dx); }
     else { if (o.bottom > r.top + 4) continue; primary = r.top - o.bottom; secondary = Math.abs(dx); }
     const score = primary + secondary * (dir === 'left' || dir === 'right' ? 3 : 0.6);
-    if (score < bestScore) { bestScore = score; best = el; }
+    if (score < bestScore && visible(el)) { bestScore = score; best = el; }
   }
+  return best;
+}
+function move(dir) {
+  const cur = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+  if (!cur || !focusRoot().contains(cur) || !cur.matches(FOCUSABLE) || cur.closest(SKIP) || !visible(cur)) { if (isTV && focusRoot() === document) tvFocusFirst(); else candidates().find(visible)?.focus(); return true; }
+  // Na TV o menu fica na lateral: para cima e para baixo não trocam de lado, só esquerda e direita
+  const side = !!cur.closest('.top'), same = (l) => (isTV && (dir === 'up' || dir === 'down') ? l.filter((el) => !!el.closest('.top') === side) : l);
+  const best = nearest(dir, cur, same(candidates(true))) || nearest(dir, cur, same(candidates()));
   if (best) {
     best.focus({ preventScroll: true });
     best.scrollIntoView({ block: dir === 'up' || dir === 'down' ? 'center' : 'nearest', inline: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -145,7 +145,8 @@ function move(dir) {
   return false;
 }
 function tvFocusFirst() {
-  const t = $('#main .acts .btn, #main .chip, #main .card, #main .channel, #main .game, #main a, #main button') || $('.mainnav a.on');
+  // Só o que recebe foco de verdade: as setas das fileiras ficam escondidas na TV e os cartazes de carregamento não são links
+  const t = [...$$('#main .dinfo .acts .btn'), ...$$('#main .acts .btn, #main .chip, #main .card, #main .channel, #main .game, #main a, #main button')].find((el) => el.matches(FOCUSABLE) && visible(el)) || $('.mainnav a.on') || $('.mainnav a');
   t?.focus({ preventScroll: true });
 }
 export function goBack() {
