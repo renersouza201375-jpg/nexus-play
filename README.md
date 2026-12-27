@@ -41,6 +41,7 @@ Calculados com dados oficiais do TMDB e da JustWatch para o Brasil: **Grátis**,
 ## Atualização automática e cache
 
 - No app: cache em memória + `localStorage` com validade por tipo (catálogo 6 h, fichas 24 h, placares 1 min, grade 1 h) e service worker para abrir rápido e funcionar offline com os últimos dados.
+- No celular e no tablet, puxar a tela para baixo no topo da página atualiza (`js/puxar.js`): recarrega o app e pede dados novos às fontes. Com música tocando ou vídeo na TV, só a página é refeita. O TVmaze mantém a validade normal, porque limita as consultas.
 - Placares ao vivo recarregam a cada 60 s; listas de filmes e séries são consultas às APIs, então novos títulos, estreias, temporadas e episódios aparecem sozinhos.
 - O catálogo de filmes é refeito a cada 6 horas, na publicação do site (`scripts/build-catalog.mjs`).
 - `.github/workflows/update-data.yml` roda `scripts/update-data.mjs` a cada 6 horas: baixa o Top 10 Netflix Brasil e pré-carrega as séries da curadoria.

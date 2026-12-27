@@ -97,6 +97,7 @@ export function resumeVideo(r) {
 // O app Android antigo não abre a escolha de arquivos: em vez de um botão que não faz nada, avisa para atualizar
 const oldApp = () => !!window.NexusAndroid && !window.NexusAndroid.canPickFiles;
 let adding = false;
+export const savingVideo = () => adding;
 
 export async function myVideos(box, problems = []) {
   if (!videosAllowed()) { box.innerHTML = empty('Este conteúdo não está disponível no perfil infantil.', '<a class="btn gold" href="#/">Voltar ao início</a>'); return; }

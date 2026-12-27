@@ -9,6 +9,13 @@
 html{scroll-padding-top:90px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 body.noscroll{overflow:hidden}
+/* Puxar a tela para atualizar: o app faz o próprio gesto (js/puxar.js), então o do navegador fica desligado */
+html:not(.tv),html:not(.tv) body{overscroll-behavior-y:none}
+#puxar{position:fixed;z-index:19;left:50%;top:env(safe-area-inset-top);display:flex;align-items:center;gap:8px;padding:9px 16px 9px 12px;border-radius:999px;background:var(--bg3);border:1px solid var(--gold);color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap;box-shadow:0 8px 24px #000a;pointer-events:none;visibility:hidden;transform:translate(-50%,var(--y,0));transition:transform .2s,visibility .2s}
+#puxar.on{visibility:visible}#puxar.drag{transition:none}
+#puxar svg{width:20px;height:20px;fill:none;stroke:var(--gold);stroke-width:2.4;transform:rotate(var(--r,0deg))}
+#puxar.busy svg{animation:girar .8s linear infinite}
+@keyframes girar{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 a{color:var(--gold2)}
 img{display:block;max-width:100%}
 h1,h2,h3{line-height:1.1;margin:0}
