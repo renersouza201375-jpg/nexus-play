@@ -132,21 +132,22 @@ function resumeShelf() {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-resume]'); if (b) { const r = resume.get(b.dataset.resume); if (r) resumePlay(r); } });
 // Retoma o vídeo com tudo o que a ficha oferece: próximo capítulo, link oficial e ficha de origem
 export async function resumePlay(r) {
-  const src = r.source?.src;
+  const src = r.id?.startsWith('src:') ? r.id.slice(4) : '';
   if (src) {
-    for (const s of await serials()) { const i = s.episodes.findIndex((e) => e.src === src); if (i >= 0) return playSerial(s, i); }
-    const c = (await classics()).find((x) => x.src === src);
+    for (const s of await serials()) { const i = s.episodes.findIndex((e) => e.src === src && e.source); if (i >= 0) return playSerial(s, i); }
+    const c = (await classics()).find((x) => x.src === src && x.source);
     if (c) return playClassic(c);
   }
-  return openPlayer(r.source, { title: r.title, poster: r.poster, itemHref: r.href, fallback: r.source?.youtube ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(r.source.youtube) : undefined });
+  return openPlayer(r.source, { title: r.title, poster: r.poster, itemHref: r.href });
 }
 function playSerial(s, i) {
-  const e = s.episodes[i], next = s.episodes[i + 1];
+  const e = s.episodes[i], ni = s.episodes.findIndex((x, k) => k > i && x.source), next = s.episodes[ni];
+  if (!e?.source) return toast('Este capítulo está fora do ar na fonte');
   storage.set('np:serial:' + s.serialId, i);
-  return openPlayer({ src: e.src }, { title: `${s.title}: cap. ${e.n}, ${e.title}`, poster: s.poster, itemHref: s.href, fallback: 'https://archive.org/details/' + e.id,
-    next: next ? { label: `Próximo: capítulo ${next.n}`, run: () => playSerial(s, i + 1) } : null });
+  return openPlayer(e.source, { title: `${s.title}: cap. ${e.n}, ${e.title}`, poster: s.poster, itemHref: s.href, fallback: 'https://archive.org/details/' + e.id,
+    next: next ? { label: `Próximo: capítulo ${next.n}`, run: () => playSerial(s, ni) } : null });
 }
-const playClassic = (it) => openPlayer({ src: it.src }, { title: it.title, poster: it.poster, itemHref: it.href, fallback: 'https://archive.org/details/' + it.archiveId });
+const playClassic = (it) => openPlayer(it.source, { title: it.title, poster: it.poster, itemHref: it.href, fallback: 'https://archive.org/details/' + it.archiveId });
 
 function liveChannelsRow(list) {
   if (!list.length) return '';
@@ -182,19 +183,20 @@ export async function publicDomain(el, sub) {
 export async function serial(el, id) {
   const s = (await serials()).find((x) => x.serialId === decodeURIComponent(id));
   if (!s) { el.innerHTML = empty('Seriado não encontrado.'); return; }
-  const done = JSON.parse(localStorage.getItem('np:serial:' + s.serialId) || '0') || 0;
+  const nOk = s.episodes.filter((e) => e.source).length, saved = Math.min(+storage.get('np:serial:' + s.serialId, 0) || 0, s.episodes.length - 1);
+  const done = s.episodes[saved].source ? saved : Math.max(0, s.episodes.findIndex((e) => e.source));
   el.innerHTML = `<div class="detail" style="--bg:url('${esc(s.poster)}')"><div class="shade"></div><div class="dwrap">
     <div class="dposter"><img src="${esc(s.poster)}" alt=""></div>
-    <div class="dinfo">${statusRow(['watch', 'free'], `Série completa: ${s.episodes.length} capítulos em domínio público, todos tocam aqui no Nexus Play.`)}<h1>${esc(s.title)}</h1>
+    <div class="dinfo">${!nOk ? statusRow(['none'], s.episodes[0].off) : statusRow(['watch', 'free'], nOk === s.episodes.length ? `Série completa: ${nOk} capítulos em domínio público, todos tocam aqui no Nexus Play.` : `${nOk} de ${s.episodes.length} capítulos disponíveis agora. Os outros estão fora do ar na fonte.`)}<h1>${esc(s.title)}</h1>
       <p class="orig">${esc(s.original)}</p>
       <p class="facts">${esc([s.year, s.episodes.length + ' capítulos', s.genre].join(' · '))}</p>
       <p class="syn">${esc(s.overview)}</p>
-      <div class="acts"><button class="btn gold" data-ep="${Math.min(done, s.episodes.length - 1)}">▶ ${done ? 'Continuar: capítulo ' + (Math.min(done, s.episodes.length - 1) + 1) : 'Assistir capítulo 1'}</button>
+      <div class="acts">${nOk ? `<button class="btn gold" data-ep="${done}">▶ ${saved ? 'Continuar: capítulo ' : 'Assistir capítulo '}${done + 1}</button>` : ''}
       <button class="btn ghost" data-list='${esc(JSON.stringify({ id: s.id, title: s.title, poster: s.poster, kind: 'serial', year: s.year, href: s.href }))}'>${myList.has(s.id) ? '✓ Na minha lista' : '+ Minha lista'}</button></div>
       <p class="muted small">Exibido a partir do acervo do Internet Archive.</p>
     </div></div></div>
-    <section class="sect"><div class="eph"><h2>Capítulos</h2></div><div class="eps">${s.episodes.map((e, i) => `<button class="ep playable" data-ep="${i}">
-      <div class="still"><span>${e.n}</span></div><div><h3>${e.n}. ${esc(e.title)}</h3><p class="facts">${e.minutes} min · ▶ Assistir aqui</p></div></button>`).join('')}</div></section>`;
+    <section class="sect"><div class="eph"><h2>Capítulos</h2></div><div class="eps">${s.episodes.map((e, i) => `<button class="ep playable" ${e.source ? `data-ep="${i}"` : 'disabled'}>
+      <div class="still"><span>${e.n}</span></div><div><h3>${e.n}. ${esc(e.title)}</h3><p class="facts">${e.minutes} min · ${e.source ? '▶ Assistir aqui' : 'Fora do ar na fonte'}</p></div></button>`).join('')}</div></section>`;
   after(el);
   el.querySelectorAll('[data-ep]').forEach((b) => b.onclick = () => playSerial(s, +b.dataset.ep));
 }
@@ -204,17 +206,17 @@ export async function classic(el, id) {
   if (!it) { el.innerHTML = empty('Filme não encontrado.'); return; }
   el.innerHTML = `<div class="detail" style="--bg:url('${esc(it.poster)}')"><div class="shade"></div><div class="dwrap">
     <div class="dposter"><img src="${esc(it.poster)}" alt=""></div>
-    <div class="dinfo">${statusRow(['watch', 'free'], 'Filme completo, em domínio público, toca aqui no Nexus Play.')}<h1>${esc(it.title)}</h1>
+    <div class="dinfo">${it.source ? statusRow(['watch', 'free'], 'Filme completo, em domínio público, toca aqui no Nexus Play.') : statusRow(['none'], it.off)}<h1>${esc(it.title)}</h1>
       <p class="orig">${esc(it.original)}</p>
       <p class="facts">${esc([it.year, fmtRuntime(it.minutes), it.genre].filter(Boolean).join(' · '))}</p>
       <p class="syn">${esc(it.overview)}</p>
-      <div class="acts"><button class="btn gold" id="play">▶ Assistir agora</button>
+      <div class="acts">${it.source ? '<button class="btn gold" id="play">▶ Assistir agora</button>' : ''}
       <button class="btn ghost" data-list='${esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: 'classic', year: it.year, href: it.href }))}'>${myList.has(it.id) ? '✓ Na minha lista' : '+ Minha lista'}</button></div>
       <p class="muted small">Filme em domínio público, exibido a partir do acervo do Internet Archive.</p>
     </div></div></div>
     ${shelf('Mais filmes em domínio público', (await classics()).filter((c) => c.id !== it.id), { more: '#/dominio-publico' })}`;
   after(el);
-  $('#play', el).onclick = () => playClassic(it);
+  if (it.source) $('#play', el).onclick = () => playClassic(it);
 }
 
 function renderHero(box, items) {
@@ -332,7 +334,7 @@ export async function movie(el, id) {
   const a = movieAvailability(m);
   const blocked = (a.cert && !certAllowed(a.cert)) || (m.genres || []).some((g) => CONFIG.blockedMovieGenres.includes(g.id));
   const item = movieItem({ ...m, genre_ids: (m.genres || []).map((g) => g.id) });
-  const vids = (m.videos?.results || []).filter((v) => v.site === 'YouTube' && /Trailer|Teaser/.test(v.type));
+  const vids = (m.videos?.results || []).filter((v) => v.site === 'YouTube' && /Trailer|Teaser/.test(v.type) && v.official !== false);
   // Título acima da classificação permitida: nem o trailer é oferecido
   const trailer = blocked ? null : vids.find((v) => v.iso_639_1 === 'pt') || vids[0] || (await officialTrailer(m.title, m.original_title));
   const wp = a.providers;
@@ -368,12 +370,16 @@ export async function movie(el, id) {
   ${(m.credits?.cast || []).length ? `<section class="sect"><h2>Elenco</h2><div class="row cast">${m.credits.cast.slice(0, 16).map((c) => `<div class="person">${c.profile_path ? `<img loading="lazy" src="${tmdb.img(c.profile_path, 'w185')}" alt="">` : '<span class="ph"></span>'}<b>${esc(c.name)}</b><small>${esc(c.character)}</small></div>`).join('')}</div></section>` : ''}
   ${shelf('Títulos semelhantes', (m.similar?.results || []).filter((x) => !(x.genre_ids || []).some((g) => CONFIG.blockedMovieGenres.includes(g))).map((x) => movieItem(x)))}`;
   after(el);
-  const tb = $('#trailer', el); if (tb) tb.onclick = () => openTrailer(tb.dataset.key, m.title, tmdb.img(m.backdrop_path, 'w780'));
+  const tb = $('#trailer', el); if (tb) tb.onclick = () => openTrailer(tb.dataset.key, m.title, tmdb.img(m.backdrop_path, 'w780'), vids.map((x) => x.key));
 }
 
-export function openTrailer(key, title, poster) {
-  openPlayer({ youtube: key }, { title: 'Trailer: ' + title, poster, fallback: 'https://www.youtube.com/watch?v=' + encodeURIComponent(key) });
+// others: outros trailers oficiais do mesmo título, tentados se o primeiro não abrir
+export function openTrailer(key, title, poster, others = []) {
+  const alternatives = [...new Set(others)].filter((k) => k && k !== key).slice(0, 3).map((k) => ({ youtube: k }));
+  openPlayer({ youtube: key, alternatives }, { title: 'Trailer: ' + title, poster });
 }
+
+const tvTrailer = (t) => { const l = (t?.videos?.results || []).filter((v) => v.site === 'YouTube' && v.official !== false); return { trailer: l[0], trailers: l.filter((v) => /Trailer|Teaser/.test(v.type)).map((v) => v.key) }; };
 
 /* ===================== SÉRIES ===================== */
 const SERIES_SHELVES = [
@@ -493,7 +499,7 @@ export async function serie(el, id) {
         providers: t?.['watch/providers']?.results?.BR, blockedGenre: (s.genres || []).some((g) => CONFIG.blockedTvGenres.includes(g)),
         cast: (s._embedded?.cast || []).map((c) => ({ name: c.person?.name, role: c.character?.name, img: c.person?.image?.medium })),
         seasons: (s._embedded?.seasons || []).filter((x) => x.episodeOrder || x.premiereDate).map((x) => ({ key: x.id, n: x.number, name: `Temporada ${x.number}`, eps: x.episodeOrder, date: x.premiereDate })),
-        next: s._embedded?.nextepisode, tvmaze: true, trailer: (t?.videos?.results || []).find((v) => v.site === 'YouTube'),
+        next: s._embedded?.nextepisode, tvmaze: true, ...tvTrailer(t),
       };
     } else {
       const t = await tmdbTvDetails(raw);
@@ -506,7 +512,7 @@ export async function serie(el, id) {
         cast: (t.credits?.cast || []).map((c) => ({ name: c.name, role: c.character, img: c.profile_path ? tmdb.img(c.profile_path, 'w185') : '' })),
         seasons: (t.seasons || []).filter((x) => x.season_number > 0).map((x) => ({ key: x.season_number, n: x.season_number, name: x.name, eps: x.episode_count, date: x.air_date })),
         next: t.next_episode_to_air ? { season: t.next_episode_to_air.season_number, number: t.next_episode_to_air.episode_number, airdate: t.next_episode_to_air.air_date, name: t.next_episode_to_air.name } : null,
-        tmdbId: t.id, trailer: (t.videos?.results || []).find((v) => v.site === 'YouTube'),
+        tmdbId: t.id, ...tvTrailer(t),
       };
     }
   } catch { el.innerHTML = errorBox('Não foi possível carregar esta série.'); return; }
@@ -546,7 +552,7 @@ export async function serie(el, id) {
     <div id="eps" class="eps">${loading(0)}</div></section>` : ''}
   ${d.cast.length ? `<section class="sect"><h2>Elenco</h2><div class="row cast">${d.cast.slice(0, 18).map((c) => `<div class="person">${c.img ? `<img loading="lazy" src="${esc(c.img)}" alt="">` : '<span class="ph"></span>'}<b>${esc(c.name)}</b><small>${esc(c.role || '')}</small></div>`).join('')}</div></section>` : ''}`;
   after(el);
-  const tb = $('#trailer', el); if (tb) tb.onclick = () => openTrailer(d.trailer.key, d.title, d.backdrop);
+  const tb = $('#trailer', el); if (tb) tb.onclick = () => openTrailer(d.trailer.key, d.title, d.backdrop, d.trailers);
   const sel = $('#season', el);
   if (sel) {
     const loadEps = async () => {

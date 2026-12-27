@@ -26,9 +26,20 @@ ok('Catálogo: robô gera filmes e séries', Object.keys(idx.movies).length > 50
 const leak = fs.readdirSync(path.join(root, 'data'), { recursive: true }).filter((f) => fs.statSync(path.join(root, 'data', f)).isFile() && fs.readFileSync(path.join(root, 'data', f), 'utf8').includes(KEY));
 ok('Segurança: a chave do TMDB não aparece em nada que é publicado', !leak.length && !log.includes(KEY) && /tmdbKey: ''/.test(fs.readFileSync(path.join(root, 'js/config.js'), 'utf8')), leak.join());
 
+/* ---- Robô das fontes ---- */
+const srcFile = path.join(root, 'data/sources.json'), info = JSON.parse(fs.readFileSync(srcFile, 'utf8'));
+execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/check-sources.mjs'], { cwd: root, encoding: 'utf8' });
+ok('Fontes: acervo sem resposta não apaga o que já se sabia', JSON.stringify(JSON.parse(fs.readFileSync(srcFile, 'utf8')).items) === JSON.stringify(info.items));
+// Um filme e um capítulo retirados do ar, para conferir que não oferecem PLAY
+info.items.oliver_twist = { ok: false, why: 'O acervo retirou este vídeo do ar.' };
+info.items.captain_america_ep2 = { ok: false, why: 'O acervo retirou este vídeo do ar.' };
+fs.writeFileSync(srcFile, JSON.stringify(info));
+fs.writeFileSync(path.join(root, 'media/quebrado.mp4'), 'isto não é um vídeo');
+
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4' };
 const server = http.createServer((q, r) => {
   let f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html';
+  if (/negado/.test(f)) { r.writeHead(403); return r.end(); }
   if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
   r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 }).listen(0);
@@ -38,14 +49,19 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || un
 
 async function scene(name, { settings, slow, failVideo, sw, block } = {}, fn) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: sw ? 'allow' : 'block' });
-  const st = { failVideo, tmdb: 0, espn: 0 };
+  const st = { failVideo, tmdb: 0, espn: 0, video: [], other: 0 };
   await ctx.route((u) => !u.href.startsWith(base), async (route) => {
     const url = route.request().url();
-    if (/archive\.org\/download/.test(url)) {
-      if (st.failVideo) return route.fulfill({ status: 404, body: '' });
+    if (/archive\.org\/metadata/.test(url) && st.meta) return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(st.meta) });
+    if (/archive\.org\/cors\/.*\.srt/.test(url)) return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '1\r\n00:00:00,00 --> 00:00:29,50\r\nLegenda do acervo\r\n' });
+    if (/archive\.org\/(download|\d+\/items)/.test(url)) {
+      st.video.push(url);
+      if (st.fail === 'rede') return route.abort('internetdisconnected');
+      if (st.failVideo || st.fail?.test(url)) return route.fulfill({ status: 404, body: '' });
       const m = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range || 'bytes=0-'), s = +m[1], e = m[2] ? +m[2] : mp4.length - 1;
       return route.fulfill({ status: 206, headers: { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${s}-${e}/${mp4.length}`, 'access-control-allow-origin': '*' }, body: mp4.subarray(s, e + 1) });
     }
+    if (/exemplo-pirata/.test(url)) st.other++;
     if (block && url.includes(block)) return route.abort();
     if (url.includes('api.themoviedb.org')) st.tmdb++;
     if (url.includes('espn.com')) st.espn++;
@@ -64,6 +80,9 @@ async function scene(name, { settings, slow, failVideo, sw, block } = {}, fn) {
 }
 const resumeOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('np:resume') || '[]'));
 const vt = (page) => page.evaluate(() => document.querySelector('.player video')?.currentTime ?? -1);
+const playing = (page) => page.waitForFunction(() => { const v = document.querySelector('.player video'); return v && !v.paused && v.currentTime > 0.5; });
+const srcOf = (page) => page.locator('.player video').getAttribute('src');
+const cue = (page, text) => page.waitForFunction((t) => [...document.querySelector('.player video').textTracks].some((x) => x.mode === 'showing' && x.activeCues?.[0]?.text.includes(t)), text);
 const go = (page, h) => page.evaluate((x) => { location.hash = x; }, h);
 
 await Promise.all([
@@ -111,6 +130,95 @@ await Promise.all([
     ok('Continuar assistindo: seriado retomado oferece o próximo capítulo', /cap\. 3/.test(await page.locator('.player h3').textContent()));
     await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     ok('Player: Voltar fecha', (await page.locator('.player').count()) === 0);
+  }),
+  scene('Fontes: troca automática', {}, async (page, st) => {
+    st.fail = /The_General\.mp4/;
+    await page.goto(base + '#/classico/The_General_Buster_Keaton'); await page.click('#play');
+    await playing(page);
+    ok('Fontes: quando a primeira falha, toca a outra autorizada', /_512kb\.mp4/.test(await srcOf(page)), await srcOf(page));
+    await page.click('.player [data-a=source]');
+    ok('Fontes: menu mostra fornecedor, autorização e situação', /Internet Archive[\s\S]*funcionando agora[\s\S]*domínio público/.test(await page.locator('.pl-menu').innerText()), await page.locator('.pl-menu').innerText());
+    await page.keyboard.press('Escape');
+    ok('Fontes: Voltar fecha só o menu', (await page.locator('.pl-menu').count()) === 0 && (await page.locator('.player').count()) === 1);
+    st.fail = null;
+    await page.evaluate(() => { document.querySelector('.player video').currentTime = 9; }); await page.waitForTimeout(500);
+    await page.click('.player [data-a=quality]');
+    ok('Qualidade: filme oferece as duas versões do acervo', /480p[\s\S]*✓ 240p/.test(await page.locator('.pl-menu').innerText()), await page.locator('.pl-menu').innerText());
+    await page.locator('.pl-menu [data-pick]', { hasText: '480p' }).click();
+    await page.waitForFunction(() => /The_General\.mp4/.test(document.querySelector('.player video')?.src) && document.querySelector('.player video').currentTime > 8.5);
+    ok('Qualidade: trocar mantém o ponto do vídeo', (await vt(page)) < 14, await vt(page));
+    await page.click('.player [data-a=back]');
+    ok('Progresso: ponto salvo com a mesma identidade de antes, mesmo trocando de fonte', /^src:.*The_General_512kb\.mp4$/.test((await resumeOf(page))[0]?.id), (await resumeOf(page))[0]?.id);
+    st.fail = /download/; st.meta = { files: [{ name: 'The_General.mp4' }], alternate_locations: { workable: [{ server: 'dn1.ca.archive.org', dir: '/0/items/The_General_Buster_Keaton' }] } };
+    await page.click('#play'); await playing(page);
+    ok('Fontes: com o servidor principal fora, usa a cópia oficial em outro servidor', /dn1\.ca\.archive\.org/.test(await srcOf(page)), await srcOf(page));
+    await page.click('.player [data-a=back]');
+    st.fail = /./; st.meta = { files: [{ name: 'outro.mp4' }] };
+    await page.click('#play'); await page.waitForSelector('.player [data-a=retry]');
+    ok('Diagnóstico: arquivo que sumiu do acervo vira "Link inválido"', /Link inválido/.test(await page.locator('.pl-msg').textContent()), await page.locator('.pl-msg').textContent());
+  }),
+  scene('Fontes: autorização', {}, async (page, st) => {
+    await page.goto(base); await page.waitForSelector('.mainnav');
+    await page.evaluate(() => { window.NexusPlayer({ src: 'https://exemplo-pirata.test/filme.m3u8' }, { title: 'x' }); });
+    await page.waitForSelector('.pl-msg:not([hidden])');
+    ok('Fontes: endereço não autorizado é recusado sem nem ser acessado', /não autorizada/.test(await page.locator('.pl-msg').textContent()) && (await page.locator('.player video').count()) === 0 && st.other === 0);
+    await page.click('.player [data-a=back]');
+    for (const [src, want] of [['media/nao-existe.m3u8', 'Link inválido'], ['media/negado.m3u8', 'Acesso negado'], ['media/nao-existe.mpd', 'Link inválido'], ['media/negado.mp4', 'Acesso negado'], ['media/quebrado.mp4', 'Formato incompatível']]) {
+      await page.evaluate((x) => { window.NexusPlayer({ src: x }, { title: 'x' }); }, src);
+      await page.waitForSelector('.player [data-a=retry]');
+      const t = await page.locator('.pl-msg').textContent();
+      ok(`Diagnóstico: ${src} vira "${want}"`, t.includes(want), t);
+      await page.click('.player [data-a=back]');
+    }
+  }),
+  scene('Fontes: fora do ar', {}, async (page) => {
+    await page.goto(base + '#/classico/oliver_twist'); await page.waitForSelector('.dinfo h1');
+    ok('PLAY: filme fora do ar na fonte não mostra o botão', (await page.locator('#play').count()) === 0 && /retirou este vídeo/.test(await page.locator('.dinfo').textContent()));
+    await go(page, '#/seriado/captain-america-1944'); await page.waitForSelector('.eps, .empty');
+    if (!(await page.locator('.eps').count())) { const id = await page.evaluate(async () => (await (await fetch('data/serials.json')).json()).serials.find((s) => s.episodes.some((e) => e.id === 'captain_america_ep2')).id); await go(page, '#/seriado/' + id); await page.waitForSelector('.eps'); }
+    ok('PLAY: capítulo fora do ar fica desligado', await page.locator('.ep').nth(1).isDisabled());
+    await page.locator('.ep').nth(0).click(); await playing(page);
+    await page.evaluate(() => { const v = document.querySelector('.player video'); v.currentTime = v.duration - 0.5; }); await page.waitForSelector('.player [data-a=next]');
+    ok('PLAY: próximo capítulo pula o que está fora do ar', /capítulo 3/.test(await page.locator('.player [data-a=next]').textContent()));
+  }),
+  scene('Fontes: internet caiu', {}, async (page, st, ctx) => {
+    await page.goto(base + '#/classico/superman_1941'); await page.waitForSelector('#play');
+    await ctx.setOffline(true); st.fail = 'rede'; await page.click('#play');
+    await page.waitForSelector('.player [data-a=retry]');
+    ok('Diagnóstico: sem internet é avisado', /Sem conexão/.test(await page.locator('.pl-msg').textContent()));
+    st.fail = null; await ctx.setOffline(false); await playing(page);
+    ok('Fontes: o vídeo volta sozinho quando a internet volta', (await vt(page)) > 0);
+  }),
+  scene('Fontes: transmissão travada', {}, async (page) => {
+    await page.goto(base + '#/classico/superman_1941'); await page.click('#play'); await playing(page);
+    await page.evaluate(() => { const v = document.querySelector('.player video'); window.preso = v; v.pause = () => {}; Object.defineProperty(v, 'currentTime', { get: () => 3, set() {} }); });
+    await page.waitForFunction(() => { const v = document.querySelector('.player video'); return v && v !== window.preso && v.currentTime > 3; }, null, { timeout: 40000 });
+    ok('Fontes: transmissão parada por 20 s é reaberta no mesmo ponto', /interrompida/.test(await page.evaluate(() => window.NexusPlayerLog.join())));
+  }),
+  scene('Legendas', {}, async (page) => {
+    await page.goto(base + '#/classico/his_girl_friday'); await page.click('#play'); await playing(page);
+    await page.click('.player [data-a=cc]'); await page.locator('.pl-menu [data-pick]', { hasText: 'Inglês' }).click(); await cue(page, 'Legenda do acervo');
+    ok('Legendas: a do acervo (.srt) aparece no filme', true);
+    await page.click('.player [data-a=cc]'); await page.locator('.pl-menu [data-pick]', { hasText: 'Desativadas' }).click();
+    ok('Legendas: desativar funciona', await page.evaluate(() => [...document.querySelector('.player video').textTracks].every((t) => t.mode === 'disabled')));
+  }),
+  ...['HLS', 'DASH'].map((n, i) => scene(n, {}, async (page) => {
+    await page.goto(base + '#/teste-player'); await page.click(`[data-stream="${i}"]`); await playing(page);
+    await page.focus('.player [data-a=quality]'); await page.keyboard.press('Enter'); await page.waitForSelector('.pl-menu');
+    for (let k = 0; k < 6; k++) await page.keyboard.press('ArrowUp');
+    ok(`${n}: setas do controle ficam dentro do menu`, await page.evaluate(() => !!document.activeElement.closest('.pl-menu')));
+    await page.locator('.pl-menu [data-pick]', { hasText: '180p' }).click();
+    await page.waitForFunction(() => document.querySelector('.player video').videoHeight === 180);
+    ok(`${n}: toca e troca de qualidade sem recomeçar`, (await vt(page)) > 1);
+    await page.click('.player [data-a=cc]'); await page.locator('.pl-menu [data-pick]', { hasText: 'Português' }).click(); await cue(page, 'egenda');
+    ok(`${n}: legenda da transmissão aparece`, true);
+  })),
+  scene('Trailer reserva', {}, async (page) => {
+    await page.route('**/iframe_api', (r) => r.fulfill({ contentType: 'text/javascript', body: "window.YT={Player:function(el,o){setTimeout(()=>{o.events.onReady();o.videoId==='ruim'?o.events.onError({data:150}):o.events.onStateChange({data:1})},50);window.vid=o.videoId;return{playVideo(){},pauseVideo(){},getPlayerState(){return 1},getCurrentTime(){return 1},getDuration(){return 9},seekTo(){},getVideoLoadedFraction(){return 1},destroy(){}}}};onYouTubeIframeAPIReady()" }));
+    await page.goto(base); await page.waitForSelector('.mainnav');
+    await page.evaluate(() => { window.NexusPlayer({ youtube: 'ruim', alternatives: [{ youtube: 'bom' }] }, { title: 't' }); });
+    await page.waitForFunction(() => window.vid === 'bom'); await page.waitForTimeout(400);
+    ok('Trailer: se o dono bloqueia o primeiro, tenta outro trailer oficial', (await page.locator('.player').count()) === 1 && (await page.locator('.pl-msg').isHidden()));
   }),
   scene('Trailer', { slow: 'youtube.com' }, async (page) => {
     await page.goto(base + '#/filme/' + Object.keys(idx.movies)[0]); await page.click('#trailer'); await page.waitForTimeout(300);

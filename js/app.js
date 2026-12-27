@@ -99,7 +99,7 @@ document.addEventListener('click', (e) => {
 const FOCUSABLE = 'a[href], button:not([disabled]), select, input, [data-nav], [tabindex="0"]';
 const visible = (el) => { if (el.closest('[hidden]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
 function candidates() {
-  const modal = $('.modal, .player');
+  const modal = $('.pl-menu') || $('.modal, .player');
   const root = modal || document;
   return $$(FOCUSABLE, root).filter((el) => visible(el) && !el.closest('.bottomnav, .skip, #sheet[hidden]'));
 }
@@ -135,6 +135,8 @@ function tvFocusFirst() {
   t?.focus({ preventScroll: true });
 }
 export function goBack() {
+  const menu = $('.pl-menu');
+  if (menu) { menu.dispatchEvent(new CustomEvent('np:menuclose')); return true; }
   const open = $('.player, .modal');
   if (open) { open.dispatchEvent(new CustomEvent('np:close')); open.remove(); return true; }
   if (!$('#sheet').hidden) { $('#sheet').hidden = true; return true; }
