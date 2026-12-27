@@ -31,6 +31,19 @@ export const CONNECTORS = [
   { id: 'oldflix', name: 'Oldflix', kind: 'Assinatura', match: /^oldflix/i, home: 'https://oldflix.com.br/' },
   { id: 'belasartes', name: 'Belas Artes à La Carte', kind: 'Assinatura', match: /^belas artes/i, home: 'https://www.belasartesalacarte.com.br/' },
 ];
+/** Formato do código de um título em cada serviço (vem do Wikidata, conferido em scripts/links-diretos.mjs). */
+export const TITLE_ID = {
+  netflix: /^\d{5,10}$/, disney: /^(entity-[0-9a-f-]{36}|(movies\/wd|series\/wp)\/[A-Za-z0-9]{8,16})$/, max: /^[\w:/-]{10,90}$/, prime: /^[A-Z0-9]{10,30}$/, apple: /^umc\.cmc\.[a-z0-9]{15,40}$/,
+  globoplay: /^[A-Za-z0-9]{6,14}$/, crunchyroll: /^[A-Z0-9]{8,12}$/, mubi: /^\d{1,8}$/, plex: /^[a-z0-9-]{1,120}$/, paramount: /^[\w-]{10,60}$/,
+};
+/** Endereço da página do próprio título. kind = movie ou tv. */
+const PAGE = {
+  netflix: (i) => 'https://www.netflix.com/title/' + i, disney: (i) => 'https://www.disneyplus.com/' + (i.startsWith('entity-') ? 'browse/' : '') + i,
+  max: (i) => 'https://play.hbomax.com/' + i, prime: (i) => 'https://www.primevideo.com/detail/' + i, apple: (i, kind) => `https://tv.apple.com/br/${kind === 'tv' ? 'show' : 'movie'}/${i}`,
+  globoplay: (i) => `https://globoplay.globo.com/-/t/${i}/`, crunchyroll: (i) => 'https://www.crunchyroll.com/pt-br/series/' + i, mubi: (i) => 'https://mubi.com/films/' + i,
+  plex: (i, kind) => `https://watch.plex.tv/${kind === 'tv' ? 'show' : 'movie'}/${i}`, paramount: (i, kind) => `https://www.paramountplus.com/${kind === 'tv' ? 'shows' : 'movies'}/video/${i}/`,
+};
+export const titlePage = (con, id, kind) => (id && PAGE[con] && TITLE_ID[con].test(id) ? PAGE[con](id, kind) : '');
 export const connectorOf = (name) => CONNECTORS.find((c) => c.match.test(name || ''));
 const CHANNEL = /\s+(amazon|apple tv) channel$/i;
 const KINDS = [['free', 'free', 'Grátis'], ['ads', 'free', 'Grátis com anúncios'], ['flatrate', 'sub', 'Assinatura'], ['rent', 'rent', 'Aluguel'], ['buy', 'rent', 'Compra']];
