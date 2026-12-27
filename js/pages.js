@@ -2,7 +2,7 @@
 import { CONFIG } from './config.js';
 import {
   $, $$, esc, shelf, grid, card, dedupe, empty, loading, errorBox, toast, AVAIL, certAllowed, certBadge, statusRow,
-  fmtDate, fmtTime, fmtRuntime, todayBR, ymdBR, yearOf, getSetting, setSetting, storage, mine, stripHtml, ageCap, saveBtns, kids, kidsOk, kidsBlocked,
+  fmtDate, fmtTime, fmtRuntime, isShort, todayBR, ymdBR, yearOf, getSetting, setSetting, storage, mine, stripHtml, ageCap, saveBtns, kids, kidsOk, kidsBlocked,
 } from './core.js';
 import {
   tmdb, MOVIE_SHELVES, MOVIE_GENRES, movieShelf, featuredMovies, movieDetails, movieCore, movieAvailability, movieItem,
@@ -95,10 +95,16 @@ async function trendingPlatforms() {
 
 /* ===================== INÍCIO ===================== */
 export async function home(el) {
-  el.innerHTML = `<div id="hero" class="hero skel"></div><div id="h-live"></div><div id="h-rows">${loading(3)}</div>`;
+  el.innerHTML = `<div id="h-free">${loading(1)}</div><div id="hero" class="hero skel"></div><div id="h-live"></div><div id="h-rows">${loading(3)}</div>`;
   const rowsBox = $('#h-rows', el), heroBox = $('#hero', el), liveBox = $('#h-live', el);
   const rows = [];
   const hasKey = tmdb.enabled();
+  // Primeira fileira: todos os longas grátis. Tocar no cartaz já começa o filme; o nome embaixo abre a ficha
+  const cls = await classics(), freeBox = $('#h-free', el);
+  if (!freeBox) return;
+  const long = freeOrder(cls).filter((c) => c.source && !isShort(c));
+  freeBox.innerHTML = shelf('Filmes grátis', long, { note: 'Toque no cartaz e o filme começa', more: '#/gratis' });
+  after(freeBox); playOnTap(freeBox, long);
   // Destaques
   (async () => {
     let feat = [];
@@ -120,8 +126,8 @@ export async function home(el) {
       rows.push(shelf('Locadora: alugue sem assinatura', (await rentals({ sort: 'novidades' }).catch(() => ({ items: [] }))).items.slice(0, 24), { note: 'Pagamento e filme na loja oficial', more: '#/locadora' }));
       rows.unshift(shelf('Filmes novos nos serviços de streaming', news, { note: 'Abrem no serviço oficial', more: '#/filmes/streaming' }), shelf('Grátis em serviços oficiais', free, { note: 'Abrem fora do app, sem pagar', more: '#/filmes/gratis' }));
     }
-    const [pool, chicago, marvel, cls, chs] = await Promise.all([tvmTrendingPool().catch(() => []), seedShelf('chicago'), seedShelf('marvel'), classics(), channels().catch(() => ({ channels: [] })), liveNow()]);
-    rows.unshift(shelf('Assista agora, grátis e completo', highlights(cls), { note: `${cls.length} filmes que tocam aqui no app`, more: '#/gratis' }), liveChannelsRow(chs.channels.filter(inApp)));
+    const [pool, chicago, marvel, chs] = await Promise.all([tvmTrendingPool().catch(() => []), seedShelf('chicago'), seedShelf('marvel'), channels().catch(() => ({ channels: [] })), liveNow()]);
+    rows.unshift(liveChannelsRow(chs.channels.filter(inApp)));
     const aud = await audioLib().catch(() => null);
     if (aud) rows.push(shelf('Para ouvir: podcasts, audiolivros e música', [0, 1, 2, 3, 4, 5].flatMap((i) => [aud.podcasts[i], aud.livros[i], aud.musica[i]]).filter((x) => x && !x.off && !x.fora), { note: 'Tocam aqui no app', more: '#/musica' }));
     rows.push(shelf('Séries em alta hoje', pool.slice(0, 20), { more: '#/series/alta' }));
@@ -163,11 +169,25 @@ function playSerial(s, i) {
     next: next ? { label: `Próximo: capítulo ${next.n}`, run: () => playSerial(s, ni) } : null });
 }
 const playClassic = (it) => openPlayer(it.source, { title: it.title, poster: it.poster, itemHref: it.href, cert: it.cert, plan: it.plano, fallback: it.fallback });
-// Vitrine: alterna animações de licença livre, brasileiros e clássicos, para a primeira fila não ter só filmes antigos
-function highlights(list) {
-  const g = [list.filter((c) => c.licenca === 'cc'), list.filter((c) => c.fala === 'pt' || /brasileir/i.test(c.genre)), list.filter((c) => c.licenca !== 'cc' && +c.year >= 1935 && c.fala === 'en')].map((x) => x.filter((c) => c.source));
+// Vitrine: só longas, alternando falados em português (os mais novos antes), licença livre e clássicos. Quando não há longas (perfil infantil), mostra os curtas
+function highlights(all) {
+  const long = all.filter((c) => !isShort(c)), list = long.some((c) => c.source) ? long : all;
+  const g = [list.filter((c) => c.fala === 'pt').sort((a, b) => b.year - a.year), list.filter((c) => c.licenca === 'cc'), list.filter((c) => c.licenca !== 'cc' && +c.year >= 1935 && c.fala === 'en')].map((x) => x.filter((c) => c.source));
   const out = []; for (let i = 0; out.length < 24 && g.some((x) => x[i]); i++) g.forEach((x) => x[i] && out.push(x[i]));
   return out;
+}
+/** Longas primeiro: os destaques, depois os falados em português, os outros falados e os mudos. Curtas no fim. */
+function freeOrder(films) {
+  const order = (c) => (isShort(c) ? 4 : c.fala === 'pt' ? 1 : c.fala === 'mudo' ? 3 : 2);
+  return [...new Set([...highlights(films).filter((c) => !isShort(c)), ...[...films].sort((a, b) => order(a) - order(b))])];
+}
+/** Nos cartazes de box, um toque já toca o filme. O nome, embaixo do cartaz, continua abrindo a ficha. */
+export function playOnTap(box, films) {
+  box.classList.add('playrow');
+  box.querySelectorAll('.card').forEach((c) => {
+    const it = films.find((f) => f.id === c.dataset.id); if (!it?.source) return;
+    c.addEventListener('click', (e) => { if (e.target.closest('.meta') || e.ctrlKey || e.metaKey) return; e.preventDefault(); e.stopPropagation(); playClassic(it); });
+  });
 }
 const FALA = { pt: 'Em português', en: 'Em inglês', mudo: 'Filme mudo', sem: 'Sem falas' };
 
@@ -187,11 +207,12 @@ document.addEventListener('click', (e) => {
 
 export async function publicDomain(el, sub) {
   const [films, sr] = await Promise.all([classics(), serials()]);
-  const all = [...new Set([...highlights(films), ...films])];
-  const groups = [['', 'Todos'], ['novos', 'Depois do ano 2000'], ['brasil', 'Do Brasil'], ['semfala', 'Sem barreira de idioma'], ['comedia', 'Comédia'], ['aventura', 'Aventura'], ['animacao', 'Animação'], ['drama', 'Drama e romance'], ['musical', 'Musical'], ['curtas', 'Curtas'], ['mudos', 'Cinema mudo']];
+  const all = freeOrder(films);
+  const nLong = all.filter((c) => !isShort(c)).length;
+  const groups = [['', 'Todos'], ['longos', 'Mais de 1h30'], ['novos', 'Depois do ano 2000'], ['brasil', 'Do Brasil'], ['semfala', 'Sem barreira de idioma'], ['comedia', 'Comédia'], ['aventura', 'Aventura'], ['animacao', 'Animação'], ['drama', 'Drama e romance'], ['musical', 'Musical'], ['curtas', 'Curtas (menos de 1 hora)'], ['mudos', 'Cinema mudo']];
   const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const match = (c, g) => !g || (g === 'novos' ? +c.year >= 2000 : g === 'brasil' ? c.fala === 'pt' || /brasileir/.test(norm(c.genre)) : g === 'semfala' ? c.fala !== 'en' : g === 'curtas' ? c.minutes && c.minutes < 40 : g === 'mudos' ? /mud[ao]/.test(norm(c.genre)) || +c.year < 1928 : g === 'drama' ? /drama|romance/.test(norm(c.genre)) : norm(c.genre).includes(g));
-  el.innerHTML = pageHead('Filmes e séries grátis', `${all.length} filmes completos que tocam aqui mesmo no Nexus Play, sem cadastro e sem pagar`) + `
+  const match = (c, g) => !g || (g === 'novos' ? +c.year >= 2000 : g === 'brasil' ? c.fala === 'pt' || /brasileir/.test(norm(c.genre)) : g === 'semfala' ? c.fala !== 'en' : g === 'curtas' ? isShort(c) : g === 'longos' ? c.minutes >= 90 : g === 'mudos' ? /mud[ao]/.test(norm(c.genre)) || +c.year < 1928 : g === 'drama' ? /drama|romance/.test(norm(c.genre)) : norm(c.genre).includes(g));
+  el.innerHTML = pageHead('Filmes e séries grátis', `${nLong ? `${nLong} filmes longos${all.length > nLong ? ` e ${all.length - nLong} curtas` : ''}` : `${all.length} curtas`}, completos, que tocam aqui mesmo no Nexus Play, sem cadastro e sem pagar`) + `
     <div class="filters"><div class="chips">${groups.map(([id, t]) => `<button class="chip" data-g="${id}">${esc(t)}</button>`).join('')}</div></div><div id="pd"></div>
     ${sr.length ? `<section class="sect"><h2>Séries e seriados grátis</h2>${grid(sr)}</section>` : ''}
     <div id="pd-ext"></div>
@@ -201,7 +222,9 @@ export async function publicDomain(el, sub) {
     $$('.chip', el).forEach((c) => c.classList.toggle('on', c.dataset.g === g));
     const list = all.filter((c) => match(c, g));
     const box = $('#pd', el);
-    box.innerHTML = list.length ? grid(list) : empty('Nenhum filme nesse filtro.');
+    const long = list.filter((c) => !isShort(c)), short = list.filter(isShort);
+    box.innerHTML = (long.length ? `<h2 class="gtitle">Filmes longos <small class="muted">${long.length}</small></h2>` + grid(long) : '')
+      + (short.length ? `<h2 class="gtitle">Curtas, com menos de 1 hora <small class="muted">${short.length}</small></h2>` + grid(short) : '') || empty('Nenhum filme nesse filtro.');
     after(box);
   };
   $$('.chip', el).forEach((c) => c.onclick = () => { history.replaceState(null, '', '#/gratis' + (c.dataset.g ? '/' + c.dataset.g : '')); draw(c.dataset.g); });
@@ -238,7 +261,7 @@ export async function classic(el, id) {
     <div class="dposter"><img src="${esc(it.poster)}" alt=""></div>
     <div class="dinfo">${it.source ? statusRow(['watch', 'free'], it.licenca === 'cc' ? 'Filme completo, com licença livre, toca aqui no Nexus Play.' : it.credit ? `Filme completo, exibido com autorização de ${it.credit}.` : 'Filme completo, em domínio público, toca aqui no Nexus Play.') : statusRow(['none'], it.off)}<h1>${esc(it.title)}</h1>
       <p class="orig">${esc(it.original)}</p>
-      <p class="facts">${esc([it.year, fmtRuntime(it.minutes), it.genre, FALA[it.fala]].filter(Boolean).join(' · '))} ${certBadge(it.certBR)}</p>
+      <p class="facts">${esc([it.year, isShort(it) && !/curta/i.test(it.genre) ? 'Curta' : '', fmtRuntime(it.minutes), it.genre, FALA[it.fala]].filter(Boolean).join(' · '))} ${certBadge(it.certBR)}</p>
       <p class="syn">${esc(it.overview)}</p>
       <div class="acts">${it.source ? '<button class="btn gold" id="play">▶ Assistir agora</button>' : ''}
       ${saveBtns(it)}</div>
@@ -372,6 +395,7 @@ export async function movie(el, id) {
   const here = blocked ? null : await playableHere(m.title, m.original_title, yearOf(m.release_date));
   const options = blocked ? [] : externalOptions(m.title, a.providers, { links: m.links, kind: 'movie' });
   const main = primary(here, options);
+  if (here && isShort(here)) main.note = `Curta de ${fmtRuntime(here.minutes)}, completo e grátis. Toca aqui no Nexus Play.`;
   let actions = main.html, note = main.note;
   if (blocked) { actions = `<p class="notice">Este título está fora da curadoria familiar do Nexus Play (classificação ${esc(a.cert || 'restrita')}).</p>`; note = ''; }
   else if (main.state === 'none' && a.state === 'cinema') { actions = `<a class="btn gold" target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent('sessões ' + m.title + ' cinema')}">Consultar sessões ↗</a>`; note = 'Em cartaz nos cinemas. Ainda não existe fonte para assistir em casa.'; }
@@ -853,7 +877,7 @@ export async function search(el, q) {
   const qBody = $('#q-body', el);
   const nq = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), lq = nq(q);
   const hit = (x) => nq(x.title + ' ' + x.original + ' ' + x.genre + ' ' + x.overview).includes(lq);
-  const here = [...(await classics()).filter(hit), ...(await serials()).filter(hit)];
+  const here = [...(await classics()).filter(hit).sort((a, b) => isShort(a) - isShort(b)), ...(await serials()).filter(hit)];
   const aud = await searchAudio(q).catch(() => ({ radios: [], items: [] }));
   if (!qBody.isConnected) return;
   const data = { titles: null, chs: [], evs: [], people: [], progs: [] };

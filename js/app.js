@@ -160,7 +160,7 @@ function move(dir) {
 }
 function tvFocusFirst() {
   // Só o que recebe foco de verdade: as setas das fileiras ficam escondidas na TV e os cartazes de carregamento não são links
-  const t = [...$$('#main .dinfo .acts .btn'), ...$$('#main .acts .btn, #main .chip, #main .card, #main .channel, #main .game, #main a, #main button')].find((el) => el.matches(FOCUSABLE) && visible(el)) || $('.mainnav a.on') || $('.mainnav a');
+  const t = [...$$('#main .dinfo .acts .btn, #h-free .card'),...$$('#main .acts .btn, #main .chip, #main .card, #main .channel, #main .game, #main a, #main button')].find((el) => el.matches(FOCUSABLE) && visible(el)) || $('.mainnav a.on') || $('.mainnav a');
   t?.focus({ preventScroll: true });
 }
 export function goBack() {

@@ -84,6 +84,8 @@ select:focus,input:focus{border-color:var(--gold);outline:none}
 .meta small{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{position:absolute;z-index:2;left:7px;bottom:7px;font-size:11.5px;font-weight:800;padding:3px 8px;border-radius:5px;color:#000;background:var(--unknown)}
 .badge.free{background:var(--free)}.badge.sub{background:var(--sub)}.badge.rent{background:var(--rent)}.badge.cinema{background:var(--cinema);color:#fff}.badge.soon{background:var(--soon)}.badge.unknown{background:#3a3a42;color:#ddd}
+.playrow .card .poster::after{content:'▶';position:absolute;z-index:2;inset:0;margin:auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:17px;padding-left:3px;color:#000;background:#d4af37e0;box-shadow:0 2px 12px #000}
+.dur{position:absolute;z-index:2;right:7px;top:7px;font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:5px;color:#fff;background:#000000c7}
 .badge.big{position:static;display:inline-block;font-size:13px;padding:5px 11px;margin-bottom:12px}
 .cert{position:absolute;z-index:2;right:7px;top:7px;min-width:24px;height:24px;padding:0 4px;border-radius:5px;display:grid;place-items:center;font-size:12px;font-weight:800;color:#fff;background:#444}
 .facts .cert{position:static;display:inline-grid;vertical-align:middle}

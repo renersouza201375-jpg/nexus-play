@@ -4,7 +4,7 @@ import { $, esc, dedupe, grid, shelf, empty, loading, kids, kidsOk } from './cor
 import { classics, kidsCatalog } from './sources.js';
 import { audioLib } from './musica.js';
 import { profiles } from './profile.js';
-import { after, resumeShelf } from './pages.js';
+import { after, resumeShelf, playOnTap } from './pages.js';
 
 const PAGE = 36;
 /** Títulos feitos para crianças: seleção "infantil" do app e, no catálogo, Família e Animação com classificação. */
@@ -21,13 +21,13 @@ export async function kidsFilms(box) {
   if (!d.here.length && !d.movies.length) { box.innerHTML = empty('Os filmes de criança não carregaram agora. Verifique a conexão e abra de novo.'); return; }
   const out = kids() ? 'Abrem em outros serviços, com o PIN do responsável' : 'Abrem no serviço oficial';
   const part = (id, title, list, note) => (list.length ? `<section class="sect"><h2>${title} <small class="muted">${list.length}</small></h2><p class="muted small">${note}</p><div data-kids="${id}"></div></section>` : '');
-  box.innerHTML = part('here', 'Para assistir aqui, grátis', d.here, 'Tocam no Nexus Play, sem cadastro') + part('movies', 'Filmes', d.movies, out) + part('tv', 'Séries e desenhos', d.tv, out)
+  box.innerHTML = part('here', 'Para assistir aqui, grátis', d.here, 'Toque no cartaz e o filme começa') + part('movies', 'Filmes', d.movies, out) + part('tv', 'Séries e desenhos', d.tv, out)
     + shelf('Para ouvir', d.audio, { note: 'Tocam aqui no app' });
   for (const id of ['here', 'movies', 'tv']) {
     const slot = $(`[data-kids=${id}]`, box); if (!slot) continue;
     const draw = (n, from) => {
       slot.innerHTML = grid(d[id].slice(0, n)) + (d[id].length > n ? '<div class="center"><button class="btn">Mostrar mais</button></div>' : '');
-      after(slot);
+      after(slot); if (id === 'here') playOnTap(slot, d.here);
       const b = $('.center .btn', slot); if (b) b.onclick = () => draw(n + PAGE, n);
       if (from) slot.querySelectorAll('.card')[from]?.focus(); // o controle remoto continua de onde estava
     };
