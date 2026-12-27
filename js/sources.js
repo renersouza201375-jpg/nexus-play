@@ -309,6 +309,7 @@ export async function leagueEvents(lg, from, to, minutes) {
   const base = `https://site.api.espn.com/apis/site/v2/sports/${lg.sport}/${lg.code}/scoreboard?limit=300&lang=pt&region=br&dates=`;
   const keys = (new Date(to) - new Date(from)) / 864e5 <= 1 ? [...new Set([from, to])].map(compact) : [...new Set([from.slice(0, 7), to.slice(0, 7)])].map((m) => m.replace('-', ''));
   const pages = await Promise.all(keys.map((k) => cachedJson(base + k, { minutes }).catch(() => null)));
+  if (pages.every((d) => !d)) throw new Error('Fonte de esportes indisponível'); // não confundir falha com "sem jogos"
   const dayBR = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.timezone }).format(new Date(d));
   const seen = new Set();
   return pages.flatMap((d) => d?.events || [])

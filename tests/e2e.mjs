@@ -148,7 +148,7 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
   await page.waitForSelector('#q-body .gtitle, #q-body .empty', { timeout: 25000 }).catch(() => {});
   const nCh = await page.locator('#q-body .channel').count(), nCard = await page.locator('#q-body .card').count();
   ok(`${dname}: busca global encontra canais e títulos`, nCh > 0 && nCard > 0, `${nCh} canais, ${nCard} títulos, ${await page.evaluate(() => location.hash)}`);
-  } catch (e) { ok(`${dname}: fluxo completo sem travar`, false, e.message.split('\n')[0]); }
+  } catch (e) { ok(`${dname}: fluxo completo sem travar`, false, e.message.split('\n').slice(0, 14).join(' / ')); }
   ok(`${dname}: sem erros de JavaScript`, errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
 }

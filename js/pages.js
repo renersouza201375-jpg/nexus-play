@@ -665,7 +665,8 @@ export async function sports(el, sub) {
   const fetchAll = async () => {
     const mins = tab === 'aovivo' || tab === 'hoje' ? CONFIG.cacheMinutes.sports : CONFIG.cacheMinutes.sportsLong;
     const all = LEAGUE_GROUPS.flatMap((g) => g.leagues.map((l) => ({ ...l, group: g.id })));
-    const res = await Promise.all(all.map((lg) => leagueEvents(lg, ymdBR(range[0]), ymdBR(range[1]), mins).then((evs) => evs.map((e) => ({ ...e, group: lg.group }))).catch(() => [])));
+    const res = (await Promise.all(all.map((lg) => leagueEvents(lg, ymdBR(range[0]), ymdBR(range[1]), mins).then((evs) => evs.map((e) => ({ ...e, group: lg.group }))).catch(() => null)))).filter(Boolean);
+    if (!res.length) throw new Error('Fonte de esportes indisponível');
     const seen = new Set();
     events = res.flat().filter((e) => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => a.date.localeCompare(b.date));
     $('#sp-upd', el) && ($('#sp-upd', el).textContent = 'Atualizado às ' + fmtTime(new Date()));
@@ -705,7 +706,7 @@ export async function sports(el, sub) {
   $('#sp-lg', el).value = st.league;
   $('#sp-lg', el).onchange = (e) => { st.league = e.target.value; draw(); };
   $('#sp-q', el).oninput = draw;
-  try { await fetchAll(); draw(); } catch { body.innerHTML = errorBox('Não foi possível carregar os jogos.'); }
+  try { await fetchAll(); draw(); } catch { body.innerHTML = errorBox('A fonte de placares não respondeu agora. Isso não quer dizer que não há jogos: tente de novo em alguns minutos.'); }
   if (!body.isConnected) return; // já saiu da página: não deixar o relógio ligado
   if (['aovivo', 'hoje'].includes(tab)) liveTimer = setInterval(async () => { await fetchAll().catch(() => {}); draw(); }, 60000);
 }

@@ -36,7 +36,7 @@ const base = `http://localhost:${server.address().port}/`;
 const mp4 = fs.readFileSync(path.join(root, 'media/teste-player.mp4'));
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 
-async function scene(name, { settings, slow, failVideo, sw } = {}, fn) {
+async function scene(name, { settings, slow, failVideo, sw, block } = {}, fn) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: sw ? 'allow' : 'block' });
   const st = { failVideo, tmdb: 0, espn: 0 };
   await ctx.route((u) => !u.href.startsWith(base), async (route) => {
@@ -46,6 +46,7 @@ async function scene(name, { settings, slow, failVideo, sw } = {}, fn) {
       const m = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range || 'bytes=0-'), s = +m[1], e = m[2] ? +m[2] : mp4.length - 1;
       return route.fulfill({ status: 206, headers: { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${s}-${e}/${mp4.length}`, 'access-control-allow-origin': '*' }, body: mp4.subarray(s, e + 1) });
     }
+    if (block && url.includes(block)) return route.abort();
     if (url.includes('api.themoviedb.org')) st.tmdb++;
     if (url.includes('espn.com')) st.espn++;
     if (slow && url.includes(slow)) await new Promise((r) => setTimeout(r, 1500));
@@ -126,6 +127,10 @@ await Promise.all([
     await go(page, '#/minha-lista'); await page.waitForTimeout(2500); await page.clock.runFor(500);
     const before = st.espn; await page.clock.runFor(130000); await page.waitForTimeout(500);
     ok('Esportes: sair da página desliga a atualização automática', st.espn === before, `${before} -> ${st.espn}`);
+  }),
+  scene('Esportes fora do ar', { block: 'espn.com' }, async (page) => {
+    await page.goto(base + '#/esportes/hoje'); await page.waitForSelector('.empty');
+    ok('Esportes: falha da fonte é avisada, sem dizer que não há jogos', /não respondeu/.test(await page.locator('.empty').textContent()), await page.locator('.empty').textContent());
   }),
   scene('Campeonatos', {}, async (page) => {
     await page.goto(base + '#/esportes/campeonatos'); await page.locator('[data-lg="uefa.champions"]').click();
