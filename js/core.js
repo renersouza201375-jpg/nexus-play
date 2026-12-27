@@ -73,6 +73,9 @@ export function setSetting(k, v) { const s = ls.get('np:settings', {}); s[k] = v
 
 /* ---------- Fetch com cache (memória + localStorage) ---------- */
 const mem = new Map();
+/** A pessoa pediu dados novos: o que foi guardado até agora só volta a valer se a fonte não responder.
+    O TVmaze fica de fora, porque limita as consultas e a tela levaria muito tempo para montar. */
+export const expireCache = () => ls.set('np:atualizado', Date.now());
 const inflight = new Map();
 function pruneCache() {
   try {
@@ -93,11 +96,12 @@ export async function fetchTimeout(url, opts = {}, ms = 15000) {
 }
 export async function cachedJson(url, { minutes = 60, headers, key, pick } = {}) {
   const ck = 'np:c:' + (key || url);
-  const now = Date.now();
+  const now = Date.now(), asked = url.includes('api.tvmaze.com') ? 0 : ls.get('np:atualizado', 0);
+  const fresh = (r) => r && now - r.t < minutes * 60e3 && !(r.t < asked);
   const m = mem.get(ck);
-  if (m && now - m.t < minutes * 60e3) return m.d;
+  if (fresh(m)) return m.d;
   const stored = ls.get(ck);
-  if (stored && now - stored.t < minutes * 60e3) { mem.set(ck, stored); return stored.d; }
+  if (fresh(stored)) { mem.set(ck, stored); return stored.d; }
   if (inflight.has(ck)) return inflight.get(ck);
   const p = (async () => {
     try {

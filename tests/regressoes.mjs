@@ -65,9 +65,9 @@ async function scene(name, opts, fn) {
   running++;
   try { await runScene(name, opts, fn); } finally { running--; waiting.shift()?.(); }
 }
-async function runScene(name, { settings, slow, failVideo, sw, block } = {}, fn) {
+async function runScene(name, { settings, slow, failVideo, sw, block, device } = {}, fn) {
   if (process.env.SO && !name.includes(process.env.SO)) return; // SO=Esportes roda só esses cenários
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: sw ? 'allow' : 'block' });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: sw ? 'allow' : 'block', ...device });
   const st = { failVideo, tmdb: 0, espn: 0, video: [], other: 0 };
   await ctx.route((u) => !u.href.startsWith(base), async (route) => {
     const url = route.request().url();
@@ -630,6 +630,31 @@ await Promise.all([
   scene('Chave', { settings: { tmdbKey: '' } }, async (page) => {
     await page.goto(base + '#/filmes'); await page.waitForSelector('#s-populares .card');
     ok('Configurações: chave vazia salva no aparelho não desliga os filmes', (await page.locator('#s-populares').count()) === 1);
+  }),
+  scene('Puxar', { device: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } }, async (page, st, ctx) => {
+    const cdp = await ctx.newCDPSession(page), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const drag = async (dx, dy, during) => { await touch('touchStart', 195, 300); for (let i = 1; i <= 10; i++) { await touch('touchMove', 195 + dx * i / 10, 300 + dy * i / 10); await page.waitForTimeout(16); } const r = await during?.(); await touch('touchEnd'); await page.waitForTimeout(400); return r; };
+    const tip = () => page.locator('#puxar.on').innerText().catch(() => ''), mark = () => page.evaluate(() => { window.antes = 1; }), same = () => page.evaluate(() => window.antes === 1);
+    const shown = () => page.locator('#puxar.on').count();
+    await page.goto(base + '#/esportes/hoje'); await page.waitForSelector('.game'); await page.waitForTimeout(800); await mark();
+    await drag(0, 60); ok('Puxar: um puxão curto não atualiza', (await same()) && !(await shown()));
+    await drag(-200, 40); ok('Puxar: arrastar para o lado não atualiza', (await same()) && !(await shown()));
+    await page.evaluate(() => { document.body.style.minHeight = '3000px'; window.scrollTo(0, 600); }); await page.waitForTimeout(200);
+    await drag(0, 200); ok('Puxar: no meio da página o gesto só rola a tela', (await same()) && (await page.evaluate(() => scrollY)) < 600);
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(300);
+    const espn = st.espn, text = await drag(0, 220, async () => { const t = await tip(); if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'puxar.png') }); return t; });
+    await page.waitForFunction(() => !window.antes); await page.waitForSelector('.game'); await page.waitForTimeout(500);
+    ok('Puxar: avisa, recarrega na mesma página e busca dados novos', text === 'Solte para atualizar' && (await page.evaluate(() => location.hash)) === '#/esportes/hoje' && st.espn > espn, `${text} ${espn} ${st.espn}`);
+    // Música tocando minimizada: a página se renova sem cortar o som
+    await mark(); await page.evaluate(() => { const p = document.createElement('div'); p.className = 'player mini'; document.body.append(p); });
+    const before = st.espn; await drag(0, 220); await page.waitForTimeout(800);
+    ok('Puxar: com música tocando, atualiza sem recarregar o app', (await same()) && st.espn > before && !(await shown()) && (await page.locator('.game').count()) > 0);
+    await page.evaluate(() => { document.querySelector('.player.mini').className = 'modal'; });
+    await drag(0, 220); ok('Puxar: com uma janela aberta não atualiza', (await same()) && !(await shown()));
+    await page.evaluate(() => document.querySelector('.modal').remove()); await ctx.setOffline(true); await drag(0, 220);
+    ok('Puxar: sem internet avisa e mantém a tela', (await same()) && (await page.locator('#toast').innerText()).includes('Sem internet') && (await page.locator('.game').count()) > 0);
+    await ctx.setOffline(false); await page.goto(base + '?tv=1#/'); await page.waitForSelector('.mainnav', { state: 'attached' });
+    ok('Puxar: na TV o gesto não existe', !(await page.locator('#puxar').count()));
   }),
   scene('Offline', { sw: true }, async (page, st, ctx) => {
     await page.goto(base); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); await page.waitForSelector('.mainnav');

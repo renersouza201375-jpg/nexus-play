@@ -1,5 +1,5 @@
 // Nexus Play: roteador, menus, busca global, modo TV (controle remoto) e perfis.
-import { $, $$, esc, SAVE, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap, kids, kidsBlocked } from './core.js';
+import { $, $$, esc, SAVE, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap, kids, kidsBlocked, expireCache } from './core.js';
 import * as P from './pages.js';
 import { openPlayer } from './player.js';
 import { profiles } from './profile.js';
@@ -12,6 +12,8 @@ import { music, audioItem } from './musica.js';
 import { library } from './biblioteca.js';
 import { kidsHome } from './infantil.js';
 import { startTV } from './transmitir.js';
+import { startPull } from './puxar.js';
+import { savingVideo } from './meus-videos.js';
 
 const NAV = [
   ['inicio', 'Início', '#/', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
@@ -195,10 +197,22 @@ function onAgeSignal(sig) {
 window.NexusAgeSignal = onAgeSignal;
 try { const s = window.NexusAndroid?.getAgeSignal?.(); if (s) onAgeSignal(s); } catch {} // só APK 1.0.2 ou anterior; o novo entrega direto
 
+/* ---------- Puxar a tela para atualizar ---------- */
+async function refresh() {
+  if (!navigator.onLine) return toast('Sem internet para atualizar agora');
+  if (savingVideo()) return toast('Espere terminar de guardar o vídeo');
+  expireCache();
+  // Recarregar cortaria a música ou o envio para a TV: nesses casos só a página é refeita
+  if ($('.player, #tvbar')) { await route(); return toast('Página atualizada'); }
+  location.reload(); // traz também a versão nova do app
+  return new Promise((r) => setTimeout(r, 15000)); // o aviso fica até a página trocar
+}
+
 /* ---------- Início ---------- */
 window.NexusPlayer = openPlayer;
 shell();
 loadCatalog().finally(route);
+if (!isTV) startPull(refresh);
 alerts.start();
 startTV((now) => openPlayer(now.source, { title: now.title, poster: now.poster, itemHref: now.href, cert: now.cert }));
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
