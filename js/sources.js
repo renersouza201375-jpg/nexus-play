@@ -327,6 +327,8 @@ export function genresOf(x) {
   const ids = x.g || (kind === 'movie' ? cat?.movies?.[id] : kind === 'tmdbtv' ? cat?.tv?.[id] : null)?.genre_ids || [];
   return [...new Set(ids.flatMap((g) => GENRES_OF_TV[g] || [g]))];
 }
+// Alterna filme e série, para um tipo não esconder o outro
+const mix = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter(Boolean).slice(0, 24);
 /** Títulos dos gêneros preferidos (weights: gênero -> peso), só os que têm onde assistir no Brasil. */
 export async function picksByGenre(weights, skip = () => false) {
   const genres = Object.keys(weights).sort((a, b) => weights[b] - weights[a]);
@@ -334,12 +336,13 @@ export async function picksByGenre(weights, skip = () => false) {
   if (tmdb.key()) {
     const top = genres.slice(0, 3), tv = [...new Set(top.map((g) => TV_GENRE[g] || g))].join('|');
     const [m, t] = await Promise.all([movieShelf(MOVIE_SHELVES.find((d) => d.id === 'populares'), { extra: { with_genres: top.join('|'), watch_region: CONFIG.region, with_watch_monetization_types: 'flatrate|free|ads|rent|buy' } }).then((r) => r.items), tmdbTvDiscover({ with_genres: tv, without_genres: '10763,10764,10767', with_watch_monetization_types: 'flatrate|free|ads' }).catch(() => [])]);
-    return Array.from({ length: 20 }, (_, i) => [m[i], t[i]]).flat().filter((x) => x && !skip(x)).slice(0, 24);
+    return mix(m.filter((x) => !skip(x)), t.filter((x) => !skip(x)));
   }
   const score = (m) => { const g = genresOf({ g: m.genre_ids || [] }); return g.reduce((n, x) => n + (weights[x] || 0), 0) / Math.sqrt(g.length || 1) * 2 + (m.vote_average || 0) / 5 + Math.log10(1 + (m.popularity || 0)); };
   const fits = (m) => certAllowed(m.cert) && m.offers?.length && genresOf({ g: m.genre_ids || [] }).some((g) => weights[g]);
-  return [...Object.values(cat.movies).filter(fits).map((m) => [score(m), movieItem(m)]), ...Object.values(cat.tv || {}).filter(fits).map((t) => [score(t), tmdbTvItem(t)])]
-    .sort((a, b) => b[0] - a[0]).map(([, x]) => x).filter((x) => !skip(x)).slice(0, 24);
+  const best = (list, item) => list.filter(fits).map((m) => [score(m), m]).sort((a, b) => b[0] - a[0]).map(([, m]) => item(m)).filter((x) => !skip(x)).slice(0, 24);
+  const m = best(Object.values(cat.movies), (x) => movieItem(x)), t = best(Object.values(cat.tv || {}), (x) => tmdbTvItem(x));
+  return mix(m, t);
 }
 /** Filmes semelhantes, segundo o TMDB, liberados para o perfil. */
 export async function similarTo(id) {
