@@ -202,6 +202,12 @@ await Promise.all([
     st.fail = null; await ctx.setOffline(false); await playing(page);
     ok('Fontes: o vídeo volta sozinho quando a internet volta', (await vt(page)) > 0);
   }),
+  scene('Fontes: sem imagem', {}, async (page) => {
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: undefined }); const d = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'videoWidth'); Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { get() { return this.src.includes('_512kb') ? d.get.call(this) : 0; } }); });
+    await page.goto(base + '#/classico/suddenly'); await page.click('#play');
+    await page.waitForFunction(() => { const v = document.querySelector('.player video'); return v?.src.includes('_512kb') && v.currentTime > 0.5; });
+    ok('Fontes: vídeo com som e sem imagem troca de versão', /incompatível/i.test(await page.evaluate(() => window.NexusPlayerLog.join())), await page.evaluate(() => window.NexusPlayerLog.join() + ' | ' + navigator.connection?.downlink));
+  }),
   scene('Fontes: transmissão travada', {}, async (page) => {
     await page.goto(base + '#/classico/superman_1941'); await page.click('#play'); await playing(page);
     await page.evaluate(() => { const v = document.querySelector('.player video'); window.preso = v; v.pause = () => {}; Object.defineProperty(v, 'currentTime', { get: () => 3, set() {} }); });

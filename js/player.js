@@ -264,6 +264,12 @@ export async function openPlayer(source, meta = {}) {
           clearTimeout(noStart); msg.hidden = true; log('Reproduzindo em ' + vid.currentTime.toFixed(1) + ' s');
           if (!started) { started = true; health.set(s, true); watched(); }
         };
+        // Som sem imagem: o aparelho só decodificou o áudio. Vale como formato incompatível, para tentar outra versão
+        v.addEventListener('timeupdate', function check() {
+          if (!live2() || vid.currentTime < pos + 1) return;
+          vid.removeEventListener('timeupdate', check);
+          if (!vid.videoWidth) fail({ kind: 'formato', detail: 'sem imagem' });
+        });
         v.onended = () => {
           if (!live2()) return;
           msg.hidden = false; watched(true);
