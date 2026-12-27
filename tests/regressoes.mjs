@@ -392,6 +392,8 @@ await Promise.all([
     ok('Pessoas: página mostra os títulos da pessoa', /José Ávila/.test(await page.locator('.who-head').textContent()) && (await page.locator('.grid .card').count()) > 5);
     await page.locator('.grid .card').first().click(); await page.waitForSelector('.dinfo a[href="#/pessoa/72"]'); await page.locator('.cast').scrollIntoViewIfNeeded(); await page.waitForSelector('a.person[href="#/pessoa/73"]');
     ok('Pessoas: ficha do filme liga elenco e direção', true);
+    const tv = await page.context().newPage(); await tv.goto(base + '?tv=1' + new URL(page.url()).hash); await tv.waitForSelector('.dinfo h1'); await tv.waitForTimeout(300);
+    ok('TV: ficha abre com o controle no botão principal, não no nome do diretor', await tv.evaluate(() => !!document.activeElement.closest('.dinfo .acts'))); await tv.close();
     await page.click('.dinfo a[href="#/pessoa/72"]'); await page.waitForFunction(() => /Diretora/.test(document.querySelector('.who-head h1')?.textContent));
     ok('Pessoas: diretora aparece com os filmes que dirigiu, e a equipe de som fica de fora', (await page.locator('.gtitle').first().textContent()) === 'Direção' && !JSON.parse(fs.readFileSync(path.join(root, 'data/tmdb/people.json'), 'utf8'))[74]);
     await page.evaluate(() => localStorage.setItem('np:settings', JSON.stringify({ maxCertification: '10' }))); await go(page, '#/pessoa/71'); await page.waitForSelector('.empty');

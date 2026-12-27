@@ -145,7 +145,7 @@ function move(dir) {
   return false;
 }
 function tvFocusFirst() {
-  const t = $('#main .acts .btn, #main .chip, #main .card, #main .channel, #main .game, #main a, #main button') || $('.mainnav a.on');
+  const t = $('#main .dinfo .acts .btn') || $('#main .acts .btn, #main .chip, #main .card, #main .channel, #main .game, #main a, #main button') || $('.mainnav a.on');
   t?.focus({ preventScroll: true });
 }
 export function goBack() {
