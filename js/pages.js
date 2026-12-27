@@ -402,6 +402,7 @@ const personCard = (c) => { const t = c.id ? 'a' : 'div'; return `<${t} class="p
 // Quem está no catálogo ganha link para a página com todos os títulos; os outros continuam só com o nome
 async function linkCast(el) {
   const list = $$('.person[data-name]', el); if (!list.length) return;
+  await new Promise((ok) => { const o = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { o.disconnect(); ok(); } }, { rootMargin: '300px' }); o.observe(list[0].parentElement); }); // a lista de pessoas só é baixada perto do elenco
   const ids = await peopleByName(list.map((x) => x.dataset.name)).catch(() => ({}));
   list.forEach((x) => { const id = ids[x.dataset.name]; if (!id || !x.isConnected) return; const a = document.createElement('a'); a.className = 'person'; a.href = '#/pessoa/' + id; a.dataset.nav = ''; a.append(...x.childNodes); x.replaceWith(a); });
 }
