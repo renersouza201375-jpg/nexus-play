@@ -53,13 +53,19 @@ Calculados com dados oficiais do TMDB e da JustWatch para o Brasil: **Grátis**,
 
 Para incluir uma fonte nova: acrescente um item em `PROVIDERS` (`js/fontes.js`) com a autorização comprovada e passe a fonte para `openPlayer`, com `alternatives` se houver mais de uma.
 
+## Central esportiva
+- `js/esportes.js`: classificação, notícias, meus times, página do jogo (lances, estatísticas, escalações) e página do clube. Dados públicos da ESPN, sem chave. A ESPN não publica esse serviço oficialmente: se ele parar, o app avisa.
+- `js/avisos.js`: times seguidos e avisos de jogos, guardados no aparelho. O aviso aparece com o app aberto; para lembrar com ele fechado há o calendário.
+- `data/transmissoes.json`: quem tem os direitos de cada campeonato no Brasil, com as fontes e a data da conferência. É editado à mão quando os direitos mudam.
+- `scripts/build-sports.mjs`: a cada publicação guarda uma cópia (`data/sports/`) para o aparelho que não consegue falar com a ESPN.
+
 ## Curadoria familiar
 
 Classificação máxima padrão 14 anos (ajustável por perfil), filme de terror e conteúdo adulto bloqueados (`js/config.js`). No app Android, a faixa etária da Google Play (ECA Digital) reduz esse limite para crianças e adolescentes (ver GUIA-TV.md). Título acima da classificação some das listas e, se aberto por link, mostra aviso em vez do botão de assistir.
 
 ## Testes
 
-`node tests/e2e.mjs` (precisa de Playwright e Chrome). Testa celular (390 px), tablet (820 px), computador (1440 px) e TV 1920×1080 só com setas, OK e Voltar: 143 verificações de menus, filtros, cards, fichas, player, Minha lista, esportes, TV ao vivo, busca global, faixa etária, rolagem lateral e erros de JavaScript. `node tests/regressoes.mjs` confere catálogo, fontes, troca automática, HLS, DASH, legendas e diagnóstico com vídeo de verdade. Usa respostas simuladas de `tests/fixtures.mjs` (só para teste).
+`node tests/e2e.mjs` (precisa de Playwright e Chrome). Testa celular (390 px), tablet (820 px), computador (1440 px) e TV 1920×1080 só com setas, OK e Voltar: 143 verificações de menus, filtros, cards, fichas, player, Minha lista, esportes, TV ao vivo, busca global, faixa etária, rolagem lateral e erros de JavaScript. `node tests/regressoes.mjs` confere catálogo, fontes, troca automática, HLS, DASH, legendas, diagnóstico e central esportiva, com vídeo de verdade (`SO=Esportes` roda só esses cenários). Usa respostas simuladas de `tests/fixtures.mjs` (só para teste).
 
 `node tests/regressoes.mjs` confere os problemas corrigidos na auditoria de 12/2026: catálogo sem expor a chave, progresso salvo, retomada com próximo capítulo, curadoria dos trailers e uso sem internet. Os dois rodam sozinhos a cada pull request (`.github/workflows/testes.yml`).
 

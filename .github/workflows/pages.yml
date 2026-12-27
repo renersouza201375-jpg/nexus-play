@@ -31,6 +31,10 @@ jobs:
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
         run: node scripts/build-catalog.mjs
+      # Cópia da agenda, tabelas e notícias, usada quando a ESPN não responde no aparelho. Falha aqui não impede a publicação.
+      - run: node scripts/build-sports.mjs
+        continue-on-error: true
+        timeout-minutes: 3
       - uses: actions/upload-pages-artifact@v3
         with: { path: '.' }
       - id: d

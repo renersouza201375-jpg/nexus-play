@@ -5,6 +5,8 @@ import { openPlayer } from './player.js';
 import { profiles } from './profile.js';
 import { loadCatalog } from './sources.js';
 import { playerTest } from './diag.js';
+import * as E from './esportes.js';
+import { alerts } from './avisos.js';
 
 const NAV = [
   ['inicio', 'Início', '#/', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
@@ -53,7 +55,7 @@ function shell() {
 /* ---------- Roteador ---------- */
 const ROUTES = {
   '': ['inicio', P.home], filmes: ['filmes', P.movies], filme: ['filmes', P.movie], series: ['series', P.series], serie: ['series', P.serie],
-  tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], lancamentos: ['lancamentos', P.releases],
+  tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases],
   'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
   classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
@@ -177,4 +179,5 @@ try { const s = window.NexusAndroid?.getAgeSignal?.(); if (s) onAgeSignal(s); } 
 window.NexusPlayer = openPlayer;
 shell();
 loadCatalog().finally(route);
+alerts.start();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
