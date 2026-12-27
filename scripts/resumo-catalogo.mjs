@@ -23,3 +23,11 @@ console.log('Serviços com conector:', count(names.filter(connectorOf)).map((x) 
 console.log('Sem conector (abrem pela página do título):', count(names.filter((n) => !connectorOf(n))).slice(0, 40).map((x) => x.join(' ')).join(', '));
 console.log('Exemplos grátis:', movies.filter((m) => m.state === 'free').sort((a, b) => b.popularity - a.popularity).slice(0, 15).map((m) => m.title).join('; '));
 console.log('Exemplos novos:', d.shelves.streaming.slice(0, 15).map((i) => d.movies[i].title).join('; '));
+// Sugestões de "Para você" com o catálogo de verdade, pelo mesmo código do app
+globalThis.fetch = async (f) => new Response(fs.readFileSync(String(f)));
+const { loadCatalog, picksByGenre, similarTo } = await import('../js/sources.js');
+await loadCatalog();
+for (const [nome, w] of [['Comédia', { 35: 3 }], ['Ação e ficção', { 28: 3, 878: 3 }], ['Drama', { 18: 3 }], ['Documentário', { 99: 3 }]]) console.log(`Sugestões para ${nome}:`, (await picksByGenre(w)).slice(0, 12).map((x) => `${x.title} (${x.kind === 'tv' ? 'série' : 'filme'}, ${x.avail})`).join('; '));
+const pop = d.shelves.populares[0];
+console.log(`Semelhantes a ${d.movies[pop].title}:`, (await similarTo(String(pop))).slice(0, 8).map((x) => x.title).join('; '));
+console.log('Séries com gênero:', tv.filter((t) => t.genre_ids?.length).length, 'de', tv.length);
