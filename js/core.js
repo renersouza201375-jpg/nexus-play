@@ -42,6 +42,16 @@ export function applyAgeSignal(sig) {
   ls.set('np:agesignal', { lower: sig.lower ?? null, upper: sig.upper ?? null, source: sig.source || '', at: Date.now() });
   return !prev || prev.lower !== (sig.lower ?? null) || prev.upper !== (sig.upper ?? null);
 }
+/* ---------- Perfil infantil ----------
+   Nele, só aparece e só toca o que tem classificação conhecida e dentro do limite do perfil.
+   Classificação desconhecida conta como proibida. Nos outros perfis, nada muda. */
+export function kids() {
+  const l = ls.get('np:profiles', null), id = ls.get('np:profile', 'p1');
+  return !!(l?.find((p) => p.id === id) || l?.[0])?.kids;
+}
+/** O título (ou vídeo salvo) pode aparecer neste perfil? */
+export const kidsOk = (it) => !kids() || (!!it && certAllowed(it.cert));
+export const kidsBlocked = () => empty('Este conteúdo não está disponível no perfil infantil.', '<a class="btn gold" href="#/">Voltar ao início</a>');
 export function setSetting(k, v) { const s = ls.get('np:settings', {}); s[k] = v; ls.set('np:settings', s); }
 
 /* ---------- Fetch com cache (memória + localStorage) ---------- */
@@ -136,7 +146,7 @@ export const myList = {
   toggle(item) {
     const list = this.all();
     const i = list.findIndex((x) => x.id === item.id);
-    if (i >= 0) list.splice(i, 1); else list.unshift({ id: item.id, title: item.title, poster: item.poster, kind: item.kind, year: item.year, href: item.href, added: Date.now() });
+    if (i >= 0) list.splice(i, 1); else list.unshift({ id: item.id, title: item.title, poster: item.poster, kind: item.kind, year: item.year, href: item.href, cert: item.cert, added: Date.now() });
     ls.set('np:mylist', list);
     return i < 0;
   },
@@ -146,9 +156,9 @@ export const myList = {
 export const favs = {
   all() { return ls.get('np:favoritos', []); },
   has(id) { return this.all().some((x) => x.id === id); },
-  toggle({ id, title, poster, kind, year, href }) {
+  toggle({ id, title, poster, kind, year, href, cert }) {
     const list = this.all(), i = list.findIndex((x) => x.id === id);
-    if (i >= 0) list.splice(i, 1); else list.unshift({ id, title, poster, kind, year, href, added: Date.now() });
+    if (i >= 0) list.splice(i, 1); else list.unshift({ id, title, poster, kind, year, href, cert, added: Date.now() });
     ls.set('np:favoritos', list);
     return i < 0;
   },
@@ -161,7 +171,7 @@ export const history = {
 export const LIKE = (on) => (on ? '♥ Favorito' : '♡ Favoritar');
 /** Botões Minha lista e Favoritar de uma ficha. */
 export function saveBtns(it) {
-  const d = esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: it.kind, year: it.year, href: it.href }));
+  const d = esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: it.kind, year: it.year, href: it.href, cert: it.cert }));
   return `<button class="btn ghost" data-list="${d}">${myList.has(it.id) ? '✓ Na minha lista' : '+ Minha lista'}</button><button class="btn ghost" data-fav="${d}" aria-pressed="${favs.has(it.id)}">${LIKE(favs.has(it.id))}</button>`;
 }
 
@@ -176,8 +186,9 @@ export const AVAIL = {
   soon: { label: 'Em breve', cls: 'soon', long: 'Ainda não disponível para assistir' },
   unknown: { label: 'Sem fonte', cls: 'unknown', long: 'Sem fonte de reprodução informada' },
 };
-const CERT_ORDER = CERTS;
-export const certAllowed = (c) => !c || CERT_ORDER.indexOf(c) <= CERT_ORDER.indexOf(getSetting('maxCertification'));
+const certAge = (c) => (/^A?L$/.test(c || '') ? 0 : parseInt(String(c || '').replace(/^A/, ''), 10)); // 'L' = 0, '12' = 12, desconhecida = NaN
+/** Desconhecida: liberada nos perfis comuns, proibida no infantil. */
+export const certAllowed = (c) => { const age = certAge(c); return Number.isNaN(age) ? !kids() : age <= certAge(getSetting('maxCertification')); };
 export const certBadge = (c) => (c ? `<span class="cert c${esc(c)}" title="Classificação indicativa">${esc(c)}</span>` : '');
 
 /* ---------- Cards ---------- */
@@ -217,7 +228,7 @@ export function grid(items) {
 export function dedupe(items) {
   const seen = new Set();
   return (items || []).filter((it) => {
-    if (!it) return false;
+    if (!it || !kidsOk(it)) return false; // toda fileira e grade passa por aqui
     const k = it.id;
     const t = (it.title || '').toLowerCase() + '|' + (it.kind || '');
     if (seen.has(k) || seen.has(t)) return false;

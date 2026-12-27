@@ -490,3 +490,6 @@ body.has-mini{padding-bottom:70px}
 .player.mini .pl-top,.player.is-embed .pl-top{flex-wrap:nowrap}.player.is-embed .pl-top h3{order:0;flex:1 1 0}
 body.has-mini #tvbar{bottom:84px}
 @media (max-width:860px){body.has-mini #tvbar{bottom:calc(146px + env(safe-area-inset-bottom))}}
+
+/* Perfil infantil: fora do menu o que não tem classificação por programa */
+.infantil [data-route=tv], .infantil a[href="#/tv"], .infantil a[href="#/teste-player"], .infantil a[href="#/fontes"] { display: none; }

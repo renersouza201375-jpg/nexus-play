@@ -1,6 +1,6 @@
 // Nexus Music: rádios oficiais, podcasts, audiolivros e música livre, tudo tocando no player do app.
 // Dados: data/audio.json (escolha e autorização) e data/audio-itens.json (faixas e episódios, gerado por scripts/build-audio.mjs).
-import { $, $$, esc, grid, empty, storage, saveBtns, statusRow, fmtDate, fmtRuntime } from './core.js';
+import { $, $$, esc, grid, empty, storage, saveBtns, statusRow, kids, kidsBlocked, fmtDate, fmtRuntime } from './core.js';
 import { registerAudio } from './fontes.js';
 import { openPlayer } from './player.js';
 
@@ -10,7 +10,7 @@ const PD = 'Gravação em domínio público, conforme a ficha do acervo', CC = '
 
 let libP;
 /** Tudo o que toca como áudio. Itens fora do ar na fonte continuam na lista, mas sem botão de ouvir. */
-export const audioLib = () => (libP ||= Promise.all([json('audio.json'), json('audio-itens.json').catch(() => ({ itens: {}, podcasts: {} }))]).then(([d, got]) => {
+const audioAll = () => (libP ||= Promise.all([json('audio.json'), json('audio-itens.json').catch(() => ({ itens: {}, podcasts: {} }))]).then(([d, got]) => {
   const radios = d.radios.map((r) => ({ ...r, source: r.embed ? { embed: r.embed, auth: r.auth, live: true, audio: true } : { src: r.src, format: r.format, key: 'radio:' + r.id, auth: r.auth, live: true, audio: true } }));
   const items = d.itens.map((i) => {
     const g = got.itens?.[i.id], auth = i.licenca === 'cc' ? CC : PD, slow = navigator.connection?.saveData;
@@ -26,15 +26,21 @@ export const audioLib = () => (libP ||= Promise.all([json('audio.json'), json('a
     return { ...p, tipo: 'podcast', slug: p.id, overview: g.sum, poster: g.img, auth: g.fora ? `O áudio de ${p.artist} só toca no site oficial` : auth, off: '', fora: !!g.fora, site: g.site || '', list: g.list.map((e) => ({ title: e.title, s: e.s, date: e.date, sum: e.sum, source: g.fora ? null : { src: e.src, format: 'mp3', key: e.src, auth, audio: true } })) };
   });
   registerAudio(radios.map((r) => r.source), podcasts.flatMap((p) => p.list.map((e) => e.source).filter(Boolean)));
-  const all = [...podcasts, ...items].map((x) => ({ ...x, id: 'audio-' + x.slug, kind: 'audio', href: '#/audio/' + encodeURIComponent(x.slug), avail: x.off ? 'unknown' : x.fora ? 'free' : 'listen', platform: x.artist }));
+  const all = [...podcasts, ...items].map((x) => ({ ...x, id: 'audio-' + x.slug, kind: 'audio', cert: x.infantil ? 'L' : '', href: '#/audio/' + encodeURIComponent(x.slug), avail: x.off ? 'unknown' : x.fora ? 'free' : 'listen', platform: x.artist }));
   return { radios, all, podcasts: all.filter((x) => x.tipo === 'podcast').sort((a, b) => a.fora - b.fora), livros: all.filter((x) => x.tipo === 'livro'), musica: all.filter((x) => x.tipo === 'musica') };
 }).catch((e) => { libP = null; throw e; }));
+/** No perfil infantil ficam só os itens marcados como "infantil" em data/audio.json: rádio, podcast e livro não têm classificação indicativa. */
+export const audioLib = () => audioAll().then((d) => {
+  if (!kids()) return d;
+  const f = (l) => l.filter((x) => x.infantil);
+  return { radios: [], all: f(d.all), podcasts: [], livros: f(d.livros), musica: f(d.musica) };
+});
 
 const playRadio = (r) => openPlayer(r.source, { title: r.title, sub: r.genre, itemHref: '#/musica/radios', fallback: r.site, color: r.color });
 function playTrack(it, i) {
   const t = it.list[i], next = it.list[i + 1];
   storage.set('np:audio:' + it.slug, i);
-  return openPlayer(t.source, { title: t.title, sub: `${it.title} · ${it.artist}`, poster: it.poster, itemHref: it.href, fallback: it.site || undefined, next: next ? { label: next.title, run: () => playTrack(it, i + 1) } : null });
+  return openPlayer(t.source, { title: t.title, sub: `${it.title} · ${it.artist}`, poster: it.poster, itemHref: it.href, cert: it.cert, fallback: it.site || undefined, next: next ? { label: next.title, run: () => playTrack(it, i + 1) } : null });
 }
 /** "Continuar" e histórico: reabre a faixa com a sequência dela. Devolve false quando não é um áudio desta lista. */
 export async function resumeAudio(r) {
@@ -73,9 +79,10 @@ const SUB = {
   servicos: 'As músicas destes serviços só tocam no aplicativo oficial. O Nexus Play abre a busca já pronta e nunca pede sua senha.',
 };
 export async function music(el, sub) {
-  const tab = TABS.some(([t]) => t === sub) ? sub : 'radios';
+  const tabs = kids() ? TABS.filter(([t]) => t === 'livros' || t === 'musica') : TABS;
+  const tab = tabs.some(([t]) => t === sub) ? sub : kids() ? 'musica' : 'radios';
   el.innerHTML = `<div class="phead"><div><h1>Música e áudio</h1><p>${esc(SUB[tab])}</p></div></div>
-    <nav class="tabs">${TABS.map(([t, n]) => `<a class="tab${t === tab ? ' on' : ''}" href="#/musica/${t}" data-nav>${n}</a>`).join('')}</nav><div id="mu"></div>`;
+    <nav class="tabs">${tabs.map(([t, n]) => `<a class="tab${t === tab ? ' on' : ''}" href="#/musica/${t}" data-nav>${n}</a>`).join('')}</nav><div id="mu"></div>`;
   $('.tab.on', el).scrollIntoView({ block: 'nearest', inline: 'center' });
   const box = $('#mu', el);
   if (tab === 'servicos') {
@@ -99,6 +106,7 @@ export async function music(el, sub) {
 /** Página de um programa, livro ou álbum, com todas as faixas. */
 export async function audioItem(el, slug) {
   const it = (await audioLib()).all.find((x) => x.slug === decodeURIComponent(slug));
+  if (!it && kids()) { el.innerHTML = kidsBlocked(); return; }
   if (!it) { el.innerHTML = empty('Áudio não encontrado.', '<a class="btn" href="#/musica">Ver Música e áudio</a>'); return; }
   const pod = it.tipo === 'podcast', total = it.list.reduce((n, t) => n + t.s, 0), saved = pod ? 0 : Math.min(+storage.get('np:audio:' + it.slug, 0) || 0, Math.max(0, it.list.length - 1));
   const word = pod ? 'episódios' : 'faixas';

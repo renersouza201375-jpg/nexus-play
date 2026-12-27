@@ -385,6 +385,72 @@ await Promise.all([
     await go(page, '#/canal/cultura'); await page.waitForSelector('#yt-now p');
     ok('TV: canal sem confirmação de ao vivo não mostra PLAY enquanto verifica', !(await page.locator('.chhead .acts').textContent()).includes('▶'));
   }),
+  scene('Infantil', {}, async (page, st) => {
+    // Catálogo com um filme de cada situação: livre, 16 anos e sem classificação
+    const [L, A, U] = Object.keys(idx.movies), [tL, tU] = Object.keys(idx.tv), k = structuredClone(idx);
+    for (const m of Object.values(k.movies)) m.cert = '';
+    Object.assign(k.movies[L], { cert: 'L', title: 'Filme Livre' }); Object.assign(k.movies[A], { cert: '16', title: 'Filme Adulto' }); k.movies[U].title = 'Filme Sem Nota';
+    if (tL) k.tv[tL].cert = 'L'; if (tU) k.tv[tU].cert = '';
+    for (const s of Object.values(k.shelves)) s.unshift(+L, +A, +U);
+    k.certs = { Sintel: 'L', BigBuckBunny_124: '14' };
+    await page.route('**/data/tmdb/index.json', (r) => r.fulfill({ json: k }));
+    await page.route('**/data/tmdb/movie/*.json', async (r) => { const id = r.request().url().match(/(\d+)\.json/)[1], c = k.movies[id]?.cert || '', b = JSON.parse(fs.readFileSync(path.join(root, `data/tmdb/movie/${id}.json`), 'utf8')); b.title = k.movies[id]?.title; b.release_dates = { results: [{ iso_3166_1: 'BR', release_dates: [{ type: 3, release_date: '2020-01-01T00:00:00.000Z', certification: c }] }] }; r.fulfill({ json: b }); });
+    const old = { id: 'src:https://archive.org/download/suddenly/x.mp4', t: 100, d: 900, title: 'Video do Adulto', href: '#/classico/suddenly', source: { src: 'media/teste-player.mp4' }, at: Date.now() };
+    await page.addInitScript((o) => {
+      if (localStorage.getItem('np:profiles')) return;
+      const set = (a, b) => localStorage.setItem(a, JSON.stringify(b));
+      set('np:profiles', [{ id: 'p1', name: 'Adulto', cert: '18', kids: false }, { id: 'p2', name: 'Bia', cert: 'L', kids: true }]); set('np:profile', 'p2');
+      // chave do TMDB do adulto neste aparelho: a criança continua no catálogo pronto
+      set('np:settings', { maxCertification: 'L', tmdbKey: 'chave0123456789abcdef0123456789ab' });
+      set('np:resume', [o]); set('np:historico', [o]); set('np:mylist', [{ id: 'movie-1', title: 'Lista do Adulto', kind: 'movie' }]); set('np:favoritos', [{ id: 'movie-1', title: 'Lista do Adulto', kind: 'movie' }]);
+    }, old);
+    const text = async (h, sel, ms = 700) => { await go(page, h); if (sel) await page.waitForSelector(sel); await page.waitForTimeout(ms); return page.locator('#main').textContent(); };
+    const cards = () => page.locator('#main .card').evaluateAll((l) => l.map((c) => c.dataset.id));
+    await page.goto(base); await page.waitForSelector('#h-rows .card'); await page.waitForTimeout(800);
+    const t0 = await page.locator('#main').textContent();
+    ok('Infantil: início mostra só o que tem classificação permitida', t0.includes('Filme Livre') && !/Filme Adulto|Filme Sem Nota|Video do Adulto|TV ao vivo grátis/.test(t0) && st.tmdb === 0, t0.slice(0, 300));
+    ok('Infantil: TV ao vivo sai do menu', !(await page.locator('.mainnav [data-route=tv]').isVisible()));
+    const g = await text('#/gratis', '#pd .card'), ids = await cards();
+    ok('Infantil: filmes grátis só da seleção infantil ou com classificação livre', ids.includes('classic-Sintel') && ids.includes('classic-Caminandes1LlamaDrama') && !ids.some((i) => /TheStranger|suddenly|impact|doa_|humanbondage|serial-/.test(i)), ids.join());
+    ok('Infantil: classificação oficial vale mais que a seleção', !ids.includes('classic-BigBuckBunny_124'));
+    let bad = [];
+    for (const h of ['#/classico/suddenly', '#/seriado/zorro-1937', '#/filme/' + A, '#/filme/' + U, '#/serie/tvm-1234', '#/serie/tmdbtv-' + (tU || 1), '#/canal/cultura', '#/tv', '#/audio/dom_casmurro_2102_librivox', '#/audio/samba-da-minha-terra', '#/teste-player', '#/fontes']) if (!(await text(h, '#main .empty', 50)).includes('não está disponível no perfil infantil')) bad.push(h);
+    ok('Infantil: endereço direto de conteúdo não permitido fica bloqueado', !bad.length, bad.join());
+    bad = [];
+    for (const h of ['#/filmes', '#/filmes/proximos', '#/filmes/populares', '#/series', '#/series/policiais', '#/em-alta', '#/lancamentos', '#/busca/filme', '#/busca/shameless', '#/minha-lista', '#/minha-lista/favoritos', '#/minha-lista/continuar', '#/minha-lista/historico']) { const x = await text(h, '', 900); if (/Filme Adulto|Filme Sem Nota|do Adulto|Busca shameless|Série do Dia|Chicago [PFM]|direto nos serviços/.test(x)) bad.push(h + ': ' + x.match(/Filme Adulto|Filme Sem Nota|do Adulto|Busca shameless|Série do Dia|Chicago [PFM]|direto nos serviços/)[0]); }
+    ok('Infantil: listas, busca, histórico e "Continuar" sem nada do adulto ou sem classificação', !bad.length, bad.join(' | '));
+    const r = await page.evaluate(async (o) => {
+      const p = await import('./js/player.js'), G = await import('./js/pages.js'), out = [], open = () => { const x = !!document.querySelector('.player'); document.querySelector('.player')?.dispatchEvent(new CustomEvent('np:close')); return x; };
+      await p.openPlayer({ src: 'media/teste-player.mp4' }, { title: 'x' }); out.push(open());
+      await p.openPlayer({ src: 'media/teste-player.mp4' }, { title: 'x', cert: '12' }); out.push(open());
+      G.openTrailer('abc', 'x', ''); out.push(open());
+      await G.resumePlay(o); out.push(open());
+      p.openPlayer({ src: 'media/teste-player.mp4' }, { title: 'x', cert: 'L' }); await new Promise((r) => setTimeout(r, 300)); out.push(open());
+      return out.join();
+    }, old);
+    ok('Infantil: o player recusa o que não é permitido, por qualquer caminho', r === 'false,false,false,false,true', r);
+    await text('#/classico/Caminandes1LlamaDrama', '#play'); await page.click('#play'); await playing(page); await page.evaluate(() => { document.querySelector('.player video').currentTime = 10; }); await page.waitForTimeout(400); await page.click('[data-a=back]');
+    ok('Infantil: filme permitido toca e entra no "Continuar" da criança', /Llama Drama/.test(await text('#/minha-lista/continuar', '[data-resume]')) && (await resumeOf(page)).some((x) => x.title === 'Video do Adulto'));
+    await text('#/classico/Caminandes1LlamaDrama', '.dinfo a[target=_blank]'); await page.locator('.dinfo a[target=_blank]').first().click();
+    ok('Infantil: sem PIN criado, não sai do app', page.context().pages().length === 1);
+    await page.evaluate(async () => { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('nexus:1234')); localStorage.setItem('np:pin', JSON.stringify([...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''))); });
+    await page.locator('.dinfo a[target=_blank]').first().click(); await page.waitForSelector('.modal.pin, .modal .pin'); await page.fill('#pin-in', '1234');
+    const [pop] = await Promise.all([page.waitForEvent('popup'), page.click('.modal .btn.gold')]); await pop.close();
+    await go(page, '#/perfil'); await page.waitForSelector('#pin-in');
+    ok('Infantil: sair do app pede o PIN e não destranca o perfil', true);
+    await page.fill('#pin-in', '1234'); await page.click('.modal .btn.gold'); await page.waitForSelector('.profiles');
+    await go(page, '#/gratis'); await page.waitForSelector('#pd .card'); await go(page, '#/perfil'); await page.waitForSelector('#pin-in');
+    ok('Infantil: ao sair do Perfil, ele volta a pedir o PIN', true);
+    await page.fill('#pin-in', '1234'); await page.click('.modal .btn.gold'); await page.click('[data-p=p1]');
+    ok('Infantil: o adulto volta a ver tudo o que era dele', /Video do Adulto/.test(await text('#/minha-lista/continuar', '[data-resume]')) && /O Estranho/.test(await text('#/gratis', '#pd .card')) && (await page.locator('.mainnav [data-route=tv]').isVisible()));
+  }),
+  scene('Pornografia', {}, async (page) => {
+    await page.goto(base); await page.waitForSelector('.mainnav');
+    const r = await page.evaluate(async () => { const s = await import('./js/sources.js'); return [s.okMovie({ adult: true }), s.okMovie({ softcore: true }), s.okMovie({ cert: '18' }), s.tvAllowed({ genres: ['Adult'] }), s.pornQuery('filme pornô'), s.pornQuery('xxx'), s.pornQuery('Uma Linda Mulher')].join(); });
+    ok('Pornografia: fora de todos os perfis; filme comum de 18 anos continua', r === 'false,false,true,false,true,false,false', r);
+    await go(page, '#/busca/porno'); await page.waitForSelector('#q-body .filters'); await page.waitForFunction(() => !document.querySelector('#q-body .skel'));
+    ok('Pornografia: a pesquisa não oferece links para fora', !(await page.locator('#q-body').textContent()).includes('direto nos serviços'));
+  }),
   scene('Avisos', {}, async (page) => {
     await page.addInitScript(() => { if (!localStorage.getItem('np:avisos')) localStorage.setItem('np:avisos', JSON.stringify([{ id: 'bra.1:1', title: 'Casa x Fora', league: 'Brasileirão', at: new Date(Date.now() + 10 * 60e3).toISOString() }, { id: 'bra.1:2', title: 'Longe', at: new Date(Date.now() + 5 * 3600e3).toISOString() }])); });
     await page.goto(base); await page.waitForSelector('.aviso');

@@ -31,19 +31,19 @@ try { await tmdb.get('configuration', {}, 0); } catch (e) {
   console.log(`::warning::O TMDB recusou a chave ou está fora do ar (${String(e.message).replaceAll(key, '***')}). O catálogo anterior foi mantido.`); process.exit(0);
 }
 
-const certs = { padrao: CONFIG.maxCertification, adulto: '18' };
+const limits = { padrao: CONFIG.maxCertification, adulto: '18' };
 const shelves = {};
 for (const def of MOVIE_SHELVES) {
   const ids = new Set();
   // 3 páginas da curadoria padrão e 1 para perfis que liberam até 18 anos (o app filtra por perfil)
-  for (const [cert, pages] of [[certs.padrao, 3], [certs.adulto, 1]]) {
+  for (const [cert, pages] of [[limits.padrao, 3], [limits.adulto, 1]]) {
     CONFIG.maxCertification = cert;
     for (let page = 1; page <= pages; page++) {
       try { const r = await S.movieShelf(def, { page }); r.items.forEach((m) => ids.add(m.tmdbId)); if (page >= r.totalPages) break; }
       catch (e) { console.warn('Prateleira', def.id, 'página', page, String(e.message).replaceAll(key, '***')); }
     }
   }
-  CONFIG.maxCertification = certs.padrao;
+  CONFIG.maxCertification = limits.padrao;
   shelves[def.id] = [...ids];
 }
 
@@ -70,12 +70,16 @@ for (const f of top.films || []) {
   if (it) { extra.add(it.tmdbId); alias[f.show_title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()] = it.tmdbId; }
 }
 
-// Cartazes dos filmes que tocam no app: a miniatura do acervo costuma ser só a tela de abertura
-const posters = {};
+// Cartazes dos filmes que tocam no app: a miniatura do acervo costuma ser só a tela de abertura.
+// E a classificação brasileira deles, quando o TMDB tem: só com título original igual, para não herdar a de outro filme.
+const posters = {}, certs = {}, same = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 await pool((await readJson('classics.json')).films, 8, async (f) => {
   const d = await tmdb.get('search/movie', { query: f.original, include_adult: false });
-  const m = (d?.results || []).find((r) => r.poster_path && Math.abs(+(r.release_date || '').slice(0, 4) - f.year) <= 1);
+  const near = (d?.results || []).filter((r) => Math.abs(+(r.release_date || '').slice(0, 4) - f.year) <= 1), m = near.find((r) => r.poster_path);
   if (m) posters[f.id] = [m.poster_path, m.backdrop_path || ''];
+  const exact = near.find((r) => [r.original_title, r.title].some((t) => same(t) === same(f.original)));
+  const cert = exact && movieAvailability(await S.movieCore(exact.id)).cert;
+  if (cert) certs[f.id] = cert;
 });
 
 await fs.rm(out + '.novo', { recursive: true, force: true });
@@ -98,7 +102,7 @@ const all = new Set([...Object.values(shelves).flat(), ...extra]);
 const movies = {}, full = new Map();
 const failed = await pool(all, 12, async (id) => {
   const m = await movieDetails(id);
-  if (!m || m.adult) return;
+  if (!m || S.porn(m)) return;
   const a = movieAvailability(m), wp = a.providers;
   full.set(id, m);
   movies[id] = {
@@ -120,7 +124,7 @@ for (const [id, m] of full) {
 const tvByImdb = {}, tv = {};
 async function saveTv(t, imdb) {
   if (t && imdb && tv[t.id]) tvByImdb[imdb] = t.id;
-  if (!t || tv[t.id] || t.adult || (t.genres || []).some((g) => CONFIG.blockedTvGenres.includes(g.name))) return;
+  if (!t || tv[t.id] || S.porn(t) || (t.genres || []).some((g) => CONFIG.blockedTvGenres.includes(g.name))) return;
   const offers = offersOf(t['watch/providers']?.results?.BR || {});
   tv[t.id] = { id: t.id, name: t.name, original_name: t.original_name, poster_path: t.poster_path, first_air_date: t.first_air_date, popularity: t.popularity, cert: S.tvCert(t), offers, state: offers[0] || 'unknown' };
   if (imdb) tvByImdb[imdb] = t.id;
@@ -138,7 +142,7 @@ await pool(Object.values(cached.shows || {}).filter((s) => s?.externals?.imdb), 
 const failedTv = await pool(tvIds, 12, async (id) => { if (!tv[id]) { const t = await S.tmdbTvDetails(id); await saveTv(t, t?.external_ids?.imdb_id); } });
 
 for (const k of Object.keys(shelves)) shelves[k] = shelves[k].filter((id) => movies[id]);
-await write('index.json', { updated: new Date().toISOString(), source: 'TMDB', shelves, movies, tv, posters, alias, tvByImdb });
+await write('index.json', { updated: new Date().toISOString(), source: 'TMDB', shelves, movies, tv, posters, certs, alias, tvByImdb });
 await fs.rm(out, { recursive: true, force: true });
 await fs.rename(out + '.novo', out);
 console.log(`Catálogo pronto: ${Object.keys(movies).length} filmes, ${Object.keys(tv).length} séries, ${failed + failedTv} falhas.`);

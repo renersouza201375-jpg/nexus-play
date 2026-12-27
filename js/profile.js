@@ -1,7 +1,7 @@
 // Perfis locais e controle parental por PIN.
 // Observação: sem servidor, os perfis ficam neste aparelho. A sincronização entre
 // celular e TV exige um backend de contas (ver README, seção "Contas").
-import { $, $$, esc, storage, toast, setSetting, getSetting, empty, ageCap, ageSignal, CERTS as CERT_LIST } from './core.js';
+import { $, $$, esc, storage, toast, setSetting, getSetting, empty, ageCap, ageSignal, kids, kidsOk, CERTS as CERT_LIST } from './core.js';
 import { resume } from './player.js';
 import { resumePlay } from './pages.js';
 
@@ -23,15 +23,29 @@ function ageBanner() {
     <br><small>Usamos essa informação só para proteger crianças e adolescentes, conforme o ECA Digital. Ela não sai deste aparelho.</small></div></section>`;
 }
 
+// No perfil infantil, sair do app (serviços, sites, buscas) pede o PIN: lá fora não dá para controlar a classificação
+let leaving = null;
+for (const type of ['click', 'auxclick']) document.addEventListener(type, (e) => {
+  const a = e.target.closest?.('a[target="_blank"]');
+  if (!a || !kids() || leaving === a) return;
+  e.preventDefault(); e.stopPropagation();
+  if (!profiles.hasPin()) return toast('Peça ao responsável para abrir fora do app');
+  profiles.gate(() => { leaving = a; a.click(); leaving = null; }, true);
+}, true);
+
 export const profiles = {
   list() { const l = storage.get('np:profiles', null); if (l?.length) return l; const d = [{ id: 'p1', name: 'Família', cert: getSetting('maxCertification'), kids: false }]; storage.set('np:profiles', d); return d; },
   current() { const id = storage.get('np:profile', 'p1'); return this.list().find((p) => p.id === id) || this.list()[0]; },
-  use(id) { storage.set('np:profile', id); const p = this.current(); setSetting('maxCertification', p.cert); unlocked = false; },
+  use(id) { storage.set('np:profile', id); const p = this.current(); setSetting('maxCertification', p.cert); unlocked = false; $('.player')?.dispatchEvent(new CustomEvent('np:close')); },
   save(list) { storage.set('np:profiles', list); },
   hasPin() { return !!storage.get('np:pin', null); },
   // Rotas que exigem PIN quando o controle parental está ativo
-  locked(route) { return this.hasPin() && !unlocked && (route === 'config' || (route === 'perfil' && this.current().kids)); },
-  gate(onOk) {
+  locked(route) {
+    if (route !== 'config' && route !== 'perfil') unlocked = false; // saiu da área do responsável: tranca de novo
+    return this.hasPin() && !unlocked && (route === 'config' || (route === 'perfil' && this.current().kids));
+  },
+  // once: libera só esta ação, sem destrancar a área do responsável
+  gate(onOk, once = false) {
     const d = document.createElement('div');
     d.className = 'modal';
     d.innerHTML = `<form class="mbox pin"><h3>Controle parental</h3><p>Digite o PIN de 4 dígitos para continuar.</p>
@@ -43,14 +57,17 @@ export const profiles = {
     $('.x', d).onclick = () => { d.remove(); if (location.hash.startsWith('#/config') || location.hash.startsWith('#/perfil')) location.hash = '#/'; };
     $('form', d).onsubmit = async (e) => {
       e.preventDefault();
-      if ((await hash(inp.value)) === storage.get('np:pin')) { unlocked = true; d.remove(); onOk(); }
+      if ((await hash(inp.value)) === storage.get('np:pin')) { if (!once) unlocked = true; d.remove(); onOk(); }
       else { $('#pin-err', d).hidden = false; inp.value = ''; inp.focus(); }
     };
   },
+  /** Marca a tela como infantil: o menu esconde o que não tem classificação. */
+  mark() { document.documentElement.classList.toggle('infantil', kids()); },
   page(el) {
+    this.mark();
     const cur = this.current();
     const list = this.list();
-    const cont = resume.all();
+    const cont = resume.all().filter(kidsOk);
     const cap = ageCap();
     el.innerHTML = `<div class="phead"><div><h1>Perfil</h1><p>Quem está assistindo, controle parental e continuar assistindo</p></div></div>
       <section class="sect"><h2>Quem está assistindo?</h2><div class="profiles">${list.map((p) => `<button class="prof${p.id === cur.id ? ' on' : ''}" data-p="${p.id}"><span>${esc(p.name[0])}</span><b>${esc(p.name)}</b><small>${p.kids ? 'Infantil · ' : ''}até ${esc(p.cert)}</small></button>`).join('')}

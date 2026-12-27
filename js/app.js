@@ -1,5 +1,5 @@
 // Nexus Play: roteador, menus, busca global, modo TV (controle remoto) e perfis.
-import { $, $$, esc, myList, favs, LIKE, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap } from './core.js';
+import { $, $$, esc, myList, favs, LIKE, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap, kids, kidsBlocked } from './core.js';
 import * as P from './pages.js';
 import { openPlayer } from './player.js';
 import { profiles } from './profile.js';
@@ -65,6 +65,8 @@ const ROUTES = {
   perfil: ['', (el) => profiles.page(el)],
   classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], gratis: ['filmes', P.publicDomain], fontes: ['', sourcesPage], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
 };
+// Sem classificação por programa (TV) ou ferramentas do responsável: ficam fora do perfil infantil
+const NOT_KIDS = ['tv', 'canal', 'fontes', 'teste-player'];
 let token = 0;
 async function route() {
   const h = location.hash;
@@ -72,6 +74,7 @@ async function route() {
   const [, name = '', arg = ''] = (h.slice(1) || '/').split('/');
   const [navId, fn] = ROUTES[name] || ROUTES[''];
   P.stopTimers();
+  profiles.mark();
   if (profiles.locked(name)) return profiles.gate(() => route());
   $$('[data-route]').forEach((a) => a.classList.toggle('on', a.dataset.route === navId));
   const main = $('#main');
@@ -84,7 +87,10 @@ async function route() {
   main.replaceChildren(box);
   window.scrollTo(0, 0);
   document.title = (NAV.find((n) => n[0] === navId)?.[1] || 'Nexus Play') + ' · Nexus Play';
-  try { await fn(box, arg); } catch (e) { console.error(e); if (my === token) box.innerHTML = '<div class="empty err"><p>Algo deu errado ao abrir esta página.</p><a class="btn" href="#/">Voltar ao início</a></div>'; }
+  try {
+    if (kids()) await loadCatalog(); // a classificação dos títulos vem do catálogo
+    if (kids() && NOT_KIDS.includes(name)) box.innerHTML = kidsBlocked(); else await fn(box, arg);
+  } catch (e) { console.error(e); if (my === token) box.innerHTML = '<div class="empty err"><p>Algo deu errado ao abrir esta página.</p><a class="btn" href="#/">Voltar ao início</a></div>'; }
   if (my === token && isTV) tvFocusFirst();
 }
 window.addEventListener('hashchange', route);
@@ -192,5 +198,5 @@ window.NexusPlayer = openPlayer;
 shell();
 loadCatalog().finally(route);
 alerts.start();
-startTV((now) => openPlayer(now.source, { title: now.title, poster: now.poster, itemHref: now.href }));
+startTV((now) => openPlayer(now.source, { title: now.title, poster: now.poster, itemHref: now.href, cert: now.cert }));
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

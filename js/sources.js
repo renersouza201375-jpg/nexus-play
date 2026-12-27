@@ -4,14 +4,15 @@
 import { CONFIG } from './config.js';
 import { registerLicensed } from './fontes.js';
 import { setPartners } from './planos.js';
-import { CERTS, cachedJson, fetchTimeout, rateLimited, getSetting, todayBR, ymdBR, yearOf, certAllowed, stripHtml } from './core.js';
+import { CERTS, cachedJson, fetchTimeout, rateLimited, getSetting, todayBR, ymdBR, yearOf, certAllowed, kids, kidsOk, stripHtml } from './core.js';
 
 const C = CONFIG.cacheMinutes;
 const IMG = 'https://image.tmdb.org/t/p/';
 
 /* ======================= TMDB ======================= */
 export const tmdb = {
-  key() { return (getSetting('tmdbKey') || '').trim(); },
+  // O perfil infantil usa sempre o catálogo pronto, que traz a classificação de cada título
+  key() { return kids() ? '' : (getSetting('tmdbKey') || '').trim(); },
   // Ativo com chave neste aparelho ou com o catálogo pronto publicado pelo robô (sem chave no site)
   enabled() { return !!this.key() || !!cat; },
   async get(path, params = {}, minutes = C.catalog) {
@@ -32,7 +33,7 @@ export const tmdb = {
    A chave do TMDB fica só no servidor do GitHub: o site recebe os dados, nunca a chave.
    As respostas têm o mesmo formato da API, então as páginas não precisam saber de onde vieram. */
 let cat = null, catP = null;
-export const loadCatalog = () => (catP ||= tmdb.key() ? Promise.resolve() : fetchTimeout('data/tmdb/index.json', {}, 8000).then((r) => { if (r.ok) cat = r.json(); }).catch(() => {}));
+export const loadCatalog = () => (tmdb.key() ? Promise.resolve() : catP ||= fetchTimeout('data/tmdb/index.json', {}, 8000).then((r) => { if (r.ok) cat = r.json(); }).catch(() => {}));
 export const catalogInfo = () => cat && { updated: cat.updated, movies: Object.keys(cat.movies).length, tv: Object.keys(cat.tv || cat.tvByImdb || {}).length };
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const catFile = (kind, id) => (/^\d+$/.test(id) ? cachedJson(`data/tmdb/${kind}/${id}.json`, { minutes: C.providers }) : Promise.resolve(null));
@@ -75,21 +76,24 @@ const famMovie = () => ({
   certification_country: 'BR',
   certification: CERTS.slice(0, CERTS.indexOf(getSetting('maxCertification')) + 1).join('|'),
 });
-const okMovie = (m) => m && !m.adult && !(m.genre_ids || []).some((g) => CONFIG.blockedMovieGenres.includes(g));
+// Pornografia não entra em nenhum perfil: marcas "adult" e "softcore" do TMDB e gênero "Adult" do TVmaze (CONFIG.blockedTvGenres)
+export const porn = (t) => !!(t?.adult || t?.softcore);
+export const pornQuery = (q) => /\bporn|hentai|x-?videos|xnxx|sexo expl[ií]cito/i.test(q);
+export const okMovie = (m) => m && !porn(m) && !(m.genre_ids || []).some((g) => CONFIG.blockedMovieGenres.includes(g));
 
 export function movieItem(m, avail) {
   return {
     id: 'movie-' + m.id, tmdbId: m.id, kind: 'movie', title: m.title || m.name,
     poster: tmdb.img(m.poster_path), backdrop: tmdb.img(m.backdrop_path, 'w1280'),
     year: yearOf(m.release_date), date: m.release_date, rating: m.vote_average, overview: m.overview,
-    avail: avail || m.state, offers: m.offers, original: m.original_title, href: '#/filme/' + m.id, genres: m.genre_ids || [],
+    avail: avail || m.state, offers: m.offers, original: m.original_title, href: '#/filme/' + m.id, cert: m.cert ?? cat?.movies?.[m.id]?.cert, genres: m.genre_ids || [],
   };
 }
 export function tmdbTvItem(t, platform) {
   return {
     id: 'tmdbtv-' + t.id, tmdbId: t.id, kind: 'tv', title: t.name, poster: tmdb.img(t.poster_path),
     backdrop: tmdb.img(t.backdrop_path, 'w1280'), year: yearOf(t.first_air_date), rating: t.vote_average,
-    overview: t.overview, platform, avail: t.state && t.state !== 'unknown' ? t.state : undefined, offers: t.offers, original: t.original_name, href: '#/serie/tmdbtv-' + t.id, genres: t.genre_ids || [],
+    overview: t.overview, platform, avail: t.state && t.state !== 'unknown' ? t.state : undefined, offers: t.offers, original: t.original_name, href: '#/serie/tmdbtv-' + t.id, cert: t.cert ?? cat?.tv?.[t.id]?.cert, genres: t.genre_ids || [],
   };
 }
 
@@ -175,7 +179,7 @@ export function tvmItem(s) {
     backdrop: s.image?.original || '', year: yearOf(s.premiered), rating: s.rating?.average,
     platform: s.webChannel?.name || s.network?.name || '', genres: s.genres || [], type: s.type,
     status: s.status, overview: stripHtml(s.summary), weight: s.weight || 0, href: '#/serie/tvm-' + s.id,
-    imdb: s.externals?.imdb,
+    imdb: s.externals?.imdb, cert: cat?.tv?.[cat.tvByImdb?.[s.externals?.imdb]]?.cert,
   };
 }
 const AUTO_POOL_BLOCK = ['Crime', 'Thriller', 'Horror', 'Adult', 'War'];
@@ -228,7 +232,7 @@ export const tvmEpisodes = (seasonId) => tvmaze.get(`seasons/${seasonId}/episode
 export const TV_GENRES = { crime: 80, misterio: 9648, acao: 10759, ficcao: 10765, familia: 10751, documentario: 99, drama: 18, animacao: 16, kids: 10762 };
 export async function tmdbTvDiscover(params, platform) {
   const d = await tmdb.get('discover/tv', { include_adult: false, watch_region: 'BR', without_genres: '10764,10767', sort_by: 'popularity.desc', ...params });
-  return (d?.results || []).map((t) => tmdbTvItem(t, platform));
+  return (d?.results || []).filter((t) => !porn(t)).map((t) => tmdbTvItem(t, platform));
 }
 export async function tmdbTvFromTvm(show) {
   if (!tmdb.enabled() || !show?.externals?.imdb) return null;
@@ -253,12 +257,12 @@ export async function netflixTop10() {
 export async function matchTitle(title, kind) {
   if (tmdb.enabled()) {
     const d = await tmdb.get(kind === 'tv' ? 'search/tv' : 'search/movie', { query: title }, C.details).catch(() => null);
-    const r = d?.results?.[0];
+    const r = (d?.results || []).find((x) => !porn(x));
     if (r) return kind === 'tv' ? tmdbTvItem(r, 'Netflix') : movieItem(r, 'sub');
   }
   if (kind === 'tv') {
     const s = await tvmaze.get('singlesearch/shows?q=' + encodeURIComponent(title), 7 * 1440).catch(() => null);
-    if (s) return tvmItem(s);
+    if (s && tvAllowed(s)) return tvmItem(s);
   }
   return null;
 }
@@ -267,7 +271,7 @@ export async function matchTitle(title, kind) {
 export async function searchAll(q) {
   const jobs = [];
   if (tmdb.enabled()) jobs.push(tmdb.get('search/multi', { query: q, include_adult: false, region: 'BR' }, C.search).then((d) =>
-    (d?.results || []).filter((r) => r.media_type === 'movie' ? okMovie(r) : r.media_type === 'tv').map((r) => (r.media_type === 'movie' ? movieItem(r) : tmdbTvItem(r)))).catch(() => []));
+    (d?.results || []).filter((r) => r.media_type === 'movie' ? okMovie(r) : r.media_type === 'tv' && !porn(r)).map((r) => (r.media_type === 'movie' ? movieItem(r) : tmdbTvItem(r)))).catch(() => []));
   jobs.push(tvmaze.get('search/shows?q=' + encodeURIComponent(q), C.search, 3).then((d) => (d || []).map((x) => x.show).filter(tvAllowed).map(tvmItem)).catch(() => []));
   const [a, b = []] = await Promise.all(jobs);
   // A mesma série vem do TMDB e do TVmaze: fica a do TVmaze (tem episódios), com a disponibilidade da outra
@@ -456,7 +460,7 @@ export const tvRights = () => (rtP ||= fetch('data/transmissoes.json').then((r) 
 
 /* ======================= Canais de TV ======================= */
 let chP;
-export const channels = () => (chP ||= fetch('data/channels.json').then((r) => r.json()));
+export const channels = () => (chP ||= fetch('data/channels.json').then((r) => r.json())).then((d) => (kids() ? { ...d, channels: [] } : d)); // TV ao vivo não tem classificação por programa
 export async function brSchedule(date = todayBR()) {
   return tvmaze.get('schedule?country=BR&date=' + date, C.schedule, 2).catch(() => []);
 }
@@ -482,7 +486,7 @@ export function archiveSource(id, file, info) {
 // Sem vídeo no acervo: a ficha continua, mas sem PLAY
 const state = (off) => (off ? { avail: 'unknown', platform: 'Fora do ar' } : { avail: 'here', platform: 'Grátis no app' });
 let clP;
-export const classics = () => (clP ||= loadCatalog().then(() => Promise.all([fetch('data/classics.json').then((r) => r.json()), archiveInfo(), partnerFilms()]).then(([d, info, own]) => [...own, ...d.films.map((f) => classicItem(f, info[f.id]))])).catch(() => []));
+export const classics = () => (clP ||= loadCatalog().then(() => Promise.all([fetch('data/classics.json').then((r) => r.json()), archiveInfo(), partnerFilms()]).then(([d, info, own]) => [...own, ...d.films.map((f) => classicItem(f, info[f.id]))])).catch(() => [])).then((l) => l.filter(kidsOk));
 // Conteúdo próprio, licenciado ou de parceiros (data/parceiros.json). Fora do prazo ou da região da autorização, não aparece.
 const partnerFilms = () => fetch('data/parceiros.json').then((r) => r.json()).then((d) => { setPartners(d.afiliados); return (d.titulos || []).filter(registerLicensed).map((t) => ({
   ...t, id: 'parceiro-' + t.id, archiveId: 'parceiro-' + t.id, kind: 'classic', year: String(t.year), poster: t.poster || '', avail: 'here', platform: 'Grátis no app', off: '',
@@ -498,13 +502,15 @@ export function classicItem(f, info) {
   return {
     ...f, id: 'classic-' + f.id, archiveId: f.id, kind: 'classic', title: f.title, year: String(f.year),
     poster: art ? tmdb.img(art[0]) : 'https://archive.org/services/img/' + encodeURIComponent(f.id), backdrop: art?.[1] ? tmdb.img(art[1], 'w1280') : '', ...state(off), off,
+    // Classificação oficial (TMDB) quando existe; se não, a seleção infantil feita à mão em data/classics.json
+    certBR: cat?.certs?.[f.id] || '', cert: cat?.certs?.[f.id] || (f.infantil ? 'L' : ''),
     credit: f.credito || '', fallback: 'https://archive.org/details/' + f.id,
     href: '#/classico/' + encodeURIComponent(f.id), src: download(f.id, f.file), source: off ? null : archiveSource(f.id, f.file, info),
   };
 }
 /* Seriados em domínio público: cada capítulo é um vídeo completo que toca no app */
 let srP;
-export const serials = () => (srP ||= Promise.all([fetch('data/serials.json').then((r) => r.json()), archiveInfo()]).then(([d, info]) => d.serials.map((s) => serialItem(s, info))).catch(() => []));
+export const serials = () => (srP ||= Promise.all([fetch('data/serials.json').then((r) => r.json()), archiveInfo()]).then(([d, info]) => d.serials.map((s) => serialItem(s, info))).catch(() => [])).then((l) => l.filter(kidsOk));
 export function serialItem(s, info = {}) {
   const episodes = s.episodes.map((e, i) => { const off = info[e.id]?.ok === false ? info[e.id].why : ''; return { ...e, n: i + 1, src: download(e.id, e.file), off, source: off ? null : archiveSource(e.id, e.file, info[e.id]) }; });
   return {
