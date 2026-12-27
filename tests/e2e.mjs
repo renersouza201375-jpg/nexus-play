@@ -61,7 +61,7 @@ await Promise.all(Object.entries(DEVICES).map(async ([dname, dev]) => {
     await page.waitForTimeout(id === 'series' ? 3500 : 1800);
     const h1 = await page.locator('h1').first().textContent().catch(() => '');
     const cards = await page.locator('.card, .channel, .game').count();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     ok(`${dname}: página ${id} abre com conteúdo`, cards > 0 || id === 'minha-lista', `${cards} itens, título "${(h1 || '').trim()}"`);
     ok(`${dname}: página ${id} sem rolagem lateral`, !overflow);
     await page.screenshot({ path: path.join(shots, `${dname}-${id}.png`) });
@@ -122,7 +122,7 @@ await Promise.all(Object.entries(DEVICES).map(async ([dname, dev]) => {
   const chicago = await page.locator('.grid .card').allTextContents();
   ok(`${dname}: prateleira Chicago tem Fire, P.D. e Med`, ['Chicago Fire', 'Chicago P.D.', 'Chicago Med'].every((t) => chicago.join('|').includes(t)), chicago.length + ' cards');
   await page.locator('.grid .card').first().click();
-  await page.waitForTimeout(1500);
+  await page.waitForSelector('.ep', { timeout: 25000 }).catch(() => {});
   ok(`${dname}: ficha da série com temporadas e episódios`, (await page.locator('#season option').count()) >= 1 && (await page.locator('.ep').count()) > 0);
   ok(`${dname}: ficha da série com elenco`, (await page.locator('.person').count()) > 0);
   // esportes

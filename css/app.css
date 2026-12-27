@@ -373,3 +373,9 @@ html.tv .row .live-tile{width:clamp(300px,20vw,420px)}
 .game header .lg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .game header .tag{flex:none}
 .page>.stnote{padding-inline:var(--pad)}
+/* celular: título comprido de prateleira empurrava a página para o lado */
+.shelf header h2,.shelf header .note{min-width:0}
+.shelf header .note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelf header .more,.shelf header .arrow{flex:none}
+main{overflow-x:clip}
+@media (max-width:860px){.shelf header .note{display:none}.shelf header h2{overflow-wrap:anywhere;flex:1 1 auto}.shelf header .sp{flex:0 1 0}}
