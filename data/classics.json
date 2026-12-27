@@ -1891,28 +1891,6 @@
    "credito": "Blender Foundation"
   },
   {
-   "id": "AStarIsBorn",
-   "file": "AStarIsBorn.mp4",
-   "title": "Nasce uma Estrela",
-   "original": "A Star Is Born",
-   "year": 1937,
-   "minutes": 111,
-   "genre": "Drama e romance",
-   "fala": "en",
-   "overview": "Uma moça do interior chega a Hollywood e se casa com um ator famoso. Enquanto a carreira dela sobe, a dele desaba. Com Janet Gaynor e Fredric March."
-  },
-  {
-   "id": "meet_john_doe_ipod",
-   "file": "video.mp4",
-   "title": "Adorável Vagabundo",
-   "original": "Meet John Doe",
-   "year": 1941,
-   "minutes": 122,
-   "genre": "Drama e comédia",
-   "fala": "en",
-   "overview": "Uma repórter inventa a carta de um homem indignado com o mundo e contrata um desempregado para se passar por ele. Com Gary Cooper e Barbara Stanwyck, direção de Frank Capra."
-  },
-  {
    "id": "BeatTheDevil1953",
    "file": "BeatTheDevil1954.mp4",
    "title": "O Diabo Riu por Último",
@@ -1922,17 +1900,6 @@
    "genre": "Aventura e comédia",
    "fala": "en",
    "overview": "Golpistas presos num porto italiano esperam o navio que os levará a uma terra rica em urânio, e ninguém confia em ninguém. Com Humphrey Bogart e Gina Lollobrigida."
-  },
-  {
-   "id": "AngelAndTheBadManVideoQualityUpgrade",
-   "file": "AngelAndTheBadManVideoQualityUpgrade.mp4",
-   "title": "O Anjo e o Bandido",
-   "original": "Angel and the Badman",
-   "year": 1947,
-   "minutes": 95,
-   "genre": "Faroeste e romance",
-   "fala": "en",
-   "overview": "Um pistoleiro ferido é acolhido por uma família pacifista e se apaixona pela filha do casal, mas o passado vem cobrar. Com John Wayne."
   },
   {
    "id": "dishonored_lady",
@@ -2076,17 +2043,6 @@
    "genre": "Aventura",
    "fala": "en",
    "overview": "Tarzan ajuda uma expedição a recuperar uma estátua antiga que guarda uma fórmula perigosa. Com Herman Brix, campeão olímpico."
-  },
-  {
-   "id": "2000_leagues_under_the_sea_ipod",
-   "file": "20000_Leagues_Under_the_Sea.mp4",
-   "title": "20.000 Léguas Submarinas",
-   "original": "20,000 Leagues Under the Sea",
-   "year": 1916,
-   "minutes": 99,
-   "genre": "Aventura muda",
-   "fala": "mudo",
-   "overview": "O capitão Nemo recolhe náufragos em seu submarino, o Nautilus. Primeira adaptação longa de Júlio Verne, com cenas filmadas debaixo d'água."
   },
   {
    "id": "Intolerance",
