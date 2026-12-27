@@ -393,7 +393,7 @@ main{overflow-x:clip}
 .pl-menu h4{margin:0;font-size:17px;color:var(--gold2)}
 .pl-menu .pbtn{justify-content:flex-start}.pl-menu .pbtn.on{border-color:var(--gold);color:var(--gold2)}
 .pl-menu dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:0 0 6px}.pl-menu dt{color:#bdb7a6}.pl-menu dd{margin:0}
-.player:not(.idle) video::-webkit-media-text-track-container{transform:translateY(-110px)} /* legenda acima dos botões */
+.player:not(.idle) video::-webkit-media-text-track-container{transform:translateY(calc(-1*var(--ccup,110px)))} /* legenda acima dos botões */
 .fontes{display:grid;gap:10px;max-width:820px;margin:0 0 16px}
 .fonte{padding:12px 14px;border-radius:10px;background:#151518;border:1px solid #2a2a30}
 .fonte h3{margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16px}.fonte p{font-size:14px;color:#bdb7a6;margin:4px 0 0}
@@ -534,3 +534,9 @@ html.tv .loc-how li span,html.tv .loc-how p{font-size:1rem}
 .dl details>div{padding:0 18px 16px}.dl ol{padding-left:22px;margin:14px 0}.dl li{padding:4px 0 4px 4px}.dl li::marker{color:var(--gold);font-weight:800}
 .dl-url{color:var(--gold2);overflow-wrap:anywhere;user-select:all}
 .dl [hidden]{display:none}
+
+/* Idioma e legendas */
+.langs{font-size:15px;color:#e9e2cf}
+/* Avisos durante o filme: no alto, sem cobrir os botões nem a legenda */
+body:has(.player:not(.mini)) #toast{bottom:auto;top:130px;width:max-content;max-width:calc(100vw - 32px);text-align:center;border-radius:16px}
+.player video::cue{font-family:inherit;background:#000b;color:#fff;line-height:1.35}

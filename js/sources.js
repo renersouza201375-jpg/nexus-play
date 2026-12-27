@@ -590,11 +590,17 @@ const authText = (info) => { const m = /licenses\/(by(?:-sa|-nd)?)\//.exec(info?
 // Situação de cada vídeo no acervo (existe? quais qualidades e legendas?), conferida pelo robô scripts/check-sources.mjs
 let scP;
 const archiveFile = () => (scP ||= fetch('data/sources.json').then((r) => r.json()).catch(() => ({})));
-const archiveInfo = () => archiveFile().then((d) => d.items || {});
+// Legendas do próprio projeto (data/legendas.json): somadas às do acervo, com as nossas primeiro
+let lgP;
+const ownSubs = () => (lgP ||= fetch('data/legendas.json').then((r) => r.json()).then((d) => d.items || {}).catch(() => ({})));
+const archiveInfo = () => Promise.all([archiveFile(), ownSubs()]).then(([d, own]) => { const items = { ...d.items }; for (const id in own) if (items[id]) items[id] = { ...items[id], own: own[id] }; return items; });
+const LANGS = { pt: 'Português', en: 'Inglês' };
 export const archiveChecked = () => archiveFile().then((d) => d.updated || '');
 /** Fonte para o player: a melhor qualidade primeiro e as outras como alternativa. Em conexão lenta ou com economia de dados, a menor primeiro. */
 export function archiveSource(id, file, info) {
-  const tracks = (info?.subs || []).map((t) => ({ src: `https://archive.org/cors/${encodeURIComponent(id)}/${encodeURIComponent(t.file)}`, lang: t.lang, label: 'Inglês (automática)' }));
+  const own = (info?.own || []).map((t) => ({ src: 'data/legendas/' + encodeURIComponent(t.file), lang: t.lang, label: LANGS[t.lang] + (t.auto ? ' (tradução automática)' : '') }));
+  // A automática do acervo só entra no idioma que ainda não tem legenda nossa
+  const tracks = [...own, ...(info?.subs || []).filter((t) => !own.some((o) => o.lang === t.lang)).map((t) => ({ src: `https://archive.org/cors/${encodeURIComponent(id)}/${encodeURIComponent(t.file)}`, lang: t.lang, label: 'Inglês (automática)' }))];
   let list = (info?.versions || [{ file }]).map((v) => ({ src: download(id, v.file), quality: v.h || undefined, rate: v.s ? +(v.mb * 8.39 / v.s).toFixed(2) : undefined, tracks, auth: authText(info) }));
   const net = navigator.connection;
   // Folga de 2,5 vezes: o servidor do acervo costuma entregar bem menos do que a internet da pessoa aguenta

@@ -229,6 +229,30 @@ await Promise.all([
     await page.click('.player [data-a=cc]'); await page.locator('.pl-menu [data-pick]', { hasText: 'Desativadas' }).click();
     ok('Legendas: desativar funciona', await page.evaluate(() => [...document.querySelector('.player video').textTracks].every((t) => t.mode === 'disabled')));
   }),
+  scene('Idioma e legenda', {}, async (page) => {
+    const on = () => page.evaluate(() => [...document.querySelector('.player video').textTracks].filter((t) => t.mode === 'showing').map((t) => t.language + ':' + (t.cues?.length || 0)).join());
+    const showing = (l) => page.waitForFunction((x) => [...(document.querySelector('.player video')?.textTracks || [])].some((t) => t.mode === 'showing' && t.language === x && t.cues?.length > 5), l);
+    await page.goto(base + '#/classico/Sintel'); await page.waitForSelector('.langs');
+    ok('Idioma: a ficha mostra o áudio e as legendas', /inglês \(original\).*português, inglês/.test(await page.locator('.langs').textContent()), await page.locator('.langs').textContent());
+    await page.click('#play'); await playing(page); await showing('pt');
+    ok('Legendas: filme em inglês começa com a legenda em português', /^pt:\d+$/.test(await on()), await on());
+    await page.click('.player [data-a=audio]');
+    ok('Idioma: o menu diz o idioma do som e oferece a legenda', /Inglês \(som original\)[^]*Legenda em português/.test(await page.locator('.pl-menu').textContent()));
+    await page.locator('.pl-menu [data-pick]', { hasText: 'som original' }).click(); ok('Idioma: escolher o som original não quebra nada', /^pt:/.test(await on()));
+    await page.click('.player [data-a=cc]'); await page.locator('.pl-menu [data-pick]', { hasText: 'Inglês' }).click(); await showing('en');
+    ok('Legendas: trocar de idioma deixa só uma ligada', /^en:\d+$/.test(await on()), await on());
+    await page.click('.player [data-a=cc]'); await page.locator('.pl-menu [data-pick]', { hasText: 'Desativadas' }).click(); await page.click('.player [data-a=back]');
+    await go(page, '#/classico/Tears-of-Steel'); await page.click('#play'); await playing(page); await page.waitForTimeout(800);
+    ok('Legendas: desligada, continua desligada no próximo filme', (await on()) === '', await on());
+    await page.click('.player [data-a=audio]'); await page.locator('.pl-menu [data-pick]', { hasText: 'Legenda em português' }).click(); await showing('pt'); await page.click('.player [data-a=back]');
+    await go(page, '#/classico/CosmosLaundromatFirstCycle'); await page.click('#play'); await playing(page); await showing('pt');
+    ok('Legendas: a escolha vale para o próximo filme', true);
+    const bad = await page.evaluate(async () => { const { items } = await (await fetch('data/legendas.json')).json(), out = [], s = (x) => x.split(':').reduce((a, b) => a * 60 + +b, 0);
+      const { items: src } = await (await fetch('data/sources.json')).json();
+      for (const [id, l] of Object.entries(items)) for (const x of l) { const t = await (await fetch('data/legendas/' + encodeURIComponent(x.file))).text(); let last = 0; const m = [...t.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})$/gm)];
+        if (!t.startsWith('WEBVTT') || m.length < 5 || /\uFFFD/.test(t)) out.push(x.file); for (const [, a, b] of m) { if (s(b) <= s(a) || s(a) < last) out.push(x.file + ' ' + a); last = s(a); } if (last > (src[id]?.versions?.[0]?.s || 0)) out.push(x.file + ' passa do fim do filme'); } return out; });
+    ok('Legendas: os arquivos do projeto estão certos', !bad.length, bad.join(' | '));
+  }),
   ...['HLS', 'DASH'].map((n, i) => scene(n, {}, async (page) => {
     await page.goto(base + '#/teste-player'); await page.click(`[data-stream="${i}"]`); await playing(page);
     await page.focus('.player [data-a=quality]'); await page.keyboard.press('Enter'); await page.waitForSelector('.pl-menu');

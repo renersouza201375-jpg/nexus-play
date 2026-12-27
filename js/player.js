@@ -37,6 +37,8 @@ export function mediaError(err, src = '') {
 
 const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 
+const AUDIO = { en: 'Inglês (som original)', pt: 'Português (som original)' };
+
 // Continuar assistindo (só para o que toca dentro do Nexus Play)
 export const resume = {
   raw: () => mine.get('np:resume', []),
@@ -67,6 +69,7 @@ export async function openPlayer(source, meta = {}) {
   if (kids() && !certAllowed(meta.cert)) { toast('Este conteúdo não está disponível no perfil infantil'); return; }
   const live = !!source.youtubeChannel, audio = !!source.audio, onAir = live || !!source.live;
   const canTV = showButton() && !audio && !source.embed && !source.local; // áudio, player de emissora e vídeo guardado aqui tocam só neste aparelho
+  const spoken = AUDIO[meta.fala] ? meta.fala : ''; let subTold = false; // idioma falado no filme, quando se sabe
   const say = (t) => (audio ? t.replace(/vídeo/g, 'áudio').replace(/Vídeo/g, 'Áudio') : t);
   $('.player.mini')?.dispatchEvent(new CustomEvent('np:close')); // um som de cada vez
   const id = live ? 'live:' + source.youtubeChannel : source.youtube ? 'yt:' + (source.key || source.youtube) : source.embed ? 'emb:' + source.embed : 'src:' + (source.key || source.src);
@@ -92,7 +95,7 @@ export async function openPlayer(source, meta = {}) {
           <button class="pbtn" data-a="mute" aria-label="Silenciar">Mudo</button>
           <button class="pbtn" data-a="volup" aria-label="Aumentar volume">Vol +</button>
           <button class="pbtn" data-a="cc" aria-label="Legendas"${audio ? ' hidden' : ''}>Legendas</button>
-          <button class="pbtn" data-a="audio" aria-label="Faixa de áudio" hidden>Áudio</button>
+          <button class="pbtn" data-a="audio" aria-label="Idioma do áudio" hidden>Idioma</button>
           <button class="pbtn" data-a="quality" aria-label="Qualidade do vídeo" hidden>Qualidade</button>
           <button class="pbtn" data-a="source" aria-label="Fonte do vídeo">Fonte</button>
           <button class="pbtn" data-a="full" aria-label="Tela cheia"${audio ? ' hidden' : ''}>Tela cheia</button>
@@ -104,7 +107,8 @@ export async function openPlayer(source, meta = {}) {
   const prevFocus = document.activeElement;
   const ui = $('.pl-ui', box), msg = $('.pl-msg', box), bar = $('.pl-bar', box), timeEl = $('.pl-time', box), playBtn = $('[data-a=play]', box);
   const showMsg = (t, retry) => { t = say(t); msg.hidden = false; msg.innerHTML = `<p>${esc(t)}</p>${retry ? '<button class="pbtn" data-a="retry">Tentar novamente</button>' : ''}${fallback ? `<a class="pbtn" href="${esc(fallback)}" target="_blank" rel="noopener">Abrir no site oficial</a>` : ''}`; };
-  let hideT; const wake = () => { box.classList.remove('idle'); clearTimeout(hideT); hideT = setTimeout(() => (msg.hidden && !audio && !source.embed && !$('.pl-menu', box) ? box.classList.add('idle') : wake()), 4000); };
+  const ccUp = () => box.style.setProperty('--ccup', $('.pl-bottom', box).offsetHeight + 'px'); // com os botões na tela, a legenda sobe a altura deles
+  let hideT; const wake = () => { box.classList.remove('idle'); ccUp(); clearTimeout(hideT); hideT = setTimeout(() => (msg.hidden && !audio && !source.embed && !$('.pl-menu', box) ? box.classList.add('idle') : wake()), 4000); };
   box.addEventListener('mousemove', wake); box.addEventListener('keydown', wake, true); wake();
 
   // Adaptador comum
@@ -154,7 +158,7 @@ export async function openPlayer(source, meta = {}) {
     if (closeMenu() || !items) return;
     const m = document.createElement('div'); m.className = 'pl-menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', title); m.from = document.activeElement;
     m.innerHTML = `<h4>${esc(title)}</h4>${info}${items.map((it, i) => `<button class="pbtn${it.on ? ' on' : ''}" role="menuitemradio" aria-checked="${!!it.on}" data-pick="${i}">${it.on ? '✓ ' : ''}${esc(it.label)}</button>`).join('')}<button class="pbtn" data-pick="x">Fechar</button>`;
-    m.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-pick]'); if (!b) return; closeMenu(); items[b.dataset.pick]?.run(); });
+    m.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-pick]'); if (!b) return; closeMenu(); items[b.dataset.pick]?.run?.(); });
     m.addEventListener('np:menuclose', closeMenu);
     ui.append(m); ($('.on', m) || $('button', m)).focus(); wake();
   };
@@ -210,7 +214,13 @@ export async function openPlayer(source, meta = {}) {
     if (a === 'mute') { api.mute(); toast(api.muted() ? 'Som desligado' : 'Som ligado'); }
     if (a === 'quality') return pickMenu('Qualidade', api.qualityItems?.());
     if (a === 'cc' && api.textItems) { const l = api.textItems(); return l.length > 1 ? pickMenu('Legendas', l) : toast(box.classList.contains('on-tv') ? 'As legendas ainda não vão para a TV' : 'Sem legendas para este vídeo'); }
-    if (a === 'audio') return pickMenu('Faixa de áudio', api.audioItems?.());
+    if (a === 'audio') {
+      const l = api.audioItems?.() || [];
+      if (l.length > 1 || !spoken) return pickMenu('Idioma do áudio', l);
+      // Filme com um som só: diz qual é e oferece a legenda em português no mesmo lugar
+      const pt = spoken !== 'pt' && api.textItems?.().find((t) => t.lang === 'pt');
+      return pickMenu('Idioma do áudio', [{ label: AUDIO[spoken], on: true }, ...(pt ? [{ label: 'Legenda em português', on: pt.on, run: pt.on ? api.textItems()[0].run : pt.run }] : [])], spoken === 'pt' ? '' : `<p>Este filme só tem o som original.${pt ? ' Para entender em português, ligue a legenda.' : ' Ainda não temos legenda em português para ele.'}</p>`);
+    }
     if (a === 'cc') { const on = api.cc(); toast(on ? 'Legendas ativadas' : 'Legendas desativadas'); }
     tick();
   };
@@ -290,7 +300,7 @@ export async function openPlayer(source, meta = {}) {
       const list = usableSources(source), tried = new Set();
       let v, eng, cur, gen = 0, pos = start, started = false, askedMirrors = false, retried = false, vol = 1, muted = false, stall = 0, last = -1, good = 0, sub = -1, first = null, tapPlay = () => {};
       const mark = (a, on) => { $(`[data-a=${a}]`, box).hidden = !on; };
-      const refresh = () => { if (!api) return; mark('quality', api.qualityItems().length > 1); mark('audio', api.audioItems().length > 1); };
+      const refresh = () => { if (!api) return; mark('quality', api.qualityItems().length > 1); mark('audio', api.audioItems().length > 1 || !!spoken); ccUp(); };
       const name = (s) => [providerOf(s).name + (s.mirror ? ' (outro servidor)' : ''), s.label || '', s.quality ? s.quality + 'p' : ''].filter(Boolean).join(', ');
       const here = () => { return v?.currentTime > 1 ? v.currentTime : pos; };
       const files = [...new Map(list.filter((x) => x.quality && !x.mirror).map((x) => [x.quality, x])).values()].sort((a, b) => b.quality - a.quality);
@@ -419,8 +429,8 @@ export async function openPlayer(source, meta = {}) {
           textItems: () => {
             const inner = eng?.texts ? eng.texts().map((t) => ({ label: t.label, on: eng.text() === t.id, run: () => { offSide(); eng.setText(t.id); } }))
               : [...vid.textTracks].filter((t) => t.kind !== 'metadata' && !t.nexus).map((t) => ({ label: t.label || t.language || 'Legenda', on: t.mode === 'showing', run: () => { off(); t.mode = 'showing'; } }));
-            const l = [...inner, ...side.map((t, i) => ({ label: t.label || t.lang, on: sub === i, run: () => { off(); useSub(i); } }))];
-            return l.length ? [{ label: 'Desativadas', on: !l.some((x) => x.on), run: off }, ...l] : [];
+            const l = [...inner, ...side.map((t, i) => ({ label: t.label || t.lang, lang: t.lang, on: sub === i, run: () => { off(); useSub(i); mine.set('np:legenda', t.lang); } }))];
+            return l.length ? [{ label: 'Desativadas', on: !l.some((x) => x.on), run: () => { off(); if (side.length) mine.set('np:legenda', 'off'); } }, ...l] : [];
           },
           sourceItems: () => (list.length < 2 ? [] : list).map((o) => ({ label: 'Usar ' + name(o), on: o.src === cur.src, run: useSource(o) })),
           destroy: () => { gen++; eng?.destroy(); },
@@ -443,7 +453,10 @@ export async function openPlayer(source, meta = {}) {
             sideTracks[i].mode = sub === i ? 'showing' : 'disabled';
           } catch (e) { if (live2()) { sub = -1; log('Legenda não carregou: ' + e.message); toast('A legenda não carregou'); } }
         };
-        const def = side.findIndex((t) => t.default); if (def >= 0) useSub(def);
+        // Vale a última escolha do perfil. Sem escolha, filme em outro idioma começa com a legenda em português
+        const want = mine.get('np:legenda', null) || (spoken && spoken !== 'pt' ? 'pt' : ''), byLang = side.findIndex((t) => t.lang === want);
+        const def = want === 'off' ? -1 : byLang >= 0 ? byLang : side.findIndex((t) => t.default);
+        if (def >= 0) { useSub(def); if (!subTold && !mine.get('np:legenda', null)) { subTold = true; toast('Legenda em português ligada'); } }
         refresh();
       };
 

@@ -162,7 +162,7 @@ function playSerial(s, i) {
   return openPlayer(e.source, { title: `${s.title}: cap. ${e.n}, ${e.title}`, poster: s.poster, itemHref: s.href, cert: s.cert, plan: s.plano, fallback: 'https://archive.org/details/' + e.id,
     next: next ? { label: `Próximo: capítulo ${next.n}`, run: () => playSerial(s, ni) } : null });
 }
-const playClassic = (it) => openPlayer(it.source, { title: it.title, poster: it.poster, itemHref: it.href, cert: it.cert, plan: it.plano, fallback: it.fallback });
+const playClassic = (it) => openPlayer(it.source, { title: it.title, poster: it.poster, itemHref: it.href, cert: it.cert, plan: it.plano, fallback: it.fallback, fala: it.fala });
 // Vitrine: alterna animações de licença livre, brasileiros e clássicos, para a primeira fila não ter só filmes antigos
 function highlights(list) {
   const g = [list.filter((c) => c.licenca === 'cc'), list.filter((c) => c.fala === 'pt' || /brasileir/i.test(c.genre)), list.filter((c) => c.licenca !== 'cc' && +c.year >= 1935 && c.fala === 'en')].map((x) => x.filter((c) => c.source));
@@ -242,7 +242,8 @@ export async function classic(el, id) {
       <p class="syn">${esc(it.overview)}</p>
       <div class="acts">${it.source ? '<button class="btn gold" id="play">▶ Assistir agora</button>' : ''}
       ${saveBtns(it)}</div>
-      <p class="muted small">${it.source ? esc(it.source.auth) + '. ' : ''}${it.credit ? `Crédito: ${esc(it.credit)}. ` : ''}${/archive\.org/.test(it.fallback || '') ? `Exibido a partir do <a href="${esc(it.fallback)}" target="_blank" rel="noopener">acervo do Internet Archive</a>.` : ''}${it.fala === 'en' && it.source?.tracks?.length ? ' Tem legenda automática em inglês.' : ''}</p>
+      <p class="muted small">${it.source ? esc(it.source.auth) + '. ' : ''}${it.credit ? `Crédito: ${esc(it.credit)}. ` : ''}${/archive\.org/.test(it.fallback || '') ? `Exibido a partir do <a href="${esc(it.fallback)}" target="_blank" rel="noopener">acervo do Internet Archive</a>.` : ''}</p>
+      ${it.source && ['en', 'pt'].includes(it.fala) ? `<p class="langs"><b>Áudio:</b> ${it.fala === 'en' ? 'inglês (original)' : 'português'} · <b>Legendas:</b> ${it.source.tracks?.length ? it.source.tracks.map((t) => esc(t.label.toLowerCase())).join(', ') : 'não tem'}</p>` : ''}
     </div></div></div>
     ${shelf('Mais filmes grátis para assistir aqui', highlights((await classics()).filter((c) => c.id !== it.id)), { more: '#/gratis' })}`;
   after(el);
