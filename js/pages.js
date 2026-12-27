@@ -366,7 +366,7 @@ export async function movie(el, id) {
   // Título acima da classificação permitida: nem o trailer é oferecido
   const trailer = blocked ? null : vids.find((v) => v.iso_639_1 === 'pt') || vids[0] || (await officialTrailer(m.title, m.original_title));
   const here = blocked ? null : await playableHere(m.title, m.original_title, yearOf(m.release_date));
-  const options = blocked ? [] : externalOptions(m.title, a.providers);
+  const options = blocked ? [] : externalOptions(m.title, a.providers, { links: m.links, kind: 'movie' });
   const main = primary(here, options);
   let actions = main.html, note = main.note;
   if (blocked) { actions = `<p class="notice">Este título está fora da curadoria familiar do Nexus Play (classificação ${esc(a.cert || 'restrita')}).</p>`; note = ''; }
@@ -546,7 +546,7 @@ export async function serie(el, id) {
         overview: (t?.overview) || stripHtml(s.summary), year: yearOf(s.premiered), runtime: s.averageRuntime || s.runtime,
         genres: s.genres, status: s.status === 'Running' ? 'Em exibição' : s.status === 'Ended' ? 'Encerrada' : s.status,
         platform: s.webChannel?.name || s.network?.name, official: s.officialSite, cert: tvCert(t),
-        providers: t?.['watch/providers']?.results?.BR, regions: t?.['watch/providers']?.results, blockedGenre: (s.genres || []).some((g) => CONFIG.blockedTvGenres.includes(g)),
+        providers: t?.['watch/providers']?.results?.BR, regions: t?.['watch/providers']?.results, links: t?.links, blockedGenre: (s.genres || []).some((g) => CONFIG.blockedTvGenres.includes(g)),
         cast: (s._embedded?.cast || []).map((c) => ({ name: c.person?.name, role: c.character?.name, img: c.person?.image?.medium })),
         seasons: (s._embedded?.seasons || []).filter((x) => x.episodeOrder || x.premiereDate).map((x) => ({ key: x.id, n: x.number, name: `Temporada ${x.number}`, eps: x.episodeOrder, date: x.premiereDate })),
         next: s._embedded?.nextepisode, tvmaze: true, ...tvTrailer(t),
@@ -558,7 +558,7 @@ export async function serie(el, id) {
         id: 'tmdbtv-' + t.id, title: t.name, poster: tmdb.img(t.poster_path, 'w500'), backdrop: tmdb.img(t.backdrop_path, 'w1280'),
         overview: t.overview, year: yearOf(t.first_air_date), runtime: t.episode_run_time?.[0], genres: (t.genres || []).map((g) => g.name), genreIds: (t.genres || []).map((g) => g.id),
         status: t.in_production ? 'Em exibição' : 'Encerrada', platform: t.networks?.[0]?.name, official: t.homepage, cert: tvCert(t),
-        providers: t['watch/providers']?.results?.BR, regions: t['watch/providers']?.results,
+        providers: t['watch/providers']?.results?.BR, regions: t['watch/providers']?.results, links: t.links,
         cast: (t.credits?.cast || []).map((c) => ({ name: c.name, role: c.character, img: c.profile_path ? tmdb.img(c.profile_path, 'w185') : '' })),
         seasons: (t.seasons || []).filter((x) => x.season_number > 0).map((x) => ({ key: x.season_number, n: x.season_number, name: x.name, eps: x.episode_count, date: x.air_date })),
         next: t.next_episode_to_air ? { season: t.next_episode_to_air.season_number, number: t.next_episode_to_air.episode_number, airdate: t.next_episode_to_air.air_date, name: t.next_episode_to_air.name } : null,
@@ -569,7 +569,7 @@ export async function serie(el, id) {
   if (!d.trailer) d.trailer = await officialTrailer(d.title).catch(() => null);
   const blocked = d.blockedGenre || (d.cert && !certAllowed(d.cert));
   if (blocked) d.trailer = null; // título acima da classificação permitida: nem o trailer é oferecido
-  const options = blocked ? [] : externalOptions(d.title, d.providers, { official: d.official, platform: d.platform });
+  const options = blocked ? [] : externalOptions(d.title, d.providers, { official: d.official, platform: d.platform, links: d.links, kind: 'tv' });
   const main = primary(null, options);
   const item = { id: d.id, title: d.title, poster: d.poster, kind: 'tv', year: d.year, href: '#/serie/' + d.id, genres: d.genreIds || d.genres };
   el.innerHTML = `

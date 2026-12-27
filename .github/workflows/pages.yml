@@ -24,7 +24,7 @@ jobs:
         id: cat
         with:
           path: data/tmdb
-          key: tmdb-${{ hashFiles('scripts/build-catalog.mjs', 'js/sources.js', 'js/config.js') }}-${{ steps.janela.outputs.id }}
+          key: tmdb-${{ hashFiles('scripts/build-catalog.mjs', 'scripts/links-diretos.mjs', 'js/conectores.js', 'js/sources.js', 'js/config.js', 'data/classics.json') }}-${{ steps.janela.outputs.id }}
           restore-keys: tmdb-
       - name: Montar o catálogo de filmes (TMDB)
         if: steps.cat.outputs.cache-hit != 'true'
