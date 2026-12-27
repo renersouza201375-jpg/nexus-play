@@ -1,6 +1,18 @@
 {
  "_sobre": "Legendas guardadas no projeto (data/legendas/), por id do Internet Archive. auto: tradução automática, avisada no player. Só entram legendas de licença livre ou traduções de filmes de direito livre.",
  "items": {
+  "AStarIsBorn1937FullHDMovie": [
+   {
+    "file": "AStarIsBorn1937FullHDMovie.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "AStarIsBorn1937FullHDMovie.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Coachfor1936": [
    {
     "file": "Coachfor1936.pt.vtt",
@@ -19,6 +31,18 @@
     "lang": "en"
    }
   ],
+  "Cyrano_DeBergerac": [
+   {
+    "file": "Cyrano_DeBergerac.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Cyrano_DeBergerac.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "ElephantsDream": [
    {
     "file": "ElephantsDream.pt.vtt",
@@ -26,10 +50,34 @@
     "auto": true
    }
   ],
+  "LifeWithFather": [
+   {
+    "file": "LifeWithFather.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "LifeWithFather.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "RideforC1937": [
    {
     "file": "RideforC1937.pt.vtt",
     "lang": "pt",
+    "auto": true
+   }
+  ],
+  "Santa_Fe_Trail": [
+   {
+    "file": "Santa_Fe_Trail.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Santa_Fe_Trail.en.vtt",
+    "lang": "en",
     "auto": true
    }
   ],
@@ -47,6 +95,66 @@
    {
     "file": "Tears-of-Steel.pt.vtt",
     "lang": "pt",
+    "auto": true
+   }
+  ],
+  "angel_on_my_shoulder": [
+   {
+    "file": "angel_on_my_shoulder.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "angel_on_my_shoulder.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "beneath_the_12-mile_reef": [
+   {
+    "file": "beneath_the_12-mile_reef.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "beneath_the_12-mile_reef.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "impact": [
+   {
+    "file": "impact.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "impact.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "little_lord_fauntleroy": [
+   {
+    "file": "little_lord_fauntleroy.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "little_lord_fauntleroy.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "meet_john_doe": [
+   {
+    "file": "meet_john_doe.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "meet_john_doe.en.vtt",
+    "lang": "en",
     "auto": true
    }
   ]
