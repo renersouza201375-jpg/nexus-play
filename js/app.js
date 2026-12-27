@@ -15,6 +15,7 @@ import { locadora } from './locadora.js';
 import { startTV } from './transmitir.js';
 import { startPull } from './puxar.js';
 import { savingVideo } from './meus-videos.js';
+import { appBar, bindAppBar, downloadPage } from './baixar.js';
 
 const NAV = [
   ['inicio', 'Início', '#/', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
@@ -45,8 +46,9 @@ function shell() {
     <form class="gsearch" role="search" id="gsearch"><input id="gq" type="search" placeholder="Buscar filmes, atores, séries, canais" aria-label="Busca global" autocomplete="off" enterkeyhint="search"><button aria-label="Buscar">${icon('M10 3a7 7 0 105 12l5 5 1.5-1.5-5-5A7 7 0 0010 3z')}</button></form>
     <a class="who" href="#/perfil" data-nav title="Perfil">${esc(prof?.name?.[0] || '?')}</a>
   </header>
+  ${isTV ? '' : appBar()}
   <main id="main" tabindex="-1"></main>
-  <footer class="foot"><span>NEXUS PLAY</span><a href="#/gratis">Filmes grátis</a><a href="#/em-alta">Em alta nas plataformas</a><a href="#/fontes">Fontes e serviços</a><a href="#/perfil">Perfil</a><small>Dados de filmes e séries: TMDB e TVmaze. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</small></footer>
+  <footer class="foot"><span>NEXUS PLAY</span><a href="#/gratis">Filmes grátis</a><a href="#/em-alta">Em alta nas plataformas</a><a href="#/fontes">Fontes e serviços</a><a href="#/perfil">Perfil</a><a href="#/baixar">Baixar o app</a><small>Dados de filmes e séries: TMDB e TVmaze. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</small></footer>
   <nav class="bottomnav" aria-label="Menu inferior">
     ${NAV.filter(([id]) => ['inicio', 'filmes', 'series', 'esportes'].includes(id)).map(([id, t, h, d]) => `<a href="${h}" data-route="${id}">${icon(d)}<span>${t}</span></a>`).join('')}
     <button id="more">${icon('M4 6h16M4 12h16M4 18h16')}<span>Mais</span></button>
@@ -59,6 +61,7 @@ function shell() {
     <a href="#/perfil">${icon('M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0')}<span>Perfil</span></a>
   </div></div>`;
   $('#gsearch').onsubmit = (e) => { e.preventDefault(); const q = $('#gq').value.trim(); if (q) location.hash = '#/busca/' + encodeURIComponent(q); $('#gq').blur(); };
+  if (!isTV) bindAppBar();
   $('#more').onclick = () => { $('#sheet').hidden = !$('#sheet').hidden; };
   $('#sheet').onclick = (e) => { if (e.target.id === 'sheet' || e.target.closest('a')) $('#sheet').hidden = true; };
 }
@@ -69,10 +72,10 @@ const ROUTES = {
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases], musica: ['musica', music], audio: ['musica', audioItem],
   'minha-lista': ['minha-lista', library], biblioteca: ['minha-lista', library], busca: ['', P.search], pessoa: ['', P.person], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
-  classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], gratis: ['filmes', P.publicDomain], fontes: ['', sourcesPage], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
+  classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], gratis: ['filmes', P.publicDomain], fontes: ['', sourcesPage], baixar: ['', downloadPage], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
 };
 // Sem classificação por programa (TV) ou ferramentas do responsável: ficam fora do perfil infantil
-const NOT_KIDS = ['tv', 'canal', 'fontes', 'teste-player'];
+const NOT_KIDS = ['tv', 'canal', 'fontes', 'teste-player', 'baixar'];
 let token = 0;
 async function route() {
   const h = location.hash;
