@@ -155,8 +155,14 @@ await Promise.all([
     ok('Player: Voltar fecha', (await page.locator('.player').count()) === 0);
   }),
   scene('Fontes: troca automática', {}, async (page, st) => {
-    st.fail = /The_General\.mp4/;
-    await page.goto(base + '#/classico/The_General_Buster_Keaton'); await page.click('#play');
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { downlink: 0.5 } })); // estimativa errada do navegador não pode baixar a qualidade
+    await page.goto(base + '#/classico/The_General_Buster_Keaton'); await page.click('#play'); await playing(page);
+    ok('Fontes: começa pelo servidor rápido do acervo', /\.ca\.archive\.org\/.*The_General\.mp4$/.test(await srcOf(page)), await srcOf(page));
+    await page.click('.player [data-a=back]');
+    st.fail = /\.ca\.archive\.org/; await page.click('#play'); await playing(page);
+    ok('Fontes: servidor rápido fora do ar, segue pelo endereço comum na mesma qualidade', /\/\/archive\.org\/download\/.*The_General\.mp4$/.test(await srcOf(page)), await srcOf(page));
+    await page.click('.player [data-a=back]'); await page.evaluate(() => localStorage.removeItem('np:fontes'));
+    st.fail = /The_General\.mp4/; await page.click('#play');
     await playing(page);
     ok('Fontes: quando a primeira falha, toca a outra autorizada', /_512kb\.mp4/.test(await srcOf(page)), await srcOf(page));
     await page.click('.player [data-a=source]');
@@ -172,7 +178,7 @@ await Promise.all([
     ok('Qualidade: trocar mantém o ponto do vídeo', (await vt(page)) < 14, await vt(page));
     await page.click('.player [data-a=back]');
     ok('Progresso: ponto salvo com a mesma identidade de antes, mesmo trocando de fonte', /^src:.*The_General_512kb\.mp4$/.test((await resumeOf(page))[0]?.id), (await resumeOf(page))[0]?.id);
-    st.fail = /download/; st.meta = { files: [{ name: 'The_General.mp4' }], alternate_locations: { workable: [{ server: 'dn1.ca.archive.org', dir: '/0/items/The_General_Buster_Keaton' }] } };
+    st.fail = /^https:\/\/(?!dn1\.ca)/; st.meta = { files: [{ name: 'The_General.mp4' }], alternate_locations: { workable: [{ server: 'dn1.ca.archive.org', dir: '/0/items/The_General_Buster_Keaton' }] } };
     await page.click('#play'); await playing(page);
     ok('Fontes: com o servidor principal fora, usa a cópia oficial em outro servidor', /dn1\.ca\.archive\.org/.test(await srcOf(page)), await srcOf(page));
     await page.click('.player [data-a=back]');
@@ -216,6 +222,7 @@ await Promise.all([
     await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: undefined }); const d = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'videoWidth'); Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { get() { return this.src.includes('_512kb') ? d.get.call(this) : 0; } }); });
     await page.goto(base + '#/classico/suddenly'); await page.click('#play');
     await page.waitForFunction(() => { const v = document.querySelector('.player video'); return v?.src.includes('_512kb') && v.currentTime > 0.5; });
+    ok('Fontes: não tenta em outro servidor o arquivo que o aparelho não toca', (await page.evaluate(() => window.NexusPlayerLog.filter((l) => /Abrindo/.test(l)).length)) === 2, await page.evaluate(() => window.NexusPlayerLog.join()));
     ok('Fontes: vídeo com som e sem imagem troca de versão', /incompatível/i.test(await page.evaluate(() => window.NexusPlayerLog.join())), await page.evaluate(() => window.NexusPlayerLog.join() + ' | ' + navigator.connection?.downlink));
   }),
   scene('Fontes: transmissão travada', {}, async (page) => {

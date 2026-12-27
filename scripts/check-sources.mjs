@@ -29,7 +29,9 @@ export function evaluate(m, file, cc) {
     .map((f) => ({ file: f.name, h: +f.height || 0, mb: Math.round(f.size / 1048576), s: Math.round(+f.length || 0) })).sort((a, b) => b.h - a.h);
   if (!versions.length) return { ok: false, why: 'O arquivo do vídeo não existe mais no acervo.' };
   const srt = m.files.find((f) => f.name === stem + '.asr.srt' && +f.size > 0);
-  return { ok: true, license, versions, ...(srt ? { subs: [{ file: srt.name, lang: 'en', auto: true }] } : {}) };
+  // Cópia nos servidores do Canadá, muito mais rápidos que os outros (ver js/fontes.js)
+  const ca = (m.alternate_locations?.workable || []).find((x) => /\.ca\.archive\.org$/.test(x.server) && /^\/\d+\/items\//.test(x.dir));
+  return { ok: true, license, versions, ...(ca ? { fast: `https://${ca.server}${ca.dir}` } : {}), ...(srt ? { subs: [{ file: srt.name, lang: 'en', auto: true }] } : {}) };
 }
 const items = {}; let noAnswer = 0;
 const queue = [...wanted];
