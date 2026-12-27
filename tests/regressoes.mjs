@@ -219,6 +219,7 @@ await Promise.all([
     await page.addInitScript(() => { Object.defineProperty(navigator, 'connection', { value: undefined }); const d = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'videoWidth'); Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { get() { return this.src.includes('_512kb') ? d.get.call(this) : 0; } }); });
     await page.goto(base + '#/classico/suddenly'); await page.click('#play');
     await page.waitForFunction(() => { const v = document.querySelector('.player video'); return v?.src.includes('_512kb') && v.currentTime > 0.5; });
+    ok('Fontes: não tenta em outro servidor o arquivo que o aparelho não toca', (await page.evaluate(() => window.NexusPlayerLog.filter((l) => /Abrindo/.test(l)).length)) === 2, await page.evaluate(() => window.NexusPlayerLog.join()));
     ok('Fontes: vídeo com som e sem imagem troca de versão', /incompatível/i.test(await page.evaluate(() => window.NexusPlayerLog.join())), await page.evaluate(() => window.NexusPlayerLog.join() + ' | ' + navigator.connection?.downlink));
   }),
   scene('Fontes: transmissão travada', {}, async (page) => {

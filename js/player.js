@@ -476,6 +476,9 @@ export async function openPlayer(source, meta = {}) {
         if (raw.started && !retried && ['interrompida', 'conexao'].includes(kind)) { retried = true; return open(s, 'A transmissão foi interrompida. Reconectando…'); }
         health.set(s, false, kind);
         first ||= { s, raw, code };
+        // Formato que o aparelho não toca: o mesmo arquivo em outro servidor falharia igual
+        const file = (x) => x.src.split('/').pop();
+        if (kind === 'formato') list.forEach((x) => { if (file(x) === file(s)) tried.add(x.src); });
         let next = list.find((x) => !tried.has(x.src));
         if (!next && !askedMirrors) {
           askedMirrors = true;
