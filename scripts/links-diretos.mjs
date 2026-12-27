@@ -16,7 +16,7 @@ async function sparql(query, get) {
   for (let i = 0; ; i++) {
     try {
       const r = await get('https://query.wikidata.org/sparql', { method: 'POST', signal: AbortSignal.timeout(60000), body: new URLSearchParams({ query }),
-        headers: { accept: 'application/sparql-results+json', 'user-agent': 'NexusPlay-catalogo/1.0 (https://github.com/renersouza201375-jpg/nexus-play)' } });
+        headers: { accept: 'application/sparql-results+json', 'user-agent': 'catalog-build/1.0' } });
       if (!r.ok) throw new Error('Wikidata respondeu ' + r.status);
       return (await r.json()).results.bindings;
     } catch (e) { if (i === 2) throw e; await wait(4000 * (i + 1)); }
