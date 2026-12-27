@@ -461,10 +461,12 @@ await Promise.all([
   }),
   scene('Infantil', {}, async (page, st) => {
     // Catálogo com um filme de cada situação: livre, 16 anos e sem classificação
-    const [L, A, U] = Object.keys(idx.movies), [tL, tU] = Object.keys(idx.tv), k = structuredClone(idx);
+    const [L, A, U] = Object.keys(idx.movies), k = structuredClone(idx);
     for (const m of Object.values(k.movies)) m.cert = '';
     Object.assign(k.movies[L], { cert: 'L', title: 'Filme Livre' }); Object.assign(k.movies[A], { cert: '16', title: 'Filme Adulto' }); k.movies[U].title = 'Filme Sem Nota';
-    if (tL) k.tv[tL].cert = 'L'; if (tU) k.tv[tU].cert = '';
+    // No catálogo simulado todas as séries são a mesma (500): aqui ela é de 16 anos, Bluey é livre e Heartland não tem classificação
+    k.tv[500].cert = '16'; k.tv[501] = { ...k.tv[500], id: 501, name: 'Bluey', cert: 'L' }; k.tv[502] = { ...k.tv[500], id: 502, name: 'Heartland', cert: '' };
+    Object.assign(k.tvByImdb, { tt7678620: 501, tt1094229: 502 });
     for (const s of Object.values(k.shelves)) s.unshift(+L, +A, +U);
     k.certs = { Sintel: 'L', BigBuckBunny_124: '14' };
     await page.route('**/data/tmdb/index.json', (r) => r.fulfill({ json: k }));
@@ -480,7 +482,7 @@ await Promise.all([
       set('np:settings', { maxCertification: 'L', tmdbKey: 'chave0123456789abcdef0123456789ab' });
       set('np:buscas', ['busca do Adulto']); set('np:assistidos', [{ id: 'movie-1', title: 'Lista do Adulto', kind: 'movie' }]); set('np:generos', [12, 28, 878, 18]); set('np:resume', [o]); set('np:historico', [o]); set('np:mylist', [{ id: 'movie-1', title: 'Lista do Adulto', kind: 'movie' }]); set('np:favoritos', [{ id: 'movie-1', title: 'Lista do Adulto', kind: 'movie' }]);
     }, old);
-    const text = async (h, sel, ms = 700) => { await go(page, h); if (sel) await page.waitForSelector(sel); await page.waitForTimeout(ms); return page.locator('#main').textContent(); };
+    const text = async (h, sel, ms = 700) => { await go(page, h); if (sel) await page.waitForSelector(sel); await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('#main .skel')); return page.locator('#main').textContent(); };
     const cards = () => page.locator('#main .card').evaluateAll((l) => l.map((c) => c.dataset.id));
     await page.goto(base); await page.waitForSelector('#h-rows .card'); await page.waitForTimeout(800);
     const t0 = await page.locator('#main').textContent();
@@ -490,11 +492,13 @@ await Promise.all([
     ok('Infantil: filmes grátis só da seleção infantil ou com classificação livre', ids.includes('classic-Sintel') && ids.includes('classic-Caminandes1LlamaDrama') && !ids.some((i) => /TheStranger|suddenly|impact|doa_|humanbondage|serial-/.test(i)), ids.join());
     ok('Infantil: classificação oficial vale mais que a seleção', !ids.includes('classic-BigBuckBunny_124'));
     let bad = [];
-    for (const h of ['#/classico/suddenly', '#/seriado/zorro-1937', '#/filme/' + A, '#/filme/' + U, '#/serie/tvm-1234', '#/serie/tmdbtv-' + (tU || 1), '#/canal/cultura', '#/tv', '#/audio/dom_casmurro_2102_librivox', '#/audio/samba-da-minha-terra', '#/teste-player', '#/fontes']) if (!(await text(h, '#main .empty', 50)).includes('não está disponível no perfil infantil')) bad.push(h);
+    for (const h of ['#/classico/suddenly', '#/seriado/zorro-1937', '#/filme/' + A, '#/filme/' + U, '#/serie/tvm-1234', '#/serie/tmdbtv-500', '#/canal/cultura', '#/tv', '#/audio/dom_casmurro_2102_librivox', '#/audio/samba-da-minha-terra', '#/teste-player', '#/fontes']) if (!(await text(h, '#main .empty', 50)).includes('não está disponível no perfil infantil')) bad.push(h);
     ok('Infantil: endereço direto de conteúdo não permitido fica bloqueado', !bad.length, bad.join());
     bad = [];
     for (const h of ['#/filmes', '#/filmes/proximos', '#/filmes/populares', '#/series', '#/series/policiais', '#/em-alta', '#/lancamentos', '#/busca/filme', '#/busca/shameless', '#/busca', '#/busca/pessoa', '#/pessoa/1', '#/pessoa/2', '#/minha-lista', '#/minha-lista/para-voce', '#/minha-lista/assistidos', '#/minha-lista/gostos', '#/minha-lista/favoritos', '#/minha-lista/continuar', '#/minha-lista/historico']) { const x = await text(h, '', 900); if (/Filme Adulto|Filme Sem Nota|Pessoa Adulta|do Adulto|Busca shameless|Série do Dia|Chicago [PFM]|direto nos serviços/.test(x)) bad.push(h + ': ' + x.match(/Filme Adulto|Filme Sem Nota|Pessoa Adulta|do Adulto|Busca shameless|Série do Dia|Chicago [PFM]|direto nos serviços/)[0]); }
     ok('Infantil: listas, busca, histórico e "Continuar" sem nada do adulto ou sem classificação', !bad.length, bad.join(' | '));
+    await text('#/series/familiares', '#s-body .card');
+    ok('Infantil: série livre aparece; de 16 anos ou sem classificação, não', (await page.locator('#s-body .card .meta b').allTextContents()).join() === 'Bluey', await page.locator('#s-body .card .meta b').allTextContents());
     ok('Infantil: página da pessoa mostra só o título permitido', (await text('#/pessoa/1', '#main .card')).includes('Filme Livre') && (await cards()).length === 1);
     ok('Infantil: sugestões "Para você" só com títulos permitidos', await page.evaluate(async () => { const l = await (await import('./js/biblioteca.js')).forYou(); return l.every((x) => x.cert === 'L'); }));
     const r = await page.evaluate(async (o) => {
