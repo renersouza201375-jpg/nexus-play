@@ -10,6 +10,7 @@ import {
   netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, searchPeople, personTitles, peopleByName, classics, CAZETV, liveNow, liveOk, serials, officialTrailer, playableHere, clearSnapshotUsed, hasTable,
 } from './sources.js';
 import { openPlayer, resume, liveCheck } from './player.js';
+import { resumeVideo } from './meus-videos.js';
 import { audioLib, resumeAudio, searchAudio, radioTile } from './musica.js';
 import { SPORT_PAGES, snapshotNote } from './esportes.js';
 import { alerts, gameHref } from './avisos.js';
@@ -143,6 +144,7 @@ function resumeShelf() {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-resume]'); if (b) { const r = resume.get(b.dataset.resume); if (r) resumePlay(r); } });
 // Retoma o vídeo com tudo o que a ficha oferece: próximo capítulo, link oficial e ficha de origem
 export async function resumePlay(r) {
+  if (resumeVideo(r)) return;
   if (await resumeAudio(r)) return;
   const src = r.id?.startsWith('src:') ? r.id.slice(4) : '';
   if (src) {
