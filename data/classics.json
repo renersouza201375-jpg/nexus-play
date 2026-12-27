@@ -1889,6 +1889,215 @@
    "overview": "Um grupo de adolescentes barulhentos acampa na floresta e descobre que as criaturinhas de cogumelo dali não perdoam quem suja a mata.",
    "licenca": "cc",
    "credito": "Blender Foundation"
+  },
+  {
+   "id": "BeatTheDevil1953",
+   "file": "BeatTheDevil1954.mp4",
+   "title": "O Diabo Riu por Último",
+   "original": "Beat the Devil",
+   "year": 1953,
+   "minutes": 89,
+   "genre": "Aventura e comédia",
+   "fala": "en",
+   "overview": "Golpistas presos num porto italiano esperam o navio que os levará a uma terra rica em urânio, e ninguém confia em ninguém. Com Humphrey Bogart e Gina Lollobrigida."
+  },
+  {
+   "id": "dishonored_lady",
+   "file": "dishonored_lady.mp4",
+   "title": "Mulher Caluniada",
+   "original": "Dishonored Lady",
+   "year": 1947,
+   "minutes": 84,
+   "genre": "Drama e suspense",
+   "fala": "en",
+   "overview": "Uma editora de moda larga tudo para recomeçar com outro nome, até ser acusada de um assassinato. Com Hedy Lamarr."
+  },
+  {
+   "id": "heartbeat",
+   "file": "heartbeat.mp4",
+   "title": "Ao Bater de um Coração",
+   "original": "Heartbeat",
+   "year": 1946,
+   "minutes": 100,
+   "genre": "Comédia romântica",
+   "fala": "en",
+   "overview": "Uma jovem fugitiva entra numa escola de batedores de carteira em Paris e se apaixona por um diplomata. Com Ginger Rogers."
+  },
+  {
+   "id": "TheChase_",
+   "file": "TheChase.mp4",
+   "title": "A Senda do Temor",
+   "original": "The Chase",
+   "year": 1946,
+   "minutes": 85,
+   "genre": "Suspense",
+   "fala": "en",
+   "overview": "Um ex-marinheiro sem dinheiro vira motorista de um gângster e planeja fugir para Havana com a esposa dele. Com Robert Cummings e Peter Lorre."
+  },
+  {
+   "id": "The_Second_Woman_",
+   "file": "The_Second_Woman_.mp4",
+   "title": "A Segunda Mulher",
+   "original": "The Second Woman",
+   "year": 1950,
+   "minutes": 90,
+   "genre": "Suspense e drama",
+   "fala": "en",
+   "overview": "Um arquiteto sofre um azar atrás do outro e todos acham que ele está perdendo a razão. Só uma mulher desconfia de que há alguém por trás disso. Com Robert Young."
+  },
+  {
+   "id": "BlondeIce1948",
+   "file": "BlondeIce1948.mp4",
+   "title": "Blonde Ice",
+   "original": "Blonde Ice",
+   "year": 1948,
+   "minutes": 74,
+   "genre": "Suspense",
+   "fala": "en",
+   "overview": "Uma colunista social ambiciosa sobe na vida de casamento em casamento, e os homens em volta dela começam a morrer."
+  },
+  {
+   "id": "transatlantic_tunnel",
+   "file": "trans_atlantic_tunnel.mp4",
+   "title": "O Túnel",
+   "original": "The Tunnel",
+   "year": 1935,
+   "minutes": 93,
+   "genre": "Ficção científica",
+   "fala": "en",
+   "overview": "Um engenheiro dedica a vida a construir um túnel sob o oceano entre a Inglaterra e os Estados Unidos, e a obra cobra um preço da família dele."
+  },
+  {
+   "id": "dick_tracy_detctive",
+   "file": "dick_tracy_detective.mp4",
+   "title": "Dick Tracy, o Audacioso",
+   "original": "Dick Tracy",
+   "year": 1945,
+   "minutes": 61,
+   "genre": "Mistério e ação",
+   "fala": "en",
+   "overview": "O detetive Dick Tracy procura a ligação entre as vítimas de um criminoso com o rosto marcado por uma cicatriz."
+  },
+  {
+   "id": "Drums_in_the_Deep_South",
+   "file": "DrumsInTheDeepSouth.mp4",
+   "title": "Drums in the Deep South",
+   "original": "Drums in the Deep South",
+   "year": 1951,
+   "minutes": 86,
+   "genre": "Faroeste e guerra",
+   "fala": "en",
+   "overview": "Dois amigos dos tempos de academia militar acabam em lados opostos da Guerra Civil americana, disputando a mesma montanha."
+  },
+  {
+   "id": "private_buckaroo_ipod",
+   "file": "private_buckaroo.mp4",
+   "title": "Private Buckaroo",
+   "original": "Private Buckaroo",
+   "year": 1942,
+   "minutes": 67,
+   "genre": "Comédia musical",
+   "fala": "en",
+   "overview": "Um músico convocado para o Exército não quer cumprir ordens, até entender o que está em jogo. Com as Andrews Sisters e a orquestra de Harry James."
+  },
+  {
+   "id": "BehindGreenLights_high_Q_mp4",
+   "file": "Behind_Green_Lights.mp4",
+   "title": "Audácia de Criminoso",
+   "original": "Behind Green Lights",
+   "year": 1946,
+   "minutes": 62,
+   "genre": "Suspense",
+   "fala": "en",
+   "overview": "Um corpo aparece dentro de um carro na porta da delegacia, na véspera de uma eleição, e o tenente de plantão sofre pressão para achar logo um culpado."
+  },
+  {
+   "id": "under_california_stars",
+   "file": "under_california_stars.mp4",
+   "title": "Under California Stars",
+   "original": "Under California Stars",
+   "year": 1948,
+   "minutes": 72,
+   "genre": "Faroeste",
+   "fala": "en",
+   "overview": "Bandidos sequestram Trigger, o cavalo de Roy Rogers, e exigem resgate. Um menino do rancho sabe mais do que conta."
+  },
+  {
+   "id": "UnknownWorld",
+   "file": "UnknownWorld.mp4",
+   "title": "Mundo Desconhecido",
+   "original": "Unknown World",
+   "year": 1951,
+   "minutes": 74,
+   "genre": "Ficção científica",
+   "fala": "en",
+   "overview": "Com medo de uma guerra nuclear, cientistas descem ao interior da Terra numa máquina perfuradora em busca de um lugar seguro para viver."
+  },
+  {
+   "id": "tarzan_and_the_green_goddess",
+   "file": "tarzan_and_the_green_goddess.mp4",
+   "title": "Tarzan e a Deusa Verde",
+   "original": "Tarzan and the Green Goddess",
+   "year": 1938,
+   "minutes": 67,
+   "genre": "Aventura",
+   "fala": "en",
+   "overview": "Tarzan ajuda uma expedição a recuperar uma estátua antiga que guarda uma fórmula perigosa. Com Herman Brix, campeão olímpico."
+  },
+  {
+   "id": "Intolerance",
+   "file": "Intolerance_512kb.mp4",
+   "title": "Intolerância",
+   "original": "Intolerance: Love's Struggle Throughout the Ages",
+   "year": 1916,
+   "minutes": 176,
+   "genre": "Drama histórico mudo",
+   "fala": "mudo",
+   "overview": "Quatro histórias de épocas diferentes, da Babilônia ao século 20, mostram o que a intolerância faz às pessoas. Superprodução de D. W. Griffith."
+  },
+  {
+   "id": "AoRedorDoBrasilThomazReis1932Documentario",
+   "file": "Ao Redor do Brasil (Thomaz Reis, 1932, Documentário).mp4",
+   "title": "Ao Redor do Brasil",
+   "original": "Ao Redor do Brasil",
+   "year": 1932,
+   "minutes": 80,
+   "genre": "Documentário brasileiro mudo",
+   "fala": "mudo",
+   "overview": "Imagens das viagens da Comissão Rondon pelo Norte e pelo Centro-Oeste, com rios, fronteiras e povos indígenas."
+  },
+  {
+   "id": "NoPaizDasAmazonasJoaquimGonalvesDeAraajoESilvinoSantos1922Documentnrio",
+   "file": "No Paiz das Amazonas (Joaquim Gonçalves de Araújo e Silvino Santos, 1922, Documentário).mp4",
+   "title": "No País das Amazonas",
+   "original": "No País das Amazonas",
+   "year": 1922,
+   "minutes": 129,
+   "genre": "Documentário brasileiro mudo",
+   "fala": "mudo",
+   "overview": "Um grande retrato da Amazônia no começo do século 20: a borracha, a castanha, a pesca, as cidades e os povos da floresta. De Silvino Santos."
+  },
+  {
+   "id": "VenezaAmericanaUgoFalngolaEJ.Cambieri1924Documenttrio",
+   "file": "Veneza Americana (Ugo Falângola e J.Cambieri, 1924, Documentário).mp4",
+   "title": "Veneza Americana",
+   "original": "Veneza Americana",
+   "year": 1925,
+   "minutes": 69,
+   "genre": "Documentário brasileiro mudo",
+   "fala": "mudo",
+   "overview": "O Recife dos anos 1920 em plena transformação, com as obras do porto, as pontes e as ruas novas."
+  },
+  {
+   "id": "BerlinSymphonyofaGreatCity",
+   "file": "BERLIN_512kb.mp4",
+   "title": "Berlim: Sinfonia da Metrópole",
+   "original": "Berlin, Die Sinfonie der Großstadt",
+   "year": 1927,
+   "minutes": 62,
+   "genre": "Documentário mudo",
+   "fala": "mudo",
+   "overview": "Um dia inteiro na Berlim dos anos 1920, do amanhecer à noite, montado no ritmo de uma música."
   }
  ]
 }

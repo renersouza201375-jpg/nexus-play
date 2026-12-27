@@ -336,6 +336,25 @@ await Promise.all([
     await page.click('#sp-check'); await page.waitForFunction(() => [...document.querySelectorAll('[data-src=nexus] .st')].some((x) => /Respondeu agora/.test(x.textContent)));
     ok('Fontes: verificar agora consulta de verdade', true);
   }),
+  scene('Filmes longos', {}, async (page, st) => {
+    const mins = (sel) => page.$$eval(sel + ' .dur', (l) => l.map((x) => { const m = /(?:(\d+)h )?(\d+)\s?min/.exec(x.textContent); return (+m[1] || 0) * 60 + +m[2]; }));
+    const films = JSON.parse(fs.readFileSync(path.join(root, 'data/classics.json'), 'utf8')).films, names = films.map((f) => f.original.toLowerCase() + f.year);
+    ok('Grátis: nenhum filme repetido na lista', new Set(names).size === names.length, names.filter((n, i) => names.indexOf(n) !== i).join());
+    await page.goto(base); await page.waitForSelector('#h-free .card');
+    const home = await mins('#h-free'), cards = await page.locator('#h-free .card').count();
+    ok('Início: a primeira fileira é a de filmes grátis, só com longas e a duração à vista', cards > 100 && home.length === cards && Math.min(...home) >= 60 && await page.evaluate(() => document.querySelector('#main .shelf, #main .hero').closest('#h-free') !== null), `${cards} ${Math.min(...home)}`);
+    await page.locator('#h-free .card .poster').first().click(); await playing(page);
+    ok('Início: um toque no cartaz já começa o filme', st.video.length > 0 && page.url().replace(/#\/?$/, '') === base);
+    await page.evaluate(() => document.querySelector('.player').dispatchEvent(new CustomEvent('np:close')));
+    await page.locator('#h-free .card .meta').first().click(); await page.waitForSelector('#play');
+    ok('Início: o nome embaixo do cartaz abre a ficha', /#\/classico\//.test(page.url()));
+    await go(page, '#/gratis'); await page.waitForSelector('#pd .card');
+    const all = await mins('#pd'), first = all.findIndex((m) => m < 60);
+    ok('Grátis: os longas vêm antes e os curtas ficam separados no fim', first > 100 && all.slice(first).every((m) => m < 60) && (await page.locator('#pd .gtitle').count()) === 2, first);
+    await page.click('.chip[data-g=longos]'); ok('Grátis: filtro Mais de 1h30', Math.min(...await mins('#pd')) >= 90);
+    await go(page, '#/classico/Sintel'); await page.waitForSelector('.dinfo');
+    ok('Ficha: curta avisa que é curta', /Curta/.test(await page.locator('.dinfo .facts').textContent()), await page.locator('.dinfo .facts').textContent());
+  }),
   scene('Parceiros', {}, async (page, st) => {
     const f = { nome: 'Distribuidora Teste', autorizacao: 'Contrato 1', regioes: ['BR'] }, mk = (id, src, x = {}, fonte = f) => ({ id, title: 'Título ' + id, original: id, year: 2024, minutes: 1, genre: 'Drama', fala: 'pt', overview: '', src, fonte, ...x });
     await page.route('**/data/parceiros.json', (r) => r.fulfill({ json: { titulos: [

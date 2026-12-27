@@ -1,5 +1,5 @@
 // Cache do Nexus Play: app abre rápido e funciona com dados recentes mesmo sem rede.
-const SHELL = 'np-shell-v21', DATA = 'np-data-v5', IMG = 'np-img-v1', IMG_MAX = 500;
+const SHELL = 'np-shell-v22', DATA = 'np-data-v5', IMG = 'np-img-v1', IMG_MAX = 500;
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'js/config.js', 'js/sources.js', 'js/pages.js', 'js/player.js', 'js/fontes.js', 'js/motores.js', 'js/transmitir.js', 'js/puxar.js', 'js/esportes.js', 'js/conectores.js', 'js/planos.js', 'js/painel.js', 'js/musica.js', 'data/audio.json', 'data/audio-itens.json', 'data/parceiros.json', 'js/avisos.js', 'js/biblioteca.js', 'js/meus-videos.js', 'js/infantil.js', 'js/locadora.js', 'js/baixar.js', 'js/profile.js', 'js/diag.js', 'data/seeds.json', 'data/channels.json', 'data/classics.json', 'data/serials.json', 'data/sources.json', 'data/legendas.json', 'data/transmissoes.json', 'data/trailers.json', 'manifest.webmanifest', 'icons/icon.svg'];
 // Limite de imagens guardadas: sem ele, o cache cresce até encher a memória da TV
 let trimming = false;

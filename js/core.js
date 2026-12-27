@@ -158,6 +158,8 @@ export function ymdBR(offsetDays = 0) {
 }
 export const todayBR = () => ymdBR(0);
 export const yearOf = (d) => (d ? String(d).slice(0, 4) : '');
+/** Curta ou média: menos de 1 hora. Fica separado dos longas em todas as listas de filmes que tocam no app. */
+export const isShort = (x) => !!x.minutes && x.minutes < 60;
 export const fmtRuntime = (m) => (m ? (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}min` : `${m} min`) : '');
 
 /* ---------- Biblioteca do perfil: assistir depois, favoritos, assistidos e histórico ---------- */
@@ -229,6 +231,7 @@ export function card(item, { rank } = {}) {
     <div class="poster">${img}<span class="ph">${esc(item.title)}</span>
       ${rank ? `<span class="rank">${rank}</span>` : ''}
       ${a ? `<span class="badge ${a.cls}">${a.label}</span>` : ''}
+      ${item.kind === 'classic' && item.minutes ? `<span class="dur">${isShort(item) ? 'Curta · ' : ''}${fmtRuntime(item.minutes)}</span>` : ''}
     </div>
     <div class="meta"><b>${esc(item.title)}</b><small>${esc([item.year, item.platform].filter(Boolean).join(' · '))}</small></div>
   </a>`;

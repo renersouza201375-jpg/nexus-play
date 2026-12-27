@@ -6,7 +6,7 @@ Plataforma de streaming com curadoria familiar, identidade preta e dourada, que 
 
 | Menu | O que tem |
 |---|---|
-| Início | Destaques (Vingadores: Doutor Destino, Duna: Parte Três), jogos ao vivo, continuar assistindo, séries em alta, Universo Chicago, Marvel, Em alta nas plataformas |
+| Início | Primeira fileira com todos os longas grátis (um toque no cartaz já começa o filme), destaques (Vingadores: Doutor Destino, Duna: Parte Três), jogos ao vivo, continuar assistindo, séries em alta, Universo Chicago, Marvel, Em alta nas plataformas |
 | Filmes | 14 prateleiras (cinema, próximos, recentes, populares, mais bem avaliados, aventura, ação moderada, ficção científica, comédia, drama, suspense, documentários, familiares, animações), filtros de categoria, gênero, disponibilidade, ano e ordem, busca |
 | Locadora | Filmes que uma loja oficial aluga no Brasil (Apple TV, Prime Video, Claro tv+), por loja, gênero e ordem. O botão Alugar abre a loja: pagamento, preço e reprodução são dela (`js/locadora.js`) |
 | Séries | 14 prateleiras (em alta, Netflix, Chicago, Marvel, policiais, médicas, investigação, ação e aventura, históricas, ficção científica, familiares, documentais, outras plataformas, seleção de qualidade), filtros de plataforma e situação, busca; ficha com temporadas, episódios, elenco, classificação, plataforma e botão Assistir |
