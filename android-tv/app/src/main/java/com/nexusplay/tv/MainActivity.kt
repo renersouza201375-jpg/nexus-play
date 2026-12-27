@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private val localStart = "https://appassets.androidplatform.net/assets/www/index.html"
     private var usingLocal = false
     private var isTv = false
+    private var cast: CastBridge? = null
     private fun tvUrl(u: String) = if (isTv) "$u${if (u.contains('?')) "&" else "?"}tv=1" else u
 
     /**
@@ -101,6 +102,8 @@ class MainActivity : AppCompatActivity() {
             if (isTv) userAgentString = "$userAgentString NexusPlayTV/${BuildConfig.VERSION_NAME}"
         }
         web.addJavascriptInterface(Bridge(), "NexusAndroid")
+        // Enviar para a TV: só no celular e tablet. Um defeito aqui nunca impede o app de abrir.
+        if (!isTv) try { cast = CastBridge(this, web, root) { isInternal(it) } } catch (t: Throwable) { android.util.Log.w("NexusPlay", "Cast: ${t.message}") }
         web.isFocusable = true
         web.isFocusableInTouchMode = true
         web.setBackgroundColor(0xFF0A0A0B.toInt())
@@ -203,5 +206,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }
     override fun onPause() { super.onPause(); web.onPause() }
-    override fun onResume() { super.onResume(); web.onResume() }
+    override fun onResume() { super.onResume(); web.onResume(); cast?.sendState() }
+    override fun onDestroy() { cast?.release(); super.onDestroy() }
 }

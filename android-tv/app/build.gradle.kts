@@ -19,8 +19,8 @@ android {
         applicationId = "com.nexusplay.tv"
         minSdk = 24          // Android 7.0+ (exigido pela biblioteca de faixa etária); Fire OS 6+
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
         // Site publicado: a TV recebe as atualizações na hora. Sem internet, usa a cópia embutida no APK.
         buildConfigField("String", "REMOTE_URL", "\"https://renersouza201375-jpg.github.io/nexus-play/\"")
     }
@@ -68,6 +68,8 @@ dependencies {
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.12.1")
+    // Enviar para a TV (Google Cast). Só é usado no celular; na TV e em aparelhos sem Google Play fica desligado.
+    implementation("com.google.android.gms:play-services-cast-framework:22.1.0")
     // Faixa etária da Google Play (ECA Digital). Versão conferida nas notas de versão oficiais (nov/2026).
     implementation("com.google.android.play:age-signals:0.0.6")
 }

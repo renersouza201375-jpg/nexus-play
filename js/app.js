@@ -8,6 +8,7 @@ import { playerTest } from './diag.js';
 import * as E from './esportes.js';
 import { sourcesPage } from './painel.js';
 import { alerts } from './avisos.js';
+import { startTV } from './transmitir.js';
 
 const NAV = [
   ['inicio', 'Início', '#/', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
@@ -189,4 +190,5 @@ window.NexusPlayer = openPlayer;
 shell();
 loadCatalog().finally(route);
 alerts.start();
+startTV((now) => openPlayer(now.source, { title: now.title, poster: now.poster, itemHref: now.href }));
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

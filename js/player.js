@@ -4,6 +4,7 @@ import { $, $$, esc, storage, toast, history } from './core.js';
 import { usableSources, providerOf, formatOf, formatName, health, classify, investigate, PROBLEMS } from './fontes.js';
 import { attach, toVtt } from './motores.js';
 import { canWatch } from './planos.js';
+import { tv, tvControl, tvName, showButton, prepare, pickTV, sendToTV, airplay, publicUrl, refreshBar, castIcon } from './transmitir.js';
 
 let ytReady;
 function loadYT() {
@@ -42,6 +43,15 @@ export const resume = {
   save(r) { const l = this.all().filter((x) => x.id !== r.id); if (r.t > 5 && r.t < r.d - 10) l.unshift(r); storage.set('np:resume', l.slice(0, 30)); },
 };
 
+// O que toca na TV também entra em "Continuar assistindo", com o player aberto ou não
+let tvSaved = 0;
+tv.on((ev) => {
+  const n = tv.now;
+  if (!n || (ev === 'state' && (!tv.playing || Date.now() - tvSaved < 10000)) || !(tv.duration > 0) || !(tv.time > 5)) return;
+  tvSaved = Date.now();
+  resume.save({ id: n.id, t: tv.time, d: tv.duration, title: n.title, poster: n.poster, href: n.href, source: n.source, at: Date.now() });
+});
+
 /**
  * openPlayer(fonte, { title, poster, itemHref, fallback, next })
  * fonte: { youtube: 'id' } | { youtubeChannel: 'id' } | { src, quality: 480, tracks: [{ src, lang, label, default }], live }
@@ -60,7 +70,7 @@ export async function openPlayer(source, meta = {}) {
   box.innerHTML = `
     <div class="stage" id="pl-stage"></div>
     <div class="pl-ui">
-      <div class="pl-top"><button class="pbtn" data-a="back" aria-label="Voltar">‹ Voltar</button><h3>${esc(meta.title || '')}</h3>${live ? '<span class="tag live">AO VIVO</span>' : ''}</div>
+      <div class="pl-top"><button class="pbtn" data-a="back" aria-label="Voltar">‹ Voltar</button><h3>${esc(meta.title || '')}</h3>${live ? '<span class="tag live">AO VIVO</span>' : ''}${showButton() ? `<button class="pbtn cast" data-a="tv">${castIcon}<span>Enviar para a TV</span></button>` : ''}</div>
       <div class="pl-msg" hidden></div>
       <div class="pl-bottom">
         <div class="pl-bar" tabindex="0" role="slider" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
@@ -90,7 +100,7 @@ export async function openPlayer(source, meta = {}) {
 
   // Adaptador comum
   let api = null;
-  let timer, noStart, closed = false, ticks = 0, watch = () => {};
+  let timer, noStart, closed = false, ticks = 0, watch = () => {}, offTV = () => {}, castHere = null;
   // Guarda o ponto do vídeo. Se o vídeo nem chegou a tocar (erro, fechou antes), o ponto salvo antes continua valendo.
   const persist = () => {
     try {
@@ -106,14 +116,14 @@ export async function openPlayer(source, meta = {}) {
   const close = () => {
     if (closed) return;
     closed = true;
-    clearInterval(timer); clearTimeout(noStart); clearTimeout(hideT);
+    clearInterval(timer); clearTimeout(noStart); clearTimeout(hideT); offTV();
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('pagehide', persist);
     persist();
     try { api?.destroy(); } catch {}
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.body.classList.remove('noscroll');
-    box.remove(); prevFocus?.focus?.();
+    box.remove(); prevFocus?.focus?.(); refreshBar();
   };
   box.addEventListener('np:close', close);
 
@@ -146,11 +156,22 @@ export async function openPlayer(source, meta = {}) {
     pickMenu('Fonte do vídeo', api?.sourceItems?.() || [], p ? `<dl><dt>Fornecedor</dt><dd>${esc(p.name)}</dd><dt>Formato</dt><dd>${esc(formatName(formatOf(s)))}</dd><dt>Situação</dt><dd>${esc(st)}</dd><dt>Autorização</dt><dd>${esc(s.auth || p.auth)}</dd></dl>` : '<p>Fonte não autorizada.</p>');
   };
 
+  // Enviar para a TV: só vídeos diretos. O YouTube não permite, então a pessoa envia pelo próprio YouTube
+  const tvMenu = async () => {
+    if (source.youtube || live) return pickMenu('Enviar para a TV', [], `<p>Este vídeo é do YouTube, que só pode ser enviado pelo aplicativo dele. Abra o vídeo lá e toque no ícone ${castIcon} de transmitir.</p>${fallback ? `<a class="pbtn" href="${esc(fallback)}" target="_blank" rel="noopener">${/youtube\.com|youtu\.be/.test(fallback) ? 'Abrir no YouTube' : 'Abrir no site oficial'}</a>` : ''}`);
+    if (!castHere) return;
+    if (box.classList.contains('on-tv')) return pickMenu('Na TV: ' + tvName(), [{ label: 'Continuar neste aparelho', run: () => castHere.back() }, { label: 'Parar na TV', run: () => { castHere.leave(); tvControl.stop(); close(); } }]);
+    const vv = $('video', box);
+    if (airplay(vv)) return vv.webkitShowPlaybackTargetPicker();
+    if (await pickTV() && !closed && !box.classList.contains('on-tv')) castHere.go();
+  };
+
   // Botões e teclas ligados antes de carregar a fonte: Voltar funciona mesmo se o YouTube demorar
   const act = (a) => {
     if (a === 'back') return close();
     if (a === 'retry') { close(); return openPlayer(source, meta); }
     if (a === 'source') return sourceMenu();
+    if (a === 'tv') return tvMenu();
     if (a === 'next' && meta.next) { close(); return meta.next.run(); }
     if (a === 'tapplay') { box.dispatchEvent(new Event('np:tapplay')); return; }
     if (a === 'full') {
@@ -168,7 +189,7 @@ export async function openPlayer(source, meta = {}) {
     if (a === 'voldown') { api.vol(api.vol() - 10); toast('Volume ' + Math.round(api.vol()) + '%'); }
     if (a === 'mute') { api.mute(); toast(api.muted() ? 'Som desligado' : 'Som ligado'); }
     if (a === 'quality') return pickMenu('Qualidade', api.qualityItems?.());
-    if (a === 'cc' && api.textItems) { const l = api.textItems(); return l.length > 1 ? pickMenu('Legendas', l) : toast('Sem legendas para este vídeo'); }
+    if (a === 'cc' && api.textItems) { const l = api.textItems(); return l.length > 1 ? pickMenu('Legendas', l) : toast(box.classList.contains('on-tv') ? 'As legendas ainda não vão para a TV' : 'Sem legendas para este vídeo'); }
     if (a === 'audio') return pickMenu('Faixa de áudio', api.audioItems?.());
     if (a === 'cc') { const on = api.cc(); toast(on ? 'Legendas ativadas' : 'Legendas desativadas'); }
     tick();
@@ -182,7 +203,7 @@ export async function openPlayer(source, meta = {}) {
     if (e.key === 'MediaPlay') api?.play(); if (e.key === 'MediaPause' || e.key === 'MediaStop') api?.pause();
     if (e.key === 'MediaRewind') act('rew'); if (e.key === 'MediaFastForward') act('fwd');
   }, true);
-  playBtn.focus();
+  playBtn.focus(); refreshBar();
   try { if (document.documentElement.classList.contains('tv') && !window.NexusAndroid) box.requestFullscreen?.().catch(() => {}); } catch {}
 
   // Histórico: entra só o que tocou de verdade no app (trailers ficam de fora)
@@ -237,6 +258,7 @@ export async function openPlayer(source, meta = {}) {
       const refresh = () => { if (!api) return; mark('quality', api.qualityItems().length > 1); mark('audio', api.audioItems().length > 1); };
       const name = (s) => [providerOf(s).name + (s.mirror ? ' (outro servidor)' : ''), s.quality ? s.quality + 'p' : ''].filter(Boolean).join(', ');
       const here = () => { return v?.currentTime > 1 ? v.currentTime : pos; };
+      const files = [...new Map(list.filter((x) => x.quality && !x.mirror).map((x) => [x.quality, x])).values()].sort((a, b) => b.quality - a.quality);
 
       // Troca de fonte: guarda o ponto, desliga a anterior e recomeça de onde estava
       const open = (s, note) => {
@@ -286,7 +308,6 @@ export async function openPlayer(source, meta = {}) {
         waitStart();
         eng = attach(v, s, { ready: () => { if (live2()) tryPlay(); }, error: (raw) => { if (live2()) fail(raw); }, change: () => { if (live2()) refresh(); } });
         const useSource = (o) => () => { if (o.src === cur.src) return; persist(); pos = here(); tried.clear(); first = null; open(o, 'Trocando de fonte…'); };
-        const files = [...new Map(list.filter((x) => x.quality && !x.mirror).map((x) => [x.quality, x])).values()].sort((a, b) => b.quality - a.quality);
         const side = s.tracks || [];
         api = {
           source: () => cur,
@@ -372,7 +393,48 @@ export async function openPlayer(source, meta = {}) {
         if (!api || !started || v.paused || v.ended || v.seeking) { stall = 0; return; }
         if (v.currentTime !== last) { last = v.currentTime; stall = 0; } else if (++stall >= 40) fail({ kind: 'interrompida' });
       };
-      open(list[0]);
+
+      // Na TV: o vídeo daqui para, a TV baixa direto da fonte e estes botões viram o controle remoto
+      const tvTried = new Set();
+      const tvText = (t, again) => { msg.hidden = false; msg.innerHTML = `<p>${esc(t)}</p>${again ? '<button class="pbtn main" data-a="next"></button>' : ''}`; if (again) { const b = $('[data-a=next]', msg); b.textContent = '▶ ' + meta.next.label; b.focus(); } };
+      const attachTV = () => {
+        ++gen; clearTimeout(noStart); pos = here(); eng?.destroy(); eng = null; v?.remove(); v = null; started = false;
+        box.classList.add('on-tv'); $('[data-a=tv] span', box).textContent = 'Na TV: ' + tvName();
+        $('#pl-stage', box).style.backgroundImage = meta.poster ? `url("${encodeURI(meta.poster)}")` : '';
+        api = {
+          source: () => cur, play: tvControl.play, pause: tvControl.pause, paused: () => !tv.playing || tv.paused, time: () => tv.time, duration: () => tv.duration, buffered: () => 0,
+          seek: tvControl.seek, vol: (x) => { if (x == null) return tv.volume * 100; tvControl.vol(x / 100); }, mute: tvControl.mute, muted: () => tv.muted,
+          qualityItems: () => (files.length > 1 ? files.map((o) => ({ label: o.quality + 'p', on: o.src === cur.src, run: () => { if (o.src !== cur.src) { tvTried.clear(); playOnTV(o, tv.time); } } })) : []),
+          audioItems: () => [], textItems: () => [], sourceItems: () => [], destroy: () => {},
+        };
+        refresh();
+        offTV(); offTV = tv.on((ev) => {
+          if (closed) return;
+          if (ev === 'disconnected') { toast('A TV foi desconectada'); return backHere(true); }
+          if (ev === 'ended') { watched(true); return tvText(meta.next ? 'Fim do capítulo.' : 'Fim do vídeo.', !!meta.next); }
+          if (ev === 'error') return tvFailed();
+          if (tv.playing) tvText(`${tv.paused ? 'Pausado' : 'Tocando'} na TV: ${tvName()}`);
+        });
+      };
+      const playOnTV = async (s, at) => {
+        cur = s; tvTried.add(s.src); if (!api || !box.classList.contains('on-tv')) attachTV();
+        tvText(`Enviando para a TV: ${tvName()}…`); log(`Enviando para a TV: ${name(s)}, ${formatName(formatOf(s))}`);
+        try { await sendToTV(s, { id, title: meta.title, poster: meta.poster, href: meta.itemHref, source }, at); if (!closed) { watched(); log('Tocando na TV'); } } catch (e) { log('A TV recusou o vídeo: ' + e.message); if (!closed && box.classList.contains('on-tv')) tvFailed(); }
+      };
+      // A TV não tocou: tenta as outras fontes autorizadas e, sem nenhuma, volta para este aparelho
+      const tvFailed = () => {
+        const next = list.find((x) => !tvTried.has(x.src)), at = tv.time || pos;
+        if (next) return playOnTV(next, at);
+        pos = at; toast('A TV não conseguiu tocar este vídeo'); backHere(false); tvControl.stop();
+      };
+      const leaveTV = () => { offTV(); offTV = () => {}; box.classList.remove('on-tv'); $('#pl-stage', box).style.backgroundImage = ''; $('[data-a=tv] span', box).textContent = 'Enviar para a TV'; api = null; };
+      const backHere = (keepTime) => { if (keepTime && tv.time > 1) pos = tv.time; leaveTV(); tvTried.clear(); tried.clear(); first = null; open(cur, 'Continuando neste aparelho…'); };
+      castHere = { go: () => { persist(); playOnTV(cur, here()); }, back: () => { backHere(true); tvControl.stop(); }, leave: leaveTV };
+      if (tv.connected && showButton()) {
+        // Já ligado à TV: se é o mesmo vídeo, só retoma o controle; se é outro, manda o novo
+        const same = tv.now?.id === id && list.find((s) => tv.now.src === publicUrl(s.src));
+        if (same) { cur = same; attachTV(); tvText(`${tv.paused ? 'Pausado' : 'Tocando'} na TV: ${tvName()}`); } else playOnTV(list[0], start);
+      } else { prepare(); open(list[0]); }
     }
   } catch (e) {
     if (closed) return close;
