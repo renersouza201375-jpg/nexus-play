@@ -596,14 +596,14 @@ const ownSubs = () => (lgP ||= fetch('data/legendas.json').then((r) => r.json())
 const archiveInfo = () => Promise.all([archiveFile(), ownSubs()]).then(([d, own]) => { const items = { ...d.items }; for (const id in own) if (items[id]) items[id] = { ...items[id], own: own[id] }; return items; });
 const LANGS = { pt: 'Português', en: 'Inglês' };
 export const archiveChecked = () => archiveFile().then((d) => d.updated || '');
-/** Fonte para o player: a melhor qualidade primeiro e as outras como alternativa. Em conexão lenta ou com economia de dados, a menor primeiro. */
+/** Fonte para o player: a melhor qualidade primeiro e as outras como alternativa. Com economia de dados ligada, a menor primeiro. */
 export function archiveSource(id, file, info) {
   const own = (info?.own || []).map((t) => ({ src: 'data/legendas/' + encodeURIComponent(t.file), lang: t.lang, label: LANGS[t.lang] + (t.auto ? (t.lang === 'pt' ? ' (tradução automática)' : ' (automática)') : '') }));
   // A automática do acervo só entra no idioma que ainda não tem legenda nossa
   const tracks = [...own, ...(info?.subs || []).filter((t) => !own.some((o) => o.lang === t.lang)).map((t) => ({ src: `https://archive.org/cors/${encodeURIComponent(id)}/${encodeURIComponent(t.file)}`, lang: t.lang, label: 'Inglês (automática)' }))];
   let list = (info?.versions || [{ file }]).map((v) => ({ src: download(id, v.file), quality: v.h || undefined, rate: v.s ? +(v.mb * 8.39 / v.s).toFixed(2) : undefined, tracks, auth: authText(info) }));
-  const net = navigator.connection;
-  if (net?.saveData || (net?.downlink && net.downlink < 2)) list = lightFirst(list);
+  // A estimativa de velocidade do navegador (downlink) erra com internet boa; se faltar velocidade, o player baixa a qualidade sozinho
+  if (navigator.connection?.saveData) list = lightFirst(list);
   return { key: download(id, file), ...list[0], alternatives: list.slice(1) };
 }
 // Sem vídeo no acervo: a ficha continua, mas sem PLAY

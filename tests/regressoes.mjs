@@ -155,6 +155,7 @@ await Promise.all([
     ok('Player: Voltar fecha', (await page.locator('.player').count()) === 0);
   }),
   scene('Fontes: troca automática', {}, async (page, st) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { downlink: 0.5 } })); // estimativa errada do navegador não pode baixar a qualidade
     await page.goto(base + '#/classico/The_General_Buster_Keaton'); await page.click('#play'); await playing(page);
     ok('Fontes: começa pelo servidor rápido do acervo', /\.ca\.archive\.org\/.*The_General\.mp4$/.test(await srcOf(page)), await srcOf(page));
     await page.click('.player [data-a=back]');
