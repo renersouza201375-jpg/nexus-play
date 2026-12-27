@@ -490,3 +490,9 @@ body.has-mini{padding-bottom:70px}
 .player.mini .pl-top,.player.is-embed .pl-top{flex-wrap:nowrap}.player.is-embed .pl-top h3{order:0;flex:1 1 0}
 body.has-mini #tvbar{bottom:84px}
 @media (max-width:860px){body.has-mini #tvbar{bottom:calc(146px + env(safe-area-inset-bottom))}}
+
+/* ---------- Pessoas e pesquisa ---------- */
+a.person{color:inherit;text-decoration:none;display:block;border-radius:12px}a.person:hover b{color:var(--gold2)}a.person:hover img,a.person:focus-visible img,a.person:focus-visible .ph{border-color:var(--gold)}a.person:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.who-head{align-items:center;justify-content:flex-start;gap:20px}.who-head img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);flex:none}
+.qcast{padding-inline:var(--pad)}.facts a{color:var(--gold2)}
+.sform{display:flex;gap:10px;margin-bottom:22px;max-width:720px}.sform input{flex:1;min-width:0;min-height:48px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:inherit}

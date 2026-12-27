@@ -9,6 +9,9 @@ console.log('Séries:', tv.length, JSON.stringify(Object.fromEntries(count(tv.ma
 console.log('Prateleiras:', JSON.stringify(Object.fromEntries(Object.entries(d.shelves).map(([k, v]) => [k, v.length]))));
 console.log('Cartazes dos filmes do app:', Object.keys(d.posters).length);
 console.log('Índice:', Math.round(fs.statSync(dir + 'index.json').size / 1024), 'KB');
+const pp = Object.values(JSON.parse(fs.readFileSync(dir + 'people.json', 'utf8')));
+const find = (n) => { const x = pp.find((p) => p.n === n); return `${n}: ${x ? `${(x.a || []).length} filmes no elenco, ${(x.d || []).length} dirigidos, ${(x.s || []).length} séries` : 'não está no catálogo'}`; };
+console.log('Pessoas:', pp.length, Math.round(fs.statSync(dir + 'people.json').size / 1024), 'KB |', ['Tom Hanks', 'Steven Spielberg', 'Christopher Nolan', 'Fernanda Montenegro', 'Wagner Moura', 'Selton Mello'].map(find).join('; '));
 let total = 0; const names = [];
 for (const k of ['movie', 'tv']) for (const f of fs.readdirSync(dir + k)) {
   const t = fs.readFileSync(dir + k + '/' + f, 'utf8'); total += t.length;

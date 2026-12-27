@@ -385,6 +385,25 @@ await Promise.all([
     await go(page, '#/canal/cultura'); await page.waitForSelector('#yt-now p');
     ok('TV: canal sem confirmação de ao vivo não mostra PLAY enquanto verifica', !(await page.locator('.chhead .acts').textContent()).includes('▶'));
   }),
+  scene('Pessoas', {}, async (page, st) => {
+    await page.goto(base + '#/busca/avila'); await page.waitForSelector('.qcast .person');
+    ok('Pessoas: busca acha ator sem acento e pelo sobrenome', /José Ávila/.test(await page.locator('.qcast').textContent()) && (await page.locator('.qcast .person').count()) === 1);
+    await page.click('.qcast .person'); await page.waitForSelector('.who-head h1');
+    ok('Pessoas: página mostra os títulos da pessoa', /José Ávila/.test(await page.locator('.who-head').textContent()) && (await page.locator('.grid .card').count()) > 5);
+    await page.locator('.grid .card').first().click(); await page.waitForSelector('.dinfo a[href="#/pessoa/72"]'); await page.waitForSelector('a.person[href="#/pessoa/73"]');
+    ok('Pessoas: ficha do filme liga elenco e direção', true);
+    await page.click('.dinfo a[href="#/pessoa/72"]'); await page.waitForFunction(() => /Diretora/.test(document.querySelector('.who-head h1')?.textContent));
+    ok('Pessoas: diretora aparece com os filmes que dirigiu, e a equipe de som fica de fora', (await page.locator('.gtitle').first().textContent()) === 'Direção' && !JSON.parse(fs.readFileSync(path.join(root, 'data/tmdb/people.json'), 'utf8'))[74]);
+    await page.evaluate(() => localStorage.setItem('np:settings', JSON.stringify({ maxCertification: '10' }))); await go(page, '#/pessoa/71'); await page.waitForSelector('.empty');
+    ok('Pessoas: perfil infantil não vê títulos acima da idade', (await page.locator('.card').count()) === 0);
+    await go(page, '#/pessoa/999999'); await page.waitForFunction(() => /não está no catálogo/.test(document.querySelector('#main').textContent));
+    await go(page, '#/busca/serie do dia 2'); await page.waitForSelector('text=Na TV hoje');
+    ok('Busca: programa de TV de hoje aparece com horário', /\d\d:\d\d/.test(await page.locator('.chgrid').first().textContent()));
+    await go(page, '#/busca'); await page.waitForSelector('.sform');
+    ok('Busca: guarda as últimas buscas', (await page.locator('.acts a').allTextContents()).join() === 'serie do dia 2,avila'); await page.click('#q-clear');
+    ok('Busca: apaga as últimas buscas', (await page.evaluate(() => localStorage.getItem('np:buscas'))) === '[]');
+    ok('Pessoas: nenhuma chamada direta ao TMDB sai do aparelho', st.tmdb === 0, st.tmdb);
+  }),
   scene('Avisos', {}, async (page) => {
     await page.addInitScript(() => { if (!localStorage.getItem('np:avisos')) localStorage.setItem('np:avisos', JSON.stringify([{ id: 'bra.1:1', title: 'Casa x Fora', league: 'Brasileirão', at: new Date(Date.now() + 10 * 60e3).toISOString() }, { id: 'bra.1:2', title: 'Longe', at: new Date(Date.now() + 5 * 3600e3).toISOString() }])); });
     await page.goto(base); await page.waitForSelector('.aviso');

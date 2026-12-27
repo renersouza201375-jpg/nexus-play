@@ -277,6 +277,46 @@ export async function searchAll(q) {
   return [...a.filter((x) => !twins.has(x.id)), ...b];
 }
 
+/* ======================= Pessoas: atores e diretores ======================= */
+let ppP = null;
+// Com o catálogo pronto, data/tmdb/people.json; com chave neste aparelho, a própria API do TMDB
+const peopleFile = () => (ppP ||= fetch('data/tmdb/people.json').then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch((e) => { ppP = null; throw e; }));
+const allowedMovies = (ids) => (ids || []).map((i) => cat?.movies?.[i]).filter((m) => m && certAllowed(m.cert));
+const allowedTv = (ids) => (ids || []).map((i) => cat?.tv?.[i]).filter((t) => t && certAllowed(t.cert));
+function fromFile(id, x) {
+  const item = (m) => movieItem(m), t = (y) => tmdbTvItem(y), acts = allowedMovies(x.a).map(item), dir = allowedMovies(x.d).map(item), tv = allowedTv([...new Set([...(x.s || []), ...(x.c || [])])]).map(t);
+  return { id, name: x.n, img: tmdb.img(x.p, 'w185'), acts, dir, tv, total: new Set([...acts, ...dir, ...tv].map((y) => y.id)).size, role: dir.length > acts.length + tv.length ? 'Direção' : dir.length ? 'Elenco e direção' : 'Elenco' };
+}
+/** Pessoas cujo nome combina com a busca, só com títulos liberados para o perfil. */
+export async function searchPeople(q) {
+  const n = norm(q); if (n.length < 3) return [];
+  if (tmdb.key()) {
+    const d = await tmdb.get('search/person', { query: q, include_adult: false }, C.search);
+    return (d?.results || []).filter((p) => !p.adult && p.known_for?.length).slice(0, 12).map((p) => ({ id: p.id, name: p.name, img: tmdb.img(p.profile_path, 'w185'), role: p.known_for_department === 'Directing' ? 'Direção' : 'Elenco', total: 0 }));
+  }
+  const words = n.split(/\s+/);
+  return Object.entries(await peopleFile()).filter(([, x]) => { const w = norm(x.n).split(/[\s-]+/); return words.every((a) => w.some((b) => b.startsWith(a))); })
+    .map(([id, x]) => fromFile(id, x)).filter((p) => p.total).sort((a, b) => (norm(b.name) === n) - (norm(a.name) === n) || b.total - a.total).slice(0, 12);
+}
+/** Filmes e séries de uma pessoa. null = não está no catálogo. */
+export async function personTitles(id) {
+  if (!/^\d+$/.test(id)) return null;
+  if (!tmdb.key()) { const x = (await peopleFile())[id]; return x ? fromFile(id, x) : null; }
+  const p = await tmdb.get('person/' + id, { append_to_response: 'movie_credits,tv_credits' }, C.details);
+  if (!p || p.adult) return null;
+  const pop = (l) => [...new Map((l || []).filter((m) => m.poster_path).map((m) => [m.id, m])).values()].sort((a, b) => b.popularity - a.popularity).slice(0, 40);
+  const acts = pop(p.movie_credits?.cast).filter(okMovie).map((m) => movieItem(m)), dir = pop((p.movie_credits?.crew || []).filter((c) => c.job === 'Director')).filter(okMovie).map((m) => movieItem(m));
+  const tv = pop(p.tv_credits?.cast).filter((t) => !(t.genre_ids || []).some((g) => [10763, 10764, 10767].includes(g))).map((t) => tmdbTvItem(t));
+  return { id, name: p.name, img: tmdb.img(p.profile_path, 'w185'), acts, dir, tv, total: acts.length + dir.length + tv.length, role: p.known_for_department === 'Directing' ? 'Direção' : 'Elenco' };
+}
+/** Nome -> id de quem está no catálogo, para ligar o elenco de uma ficha à página da pessoa. */
+export async function peopleByName(names) {
+  if (tmdb.key()) return {};
+  const want = new Map(names.map((n) => [norm(n), n])), out = {};
+  for (const [id, x] of Object.entries(await peopleFile())) { const n = want.get(norm(x.n)); if (n && !out[n]) out[n] = id; }
+  return out;
+}
+
 /* ======================= ESPN (placares) ======================= */
 export const LEAGUE_GROUPS = [
   { id: 'brasil', name: 'Futebol brasileiro', leagues: [

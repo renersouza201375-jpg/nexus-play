@@ -36,7 +36,7 @@ function shell() {
   <header class="top">
     <a class="logo" href="#/" aria-label="Nexus Play, início"><span>NEXUS</span><b>PLAY</b></a>
     <nav class="mainnav" aria-label="Menu principal">${NAV.map(([id, t, h, d]) => `<a href="${h}" data-route="${id}" data-nav>${icon(d)}<span>${t}</span></a>`).join('')}</nav>
-    <form class="gsearch" role="search" id="gsearch"><input id="gq" type="search" placeholder="Buscar filmes, séries, canais, times" aria-label="Busca global" autocomplete="off" enterkeyhint="search"><button aria-label="Buscar">${icon('M10 3a7 7 0 105 12l5 5 1.5-1.5-5-5A7 7 0 0010 3z')}</button></form>
+    <form class="gsearch" role="search" id="gsearch"><input id="gq" type="search" placeholder="Buscar filmes, atores, séries, canais" aria-label="Busca global" autocomplete="off" enterkeyhint="search"><button aria-label="Buscar">${icon('M10 3a7 7 0 105 12l5 5 1.5-1.5-5-5A7 7 0 0010 3z')}</button></form>
     <a class="who" href="#/perfil" data-nav title="Perfil">${esc(prof?.name?.[0] || '?')}</a>
   </header>
   <main id="main" tabindex="-1"></main>
@@ -61,7 +61,7 @@ function shell() {
 const ROUTES = {
   '': ['inicio', P.home], filmes: ['filmes', P.movies], filme: ['filmes', P.movie], series: ['series', P.series], serie: ['series', P.serie],
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases], musica: ['musica', music], audio: ['musica', audioItem],
-  'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], config: ['', P.settings], 'em-alta': ['', P.trending],
+  'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], pessoa: ['', P.person], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
   classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], gratis: ['filmes', P.publicDomain], fontes: ['', sourcesPage], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
 };

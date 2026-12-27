@@ -68,6 +68,11 @@ Onde fica cada parte:
 - `js/planos.js`: base para planos, anúncios e comissões. Hoje só existe o plano gratuito: nada é cobrado e nenhum link é de afiliado.
 - `node tests/fontes-reais.mjs`: toca cada vídeo pela internet, sem simulação.
 
+## Pesquisa
+
+- `#/busca`: títulos, atores e diretores, canais, programas da TV de hoje (TVmaze), rádios, podcasts, audiolivros e jogos. As últimas buscas ficam só no aparelho (`np:buscas`).
+- `#/pessoa/<id>`: filmes dirigidos, filmes no elenco e séries. Vem de `data/tmdb/people.json`, gerado por `scripts/build-catalog.mjs`, e respeita a classificação do perfil.
+
 ## Música e áudio
 
 - `js/musica.js`: página Música (rádios, podcasts, audiolivros, música livre e busca nos serviços pagos). Tudo toca em `js/player.js` no modo áudio, que pode ser minimizado e continua com a tela apagada.
