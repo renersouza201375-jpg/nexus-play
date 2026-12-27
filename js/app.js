@@ -11,6 +11,7 @@ import { alerts } from './avisos.js';
 import { music, audioItem } from './musica.js';
 import { library } from './biblioteca.js';
 import { kidsHome } from './infantil.js';
+import { locadora } from './locadora.js';
 import { startTV } from './transmitir.js';
 import { startPull } from './puxar.js';
 import { savingVideo } from './meus-videos.js';
@@ -18,6 +19,7 @@ import { savingVideo } from './meus-videos.js';
 const NAV = [
   ['inicio', 'Início', '#/', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'],
   ['filmes', 'Filmes', '#/filmes', 'M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4'],
+  ['locadora', 'Locadora', '#/locadora', 'M3 9a3 3 0 000 6v4h18v-4a3 3 0 010-6V5H3zM14 5v14'],
   ['series', 'Séries', '#/series', 'M3 6h18v12H3zM8 21h8M12 18v3'],
   ['tv', 'TV ao vivo', '#/tv', 'M2 7h20v13H2zM7 2l5 5 5-5'],
   ['esportes', 'Esportes', '#/esportes', 'M12 2a10 10 0 100 20 10 10 0 000-20zM12 7l4 3-1.5 5h-5L8 10z'],
@@ -50,7 +52,7 @@ function shell() {
     <button id="more">${icon('M4 6h16M4 12h16M4 18h16')}<span>Mais</span></button>
   </nav>
   <div class="sheet" id="sheet" hidden><div class="sbox">
-    ${NAV.filter(([id]) => ['tv', 'musica', 'lancamentos', 'minha-lista'].includes(id)).map(([id, t, h, d]) => `<a href="${h}" data-route="${id}">${icon(d)}<span>${t}</span></a>`).join('')}
+    ${NAV.filter(([id]) => ['locadora', 'tv', 'musica', 'lancamentos', 'minha-lista'].includes(id)).map(([id, t, h, d]) => `<a href="${h}" data-route="${id}">${icon(d)}<span>${t}</span></a>`).join('')}
     <a href="#/busca">${icon('M10 3a7 7 0 105 12l5 5 1.5-1.5-5-5A7 7 0 0010 3z')}<span>Buscar</span></a>
     <a href="#/gratis">${icon('M8 5v14l11-7z')}<span>Filmes grátis</span></a>
     <a href="#/em-alta">${icon('M3 17l6-6 4 4 8-8')}<span>Em alta</span></a>
@@ -63,7 +65,7 @@ function shell() {
 
 /* ---------- Roteador ---------- */
 const ROUTES = {
-  '': ['inicio', (el) => (kids() ? kidsHome(el) : P.home(el))], filmes: ['filmes', P.movies], filme: ['filmes', P.movie], series: ['series', P.series], serie: ['series', P.serie],
+  '': ['inicio', (el) => (kids() ? kidsHome(el) : P.home(el))], filmes: ['filmes', P.movies], filme: ['filmes', P.movie], locadora: ['locadora', locadora], series: ['series', P.series], serie: ['series', P.serie],
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases], musica: ['musica', music], audio: ['musica', audioItem],
   'minha-lista': ['minha-lista', library], biblioteca: ['minha-lista', library], busca: ['', P.search], pessoa: ['', P.person], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],

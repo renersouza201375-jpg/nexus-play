@@ -7,7 +7,7 @@ import {
 import {
   tmdb, MOVIE_SHELVES, MOVIE_GENRES, movieShelf, featuredMovies, movieDetails, movieCore, movieAvailability, movieItem,
   seedShelf, tvmTrendingPool, tvmShowFull, tvmEpisodes, tvmItem, tmdbTvDiscover, tmdbTvFromTvm, tmdbTvDetails, tmdbSeason, tvCert, TV_GENRES,
-  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, searchPeople, personTitles, peopleByName, classics, CAZETV, liveNow, liveOk, serials, officialTrailer, playableHere, okMovie, porn, pornQuery, clearSnapshotUsed, hasTable,
+  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, searchPeople, personTitles, peopleByName, classics, CAZETV, liveNow, liveOk, serials, officialTrailer, playableHere, okMovie, porn, pornQuery, clearSnapshotUsed, hasTable, rentals,
 } from './sources.js';
 import { openPlayer, resume, liveCheck } from './player.js';
 import { resumeVideo } from './meus-videos.js';
@@ -42,7 +42,7 @@ export function enrichCards(root) {
         const p = el.querySelector('.poster');
         let b = p.querySelector('.badge');
         if (!b) { b = document.createElement('span'); p.append(b); }
-        b.className = 'badge ' + AVAIL[a.state].cls; b.textContent = AVAIL[a.state].label;
+        if (!b.classList.contains('rental')) { b.className = 'badge ' + AVAIL[a.state].cls; b.textContent = AVAIL[a.state].label; } // na Locadora o selo continua "Alugar"
         if (a.cert && !p.querySelector('.cert')) p.insertAdjacentHTML('beforeend', certBadge(a.cert));
         if (m.runtime) { const s = el.querySelector('.meta small'); if (s && !s.dataset.rt) { s.dataset.rt = 1; s.textContent += (s.textContent ? ' · ' : '') + fmtRuntime(m.runtime); } }
       }).catch(() => {});
@@ -117,6 +117,7 @@ export async function home(el) {
       rows.push(shelf('Em cartaz nos cinemas', cine, { more: '#/filmes/cinema' }));
       rows.push(shelf('Próximos lançamentos', soon, { more: '#/filmes/proximos' }));
       const [news, free] = await Promise.all(['streaming', 'gratis'].map((id) => movieShelf(MOVIE_SHELVES.find((d) => d.id === id)).then((r) => r.items).catch(() => [])));
+      rows.push(shelf('Locadora: alugue sem assinatura', (await rentals({ sort: 'novidades' }).catch(() => ({ items: [] }))).items.slice(0, 24), { note: 'Pagamento e filme na loja oficial', more: '#/locadora' }));
       rows.unshift(shelf('Filmes novos nos serviços de streaming', news, { note: 'Abrem no serviço oficial', more: '#/filmes/streaming' }), shelf('Grátis em serviços oficiais', free, { note: 'Abrem fora do app, sem pagar', more: '#/filmes/gratis' }));
     }
     const [pool, chicago, marvel, cls, chs] = await Promise.all([tvmTrendingPool().catch(() => []), seedShelf('chicago'), seedShelf('marvel'), classics(), channels().catch(() => ({ channels: [] })), liveNow()]);
@@ -296,7 +297,7 @@ export async function movies(el, sub) {
   const years = Array.from({ length: 30 }, (_, i) => new Date().getFullYear() + 1 - i);
   el.innerHTML = pageHead('Filmes', 'Lançamentos, cinema e catálogo por gênero, atualizados pela API do TMDB') + `
     <div class="filters">
-      <div class="chips" role="tablist">${[['', 'Tudo'], ...MOVIE_SHELVES.map((s) => [s.id, s.title.replace(' para assistir em casa', '')])].map(([id, t]) => `<button class="chip" data-cat="${id}">${esc(t)}</button>`).join('')}</div>
+      <div class="chips" role="tablist">${[['', 'Tudo'], ...MOVIE_SHELVES.map((s) => [s.id, s.title.replace(' para assistir em casa', '')])].map(([id, t]) => `<button class="chip" data-cat="${id}">${esc(t)}</button>`).join('')}<a class="chip" href="#/locadora">Locadora</a></div>
       <button type="button" class="ftoggle" aria-expanded="false">Filtros e busca</button><div class="selects">
         <label>Gênero<select id="f-genre"><option value="">Todos</option>${Object.entries(MOVIE_GENRES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
         <label>Disponibilidade<select id="f-avail"><option value="">Todas</option><option value="free">Grátis</option><option value="sub">Assinatura</option><option value="rent">Aluguel ou compra</option><option value="cinema">Nos cinemas</option><option value="soon">Ainda não disponível</option></select></label>
@@ -308,7 +309,7 @@ export async function movies(el, sub) {
   const body = $('#m-body', el);
   const filtering = () => st.cat || st.genre || st.avail || st.year || st.sort;
   const draw = async () => {
-    $$('.chip', el).forEach((c) => c.classList.toggle('on', c.dataset.cat === st.cat));
+    $$('.chip[data-cat]', el).forEach((c) => c.classList.toggle('on', c.dataset.cat === st.cat));
     if (!filtering()) return drawShelves();
     let def = MOVIE_SHELVES.find((s) => s.id === st.cat) || MOVIE_SHELVES.find((s) => s.id === 'populares');
     if (st.avail === 'cinema') def = MOVIE_SHELVES[0];
@@ -338,7 +339,7 @@ export async function movies(el, sub) {
     body.innerHTML = shelf('Destaques: grandes lançamentos', feat, { note: 'Vingadores: Doutor Destino, Duna: Parte Três e mais' }) + shelf('Assista agora, grátis e completo', highlights(await classics()), { note: 'Tocam aqui no app', more: '#/gratis' }) + (parts.some(Boolean) ? parts.join('') : empty('Não foi possível consultar o catálogo de filmes agora. Tente de novo em alguns minutos.'));
     after(body);
   };
-  $$('.chip', el).forEach((c) => c.onclick = () => { st.cat = c.dataset.cat; history.replaceState(null, '', '#/filmes' + (st.cat ? '/' + st.cat : '')); draw(); });
+  $$('.chip[data-cat]', el).forEach((c) => c.onclick = () => { st.cat = c.dataset.cat; history.replaceState(null, '', '#/filmes' + (st.cat ? '/' + st.cat : '')); draw(); });
   for (const [id, k] of [['f-genre', 'genre'], ['f-avail', 'avail'], ['f-year', 'year'], ['f-sort', 'sort']]) $('#' + id, el).onchange = (e) => { st[k] = e.target.value; draw(); };
   let qt; $('#f-q', el).oninput = (e) => {
     clearTimeout(qt); const q = e.target.value.trim();

@@ -207,6 +207,7 @@ export const AVAIL = {
   listen: { label: '▶ Ouvir aqui', cls: 'here', long: 'Disponível para ouvir aqui, grátis' },
   free: { label: 'Grátis fora do app', cls: 'free', long: 'Grátis em outra plataforma' },
   sub: { label: 'Assinatura', cls: 'sub', long: 'Em outra plataforma, por assinatura' },
+  alugar: { label: 'Alugar', cls: 'rent rental', long: 'Para alugar numa loja oficial' },
   rent: { label: 'Aluguel/compra', cls: 'rent', long: 'Em outra plataforma, para alugar ou comprar' },
   cinema: { label: 'Nos cinemas', cls: 'cinema', long: 'Em cartaz no cinema' },
   soon: { label: 'Em breve', cls: 'soon', long: 'Ainda não disponível para assistir' },

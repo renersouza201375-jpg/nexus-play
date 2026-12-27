@@ -50,7 +50,7 @@ const CHANNEL = /\s+(amazon|apple tv) channel$/i;
 // "X Amazon Channel": o conteúdo é de X, mas a assinatura e a reprodução são dentro do Prime Video
 const openedBy = (name) => { const via = CHANNEL.exec(name); return via ? CONNECTORS.find((c) => c.id === (/amazon/i.test(via[1]) ? 'prime' : 'apple')) : connectorOf(name); };
 /** Serviços (id) que oferecem o título em um país, em qualquer modalidade. */
-export const connectorsIn = (wp) => [...new Set(KINDS.flatMap(([k]) => (wp?.[k] || []).map((p) => openedBy(p.provider_name)?.id)).filter(Boolean))];
+export const connectorsIn = (wp, kinds = KINDS.map(([k]) => k)) => [...new Set(kinds.flatMap((k) => (wp?.[k] || []).map((p) => openedBy(p.provider_name)?.id)).filter(Boolean))];
 const KINDS = [['free', 'free', 'Grátis'], ['ads', 'free', 'Grátis com anúncios'], ['flatrate', 'sub', 'Assinatura'], ['rent', 'rent', 'Aluguel'], ['buy', 'rent', 'Compra']];
 const same = (n) => n.replace(/\bplus\b/gi, '+').replace(/\s*\+/g, '+').replace(/\s+(standard |basic )?with ads$|\s+premium$|\s+standard$/i, '').trim();
 
@@ -93,14 +93,23 @@ const HOW = {
 /**
  * Botão principal de um título. Só existem quatro situações:
  * here = ASSISTIR AGORA (toca aqui) · free = ASSISTIR GRATUITAMENTE (serviço grátis) · open = ABRIR SERVIÇO · none = INDISPONÍVEL
+ * Em "open", quando uma loja oficial aluga o título, aparece também ALUGAR EM (loja), para quem não assina o serviço.
  */
 export function primary(here, options) {
   if (here) return { state: 'here', html: '<button class="btn gold" data-watch="here">▶ Assistir agora</button>', note: 'Filme completo e grátis, toca aqui no Nexus Play.' };
   const free = options.find((o) => o.avail === 'free'), o = free || options[0];
   if (free) return { state: 'free', html: link(o, `Assistir gratuitamente: ${o.name}`, 'gold'), note: `Grátis em ${o.name}. ${HOW[o.how](o)}` };
-  if (o) return { state: 'open', html: link(o, 'Abrir ' + o.name, ''), note: `${{ sub: 'Precisa de assinatura', rent: 'Precisa alugar ou comprar', other: 'Fica no serviço oficial' }[o.avail]}. ${HOW[o.how](o)}` };
+  const shop = rentalOf(options, o);
+  if (shop && o.avail === 'rent') return { state: 'open', html: rentLink(shop), note: `Para alugar, sem assinatura. O pagamento e o filme ficam na loja. ${HOW[shop.how](shop)}` };
+  if (o) return { state: 'open', html: link(o, 'Abrir ' + o.name, '') + (shop ? rentLink(shop) : ''), note: `${{ sub: 'Precisa de assinatura', rent: 'Precisa alugar ou comprar', other: 'Fica no serviço oficial' }[o.avail]}. ${HOW[o.how](o)}${shop ? ' Não assina? Dá para alugar só este título.' : ''}` };
   return { state: 'none', html: '<span class="btn disabled" data-watch="none">Indisponível</span>', note: 'Nenhum serviço confirmado no Brasil agora.' };
 }
+/** Loja que aluga o título: de preferência uma diferente do serviço principal e que abra direto na página dele. */
+function rentalOf(options, main) {
+  const rank = (o) => (o === main && main.avail !== 'rent' ? 2 : 0) + (o.how === 'title' ? 0 : 1);
+  return options.filter((o) => o.offers.includes('Aluguel')).sort((a, b) => rank(a) - rank(b))[0];
+}
+const rentLink = (o) => `<a class="btn gold" data-watch="rent" href="${esc(o.url)}" target="_blank" rel="noopener">Alugar em ${esc(o.name)} ↗</a>`;
 const link = (o, text, cls) => `<a class="btn ${cls}" data-watch="${o.avail === 'free' ? 'free' : 'open'}" href="${esc(o.url)}" target="_blank" rel="noopener">${esc(text)} ↗</a>`;
 
 const COUNTRY = { US: 'Estados Unidos', PT: 'Portugal', AR: 'Argentina', MX: 'México', ES: 'Espanha', GB: 'Reino Unido' };

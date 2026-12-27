@@ -8,6 +8,7 @@ Plataforma de streaming com curadoria familiar, identidade preta e dourada, que 
 |---|---|
 | Início | Destaques (Vingadores: Doutor Destino, Duna: Parte Três), jogos ao vivo, continuar assistindo, séries em alta, Universo Chicago, Marvel, Em alta nas plataformas |
 | Filmes | 14 prateleiras (cinema, próximos, recentes, populares, mais bem avaliados, aventura, ação moderada, ficção científica, comédia, drama, suspense, documentários, familiares, animações), filtros de categoria, gênero, disponibilidade, ano e ordem, busca |
+| Locadora | Filmes que uma loja oficial aluga no Brasil (Apple TV, Prime Video, Claro tv+), por loja, gênero e ordem. O botão Alugar abre a loja: pagamento, preço e reprodução são dela (`js/locadora.js`) |
 | Séries | 14 prateleiras (em alta, Netflix, Chicago, Marvel, policiais, médicas, investigação, ação e aventura, históricas, ficção científica, familiares, documentais, outras plataformas, seleção de qualidade), filtros de plataforma e situação, busca; ficha com temporadas, episódios, elenco, classificação, plataforma e botão Assistir |
 | TV ao vivo | 25 canais em 6 categorias, filtro grátis/assinatura, programação (quando a fonte publica) e botão para a transmissão oficial |
 | Esportes | Abas Ao vivo, Hoje, Amanhã, Próximos jogos, Resultados, Campeonatos; grupos Futebol brasileiro, Internacional, Libertadores, Champions, Seleções, Outros esportes; atualização a cada 60 s |
@@ -60,6 +61,7 @@ Cada título mostra um botão principal, só com o que existe de verdade:
 - **Assistir agora**: toca no player do app (domínio público, licença livre ou parceiro com autorização).
 - **Assistir gratuitamente**: grátis num serviço oficial, abre fora do app.
 - **Abrir (serviço)**: precisa de assinatura, aluguel ou compra, abre o site ou aplicativo oficial.
+- **Alugar em (loja)**: quando uma loja oficial aluga o título. Aparece junto do botão do serviço por assinatura, para quem não assina.
 - **Indisponível**: nenhum serviço confirmado no Brasil.
 
 Onde fica cada parte:
