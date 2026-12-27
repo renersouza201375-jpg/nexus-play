@@ -18,7 +18,7 @@ export async function sourcesPage(el) {
   const robot = {
     archive: [on === all.length, `${on} de ${all.length} vídeos no ar e ${aud.all.filter((x) => x.tipo !== 'podcast' && !x.off).length} audiolivros e álbuns`, checked],
     youtube: [nLive || null, nLive ? `${nLive} canais ao vivo agora` : 'Trailers disponíveis, nenhum canal ao vivo agora', live.updated],
-    podcasts: [aud.podcasts.length || null, aud.podcasts.length ? `${aud.podcasts.length} programas, ${aud.podcasts.reduce((n, p) => n + p.list.length, 0)} episódios` : 'Aguardando a próxima atualização'],
+    podcasts: [aud.podcasts.length || null, aud.podcasts.length ? `${aud.podcasts.filter((p) => !p.fora).length} programas tocam aqui e ${aud.podcasts.filter((p) => p.fora).length} abrem no site oficial, ${aud.podcasts.reduce((n, p) => n + p.list.length, 0)} episódios` : 'Aguardando a próxima atualização'],
     parceiros: [null, licensedCount() ? `${licensedCount()} títulos com autorização em dia` : 'Nenhum parceiro cadastrado ainda', null],
   };
   box.innerHTML = `<section class="sect"><h2>Tocam dentro do Nexus Play</h2><div class="fontes">${PROVIDERS.map((p) => {

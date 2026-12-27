@@ -120,7 +120,7 @@ export async function home(el) {
     const [pool, chicago, marvel, cls, chs] = await Promise.all([tvmTrendingPool().catch(() => []), seedShelf('chicago'), seedShelf('marvel'), classics(), channels().catch(() => ({ channels: [] })), liveNow()]);
     rows.unshift(shelf('Assista agora, grátis e completo', highlights(cls), { note: `${cls.length} filmes que tocam aqui no app`, more: '#/gratis' }), liveChannelsRow(chs.channels.filter(inApp)));
     const aud = await audioLib().catch(() => null);
-    if (aud) rows.push(shelf('Para ouvir: podcasts, audiolivros e música', [0, 1, 2, 3, 4, 5].flatMap((i) => [aud.podcasts[i], aud.livros[i], aud.musica[i]]).filter((x) => x && !x.off), { note: 'Tocam aqui no app', more: '#/musica' }));
+    if (aud) rows.push(shelf('Para ouvir: podcasts, audiolivros e música', [0, 1, 2, 3, 4, 5].flatMap((i) => [aud.podcasts[i], aud.livros[i], aud.musica[i]]).filter((x) => x && !x.off && !x.fora), { note: 'Tocam aqui no app', more: '#/musica' }));
     rows.push(shelf('Séries em alta hoje', pool.slice(0, 20), { more: '#/series/alta' }));
     rows.push(shelf('Universo Chicago', chicago, { more: '#/series/chicago' }));
     rows.push(shelf('Séries Marvel', marvel, { more: '#/series/marvel' }));
@@ -847,7 +847,7 @@ export async function search(el, q) {
     const inn = !filter || filter === 'here' || filter === 'free' ? here : [], mv = t.filter((x) => x.kind === 'movie'), sr = t.filter((x) => x.kind === 'tv');
     const html = [
       inn.length ? `<h2 class="gtitle">Para assistir aqui, grátis</h2>` + grid(inn) : '',
-      (!filter || filter === 'here' || filter === 'free') && (aud.items.length || aud.radios.length) ? '<h2 class="gtitle">Para ouvir aqui, grátis</h2>' + (aud.radios.length ? `<div class="chgrid">${aud.radios.map(radioTile).join('')}</div>` : '') + (aud.items.length ? grid(aud.items) : '') : '',
+      (!filter || filter === 'here' || filter === 'free') && (aud.items.length || aud.radios.length) ? '<h2 class="gtitle">Para ouvir, grátis</h2>' + (aud.radios.length ? `<div class="chgrid">${aud.radios.map(radioTile).join('')}</div>` : '') + (aud.items.length ? grid(aud.items.filter((x) => filter !== 'here' || !x.fora)) : '') : '',
       mv.length ? `<h2 class="gtitle">Filmes</h2>` + grid(mv) : '',
       sr.length ? `<h2 class="gtitle">Séries</h2>` + grid(sr) : '',
       !filter && data.chs.length ? `<h2 class="gtitle">Canais</h2><div class="chgrid">${data.chs.map((ch) => `<a class="channel" href="#/canal/${esc(ch.id)}" data-nav style="--c:${esc(ch.color)}"><span class="clogo">${esc(ch.name)}</span><span class="cinfo"><b>${esc(ch.name)}</b><small>${esc(ch.via)}</small></span></a>`).join('')}</div>` : '',

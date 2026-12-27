@@ -42,14 +42,23 @@ export function episodes(xml) {
   const [head, ...items] = xml.split(/<item[\s>]/);
   const list = items.map((i) => ({ title: tag(i, 'title'), src: attr(i, 'enclosure', 'url').replace(/^http:/, 'https:'), type: attr(i, 'enclosure', 'type'), date: new Date(tag(i, 'pubDate') || 0).toISOString().slice(0, 10), s: seconds(tag(i, 'itunes:duration')), sum: tag(i, 'description').slice(0, 220) }))
     .filter((e) => e.title && /^https:/.test(e.src) && !/video/.test(e.type)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX).map(({ type, ...e }) => e);
-  return { img: attr(head, 'itunes:image', 'href').replace(/^http:/, 'https:'), sum: tag(head, 'description').slice(0, 400), list };
+  return { site: tag(head, 'link').replace(/^http:/, 'https:'), img: attr(head, 'itunes:image', 'href').replace(/^http:/, 'https:'), sum: tag(head, 'description').slice(0, 400), list };
 }
 
+// O servidor do programa deixa outro site tocar o arquivo? Se não deixa, o app respeita e abre a página oficial
+const SITE = 'https://renersouza201375-jpg.github.io/';
+async function allowed(url) {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { range: 'bytes=0-1', referer: SITE } }); await r.body?.cancel();
+    const corp = r.headers.get('cross-origin-resource-policy') || '';
+    return r.ok && !/same-(origin|site)/.test(corp) ? { ok: true } : { ok: false, why: `${r.status} ${corp}`.trim() };
+  } catch { return { ok: null }; } // sem resposta agora: não dá para concluir
+}
 const out = { _sobre: 'Gerado por scripts/build-audio.mjs.', updated: new Date().toISOString(), itens: {}, podcasts: {} };
 let miss = 0;
 const jobs = [
   ...itens.map((i) => async () => { const m = await get('https://archive.org/metadata/' + encodeURIComponent(i.id), 'json'); if (m) out.itens[i.id] = tracks(m, i); else { miss++; if (old.itens[i.id]) out.itens[i.id] = old.itens[i.id]; } }),
-  ...podcasts.map((p) => async () => { const x = await get(p.feed, 'text'), e = x && episodes(x); if (e?.list.length) out.podcasts[p.id] = e; else { miss++; if (old.podcasts[p.id]) out.podcasts[p.id] = old.podcasts[p.id]; console.log(`::warning::Podcast sem resposta: ${p.id} (${x == null ? 'servidor não respondeu' : 'nenhum episódio em áudio, ' + x.length + ' letras: ' + x.slice(0, 120).replace(/\s+/g, ' ')})`); } }),
+  ...podcasts.map((p) => async () => { const x = await get(p.feed, 'text'), e = x && episodes(x); if (e?.list.length) { const a = await allowed(e.list[0].src); if (a.ok === false || (a.ok === null && old.podcasts[p.id]?.fora)) { e.fora = true; console.log(`Só no site oficial: ${p.id} (${a.why || 'como antes'})`); } out.podcasts[p.id] = e; } else { miss++; if (old.podcasts[p.id]) out.podcasts[p.id] = old.podcasts[p.id]; console.log(`::warning::Podcast sem resposta: ${p.id} (${x == null ? 'servidor não respondeu' : 'nenhum episódio em áudio, ' + x.length + ' letras: ' + x.slice(0, 120).replace(/\s+/g, ' ')})`); } }),
 ];
 await Promise.all(Array.from({ length: 5 }, async () => { for (let j; (j = jobs.shift());) await j().catch((e) => { miss++; console.log('::warning::' + e.message); }); }));
 const off = Object.entries(out.itens).filter(([, v]) => !v.ok);

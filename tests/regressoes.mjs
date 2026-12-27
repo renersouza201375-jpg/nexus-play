@@ -367,6 +367,8 @@ await Promise.all([
     ok('Música: "Continuar" volta na faixa e no ponto certos', (await page.evaluate(() => document.querySelector('.player audio').currentTime)) > 11 && (await page.locator('.pl-art b').textContent()).includes('XI'));
     await page.click('[data-a=back]'); await go(page, '#/audio/samba-da-minha-terra'); await page.locator('.track').first().click(); await hears();
     ok('Música: podcast toca no app', (await page.locator('.pl-art small').textContent()).includes('Rádio Câmara')); await page.click('[data-a=back]');
+    await go(page, '#/audio/capitulo-rock'); await page.waitForSelector('.dinfo h1');
+    ok('Música: podcast que só toca no próprio site abre lá, sem PLAY aqui', (await page.locator('.dinfo .btn.gold').getAttribute('href')) === 'https://exemplo.gov.br/rock' && !(await page.locator('.page').textContent()).includes('▶'));
     await go(page, '#/busca/policarpo'); await page.waitForSelector('.card[data-id^=audio-]');
     ok('Música: audiolivro aparece na pesquisa', (await page.locator('.gtitle').allTextContents()).some((t) => t.includes('ouvir')));
     await go(page, '#/musica/servicos'); await page.fill('#mu-q', 'tom jobim');

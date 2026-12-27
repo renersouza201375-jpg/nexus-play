@@ -23,11 +23,11 @@ export const audioLib = () => (libP ||= Promise.all([json('audio.json'), json('a
   });
   const podcasts = d.podcasts.filter((p) => got.podcasts?.[p.id]?.list?.length).map((p) => {
     const g = got.podcasts[p.id], auth = `Episódio distribuído publicamente por ${p.artist} (RSS do programa)`;
-    return { ...p, tipo: 'podcast', slug: p.id, overview: g.sum, poster: g.img, auth, off: '', site: '', list: g.list.map((e) => ({ title: e.title, s: e.s, date: e.date, sum: e.sum, source: { src: e.src, format: 'mp3', key: e.src, auth, audio: true } })) };
+    return { ...p, tipo: 'podcast', slug: p.id, overview: g.sum, poster: g.img, auth: g.fora ? `${p.artist} só libera a reprodução no próprio site` : auth, off: '', fora: !!g.fora, site: g.site || '', list: g.list.map((e) => ({ title: e.title, s: e.s, date: e.date, sum: e.sum, source: g.fora ? null : { src: e.src, format: 'mp3', key: e.src, auth, audio: true } })) };
   });
-  registerAudio(radios.map((r) => r.source), podcasts.flatMap((p) => p.list.map((e) => e.source)));
-  const all = [...podcasts, ...items].map((x) => ({ ...x, id: 'audio-' + x.slug, kind: 'audio', href: '#/audio/' + encodeURIComponent(x.slug), avail: x.off ? 'unknown' : 'listen', platform: x.artist }));
-  return { radios, all, podcasts: all.filter((x) => x.tipo === 'podcast'), livros: all.filter((x) => x.tipo === 'livro'), musica: all.filter((x) => x.tipo === 'musica') };
+  registerAudio(radios.map((r) => r.source), podcasts.flatMap((p) => p.list.map((e) => e.source).filter(Boolean)));
+  const all = [...podcasts, ...items].map((x) => ({ ...x, id: 'audio-' + x.slug, kind: 'audio', href: '#/audio/' + encodeURIComponent(x.slug), avail: x.off ? 'unknown' : x.fora ? 'free' : 'listen', platform: x.artist }));
+  return { radios, all, podcasts: all.filter((x) => x.tipo === 'podcast').sort((a, b) => a.fora - b.fora), livros: all.filter((x) => x.tipo === 'livro'), musica: all.filter((x) => x.tipo === 'musica') };
 }).catch((e) => { libP = null; throw e; }));
 
 const playRadio = (r) => openPlayer(r.source, { title: r.title, sub: r.genre, itemHref: '#/musica/radios', fallback: r.site, color: r.color });
@@ -42,7 +42,7 @@ export async function resumeAudio(r) {
   const lib = await audioLib().catch(() => null); if (!lib) return false;
   const rad = lib.radios.find((x) => (x.source.key && x.source.key === r.source.key) || (x.embed && x.embed === r.source.embed));
   if (rad) { playRadio(rad); return true; }
-  for (const it of lib.all) { const i = it.list.findIndex((t) => t.source.key === r.source.key); if (i >= 0) { playTrack(it, i); return true; } }
+  for (const it of lib.all) { const i = it.list.findIndex((t) => t.source?.key === r.source.key); if (i >= 0) { playTrack(it, i); return true; } }
   return false;
 }
 export const radioTile = (r) => `<button class="channel live-tile" data-radio="${esc(r.id)}" style="--c:${esc(r.color)}"><span class="clogo">${esc(r.title)}</span><span class="cinfo"><b>${esc(r.title)}</b><small>${esc(r.genre)}</small></span><span class="tag live">Ao vivo</span></button>`;
@@ -104,13 +104,13 @@ export async function audioItem(el, slug) {
   const word = pod ? 'episódios' : 'faixas';
   el.innerHTML = `<div class="detail" style="--bg:url('${esc(it.poster)}')"><div class="shade"></div><div class="dwrap">
     <div class="dposter square"><img src="${esc(it.poster)}" alt="" onerror="this.remove()"></div>
-    <div class="dinfo">${it.off ? statusRow(['none'], it.off) : statusRow(['listen', 'free'], pod ? 'Toca aqui no Nexus Play.' : 'Completo, toca aqui no Nexus Play.')}<h1>${esc(it.title)}</h1>
+    <div class="dinfo">${it.off ? statusRow(['none'], it.off) : it.fora ? statusRow(['other', 'free'], 'Grátis, no site oficial do programa.') : statusRow(['listen', 'free'], pod ? 'Toca aqui no Nexus Play.' : 'Completo, toca aqui no Nexus Play.')}<h1>${esc(it.title)}</h1>
       <p class="orig">${esc(it.artist)}</p>
       <p class="facts">${esc([it.year, it.genre, `${it.list.length} ${pod ? 'episódios recentes' : word}`, pod ? '' : fmtRuntime(Math.round(total / 60))].filter(Boolean).join(' · '))}</p>
       <p class="syn">${esc(it.overview)}</p>
-      <div class="acts">${it.off ? '' : `<button class="btn gold" data-t="${saved}">▶ ${pod ? 'Ouvir o mais recente' : saved ? `Continuar: faixa ${saved + 1}` : 'Ouvir'}</button>`}${saveBtns(it)}</div>
-      <p class="muted small">${esc(it.auth)}. ${it.site ? `Exibido a partir do <a href="${esc(it.site)}" target="_blank" rel="noopener">acervo do Internet Archive</a>.` : ''}</p>
+      <div class="acts">${it.off ? '' : it.fora ? (it.site ? `<a class="btn gold" href="${esc(it.site)}" target="_blank" rel="noopener">↗ Ouvir no site oficial (abre fora do app)</a>` : '') : `<button class="btn gold" data-t="${saved}">▶ ${pod ? 'Ouvir o mais recente' : saved ? `Continuar: faixa ${saved + 1}` : 'Ouvir'}</button>`}${saveBtns(it)}</div>
+      <p class="muted small">${esc(it.auth)}. ${it.site && !pod ? `Exibido a partir do <a href="${esc(it.site)}" target="_blank" rel="noopener">acervo do Internet Archive</a>.` : ''}</p>
     </div></div></div>
-    <section class="sect"><div class="eph"><h2>${pod ? 'Episódios' : 'Faixas'}</h2></div><div class="tracks">${it.list.map((t, i) => `<button class="track" data-t="${i}"><span class="tn">${pod ? '▶' : i + 1}</span><span class="tt"><b>${esc(t.title)}</b>${t.sum ? `<small>${esc(t.sum)}</small>` : ''}</span><span class="td">${[t.date ? fmtDate(t.date) : '', t.s ? fmtRuntime(Math.max(1, Math.round(t.s / 60))) : ''].filter(Boolean).join(' · ')}</span></button>`).join('')}</div></section>`;
+    <section class="sect"><div class="eph"><h2>${pod ? 'Episódios' : 'Faixas'}</h2></div><div class="tracks">${it.list.map((t, i) => `<${it.fora ? 'div class="track off"' : `button class="track" data-t="${i}"`}><span class="tn">${it.fora ? '•' : pod ? '▶' : i + 1}</span><span class="tt"><b>${esc(t.title)}</b>${t.sum ? `<small>${esc(t.sum)}</small>` : ''}</span><span class="td">${[t.date ? fmtDate(t.date) : '', t.s ? fmtRuntime(Math.max(1, Math.round(t.s / 60))) : ''].filter(Boolean).join(' · ')}</span></${it.fora ? 'div' : 'button'}>`).join('')}</div></section>`;
   $$('[data-t]', el).forEach((b) => b.onclick = () => playTrack(it, +b.dataset.t));
 }

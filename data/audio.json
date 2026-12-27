@@ -457,6 +457,55 @@
    "artist": "Jornal da USP",
    "genre": "Notícias",
    "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_momento-sociedade-usp/momento-sociedade-usp.xml"
+  },
+  {
+   "id": "resumo-da-semana",
+   "title": "Resumo da Semana",
+   "artist": "Rádio Câmara",
+   "genre": "Notícias",
+   "feed": "https://www.camara.leg.br/radio/podcasts/660176-resumo-da-semana/"
+  },
+  {
+   "id": "painel-eletronico",
+   "title": "Painel Eletrônico",
+   "artist": "Rádio Câmara",
+   "genre": "Notícias",
+   "feed": "https://www.camara.leg.br/radio/podcasts/402-painel-eletronico/"
+  },
+  {
+   "id": "minuto-da-economia",
+   "title": "Minuto da Economia",
+   "artist": "Rádio Câmara",
+   "genre": "Notícias",
+   "feed": "https://www.camara.leg.br/radio/podcasts/195-minuto-da-economia/"
+  },
+  {
+   "id": "aqui-se-faz-historia",
+   "title": "Aqui Se Faz História",
+   "artist": "Rádio Câmara",
+   "genre": "Cultura",
+   "feed": "https://www.camara.leg.br/radio/podcasts/387-aqui-se-faz-historia"
+  },
+  {
+   "id": "giro-saude",
+   "title": "Giro Saúde",
+   "artist": "Fiocruz",
+   "genre": "Saúde",
+   "feed": "https://anchor.fm/s/f2faaad0/podcast/rss"
+  },
+  {
+   "id": "outra-estacao",
+   "title": "Outra estação",
+   "artist": "Rádio UFMG Educativa",
+   "genre": "Ciência e tecnologia",
+   "feed": "https://anchor.fm/s/e55fc748/podcast/rss"
+  },
+  {
+   "id": "raiz-e-fruto",
+   "title": "Raiz & Fruto",
+   "artist": "Embrapa",
+   "genre": "Ciência e tecnologia",
+   "feed": "https://anchor.fm/s/1c30f054/podcast/rss"
   }
  ]
 }
