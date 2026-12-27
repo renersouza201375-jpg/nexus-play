@@ -50,7 +50,7 @@ const DEVICES = {
 };
 const ROUTES = [['inicio', '#/'], ['filmes', '#/filmes'], ['series', '#/series'], ['tv', '#/tv'], ['esportes', '#/esportes'], ['lancamentos', '#/lancamentos'], ['minha-lista', '#/minha-lista']];
 
-for (const [dname, dev] of Object.entries(DEVICES)) {
+await Promise.all(Object.entries(DEVICES).map(async ([dname, dev]) => {
   const { ctx, page, errors } = await setup(dev);
   page.setDefaultTimeout(8000);
   try {
@@ -73,6 +73,8 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
     await page.click('.bottomnav a[data-route=filmes]');
     await page.waitForTimeout(800);
     ok(`${dname}: menu inferior abre Filmes`, (await page.locator('h1').first().textContent()).includes('Filmes'));
+    const toque = await page.evaluate(() => { const r = document.querySelector('#more').getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { alvo: h?.closest('#more') ? 'more' : h?.outerHTML.slice(0, 80), r: [r.x, r.y, r.width, r.height].map(Math.round), tela: [innerWidth, innerHeight, visualViewport.width, visualViewport.scale, document.documentElement.scrollWidth, document.documentElement.clientWidth] }; });
+    ok(`${dname}: botão Mais pode ser tocado`, toque.alvo === 'more', JSON.stringify(toque));
     await page.click('#more');
     await page.click('#sheet a[data-route=tv]');
     await page.waitForTimeout(800);
@@ -151,7 +153,7 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
   } catch (e) { ok(`${dname}: fluxo completo sem travar`, false, e.message.split('\n').slice(0, 14).join(' / ')); }
   ok(`${dname}: sem erros de JavaScript`, errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
-}
+}));
 
 // ---------- TV: só controle remoto ----------
 {
