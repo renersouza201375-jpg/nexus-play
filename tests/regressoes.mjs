@@ -30,6 +30,12 @@ ok('Segurança: a chave do TMDB não aparece em nada que é publicado', !leak.le
 const srcFile = path.join(root, 'data/sources.json'), info = JSON.parse(fs.readFileSync(srcFile, 'utf8'));
 execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/check-sources.mjs'], { cwd: root, env: { ...process.env, ESPERA_MS: 0 }, encoding: 'utf8' });
 ok('Fontes: acervo sem resposta não apaga o que já se sabia', JSON.stringify(JSON.parse(fs.readFileSync(srcFile, 'utf8')).items) === JSON.stringify(info.items));
+/* ---- Robô do áudio ---- */
+execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/build-audio.mjs'], { cwd: root, env: { ...process.env, ESPERA_MS: 0 }, encoding: 'utf8' });
+const aud = JSON.parse(fs.readFileSync(path.join(root, 'data/audio-itens.json'), 'utf8')), pod = aud.podcasts['samba-da-minha-terra'];
+ok('Áudio: robô lê o RSS (ordem, duração, endereço) e ignora vídeo', pod.list.map((e) => e.title).join() === 'Novo,Antigo' && pod.list[0].src === 'https://exemplo.org/b.mp3?x=1&y=2' && pod.list[1].src.startsWith('https:') && pod.list[1].s === 3723 && pod.img.startsWith('https:'), JSON.stringify(pod));
+ok('Áudio: acervo sem resposta não apaga as faixas conhecidas', Object.values(aud.itens).filter((i) => i.list?.length).length === 24);
+aud.itens.casavelha_1504_librivox = { ok: false, why: 'O acervo retirou este áudio do ar.' }; fs.writeFileSync(path.join(root, 'data/audio-itens.json'), JSON.stringify(aud));
 /* ---- Cópia dos esportes ---- */
 execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/build-sports.mjs'], { cwd: root, encoding: 'utf8' });
 const snap = JSON.parse(fs.readFileSync(path.join(root, 'data/sports/index.json'), 'utf8'));
@@ -74,6 +80,8 @@ async function runScene(name, { settings, slow, failVideo, sw, block } = {}, fn)
       const m = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range || 'bytes=0-'), s = +m[1], e = m[2] ? +m[2] : mp4.length - 1;
       return route.fulfill({ status: 206, headers: { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${s}-${e}/${mp4.length}`, 'access-control-allow-origin': '*' }, body: mp4.subarray(s, e + 1) });
     }
+    if (/radioaovivo|stream3\.camara|exemplo\.org/.test(url)) return st.radioFora ? route.fulfill({ status: 503, body: '' }) : route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'video/mp4', body: mp4 });
+    if (/aovivo\.ebc/.test(url)) return route.fulfill({ status: 200, contentType: 'text/html', body: '<button>tocar</button>' });
     if (/exemplo-pirata/.test(url)) st.other++;
     if (block && url.includes(block)) return route.abort();
     if (url.includes('api.themoviedb.org')) st.tmdb++;
@@ -338,6 +346,42 @@ await Promise.all([
     ok('Jogo: encerrado mostra placar, lances e estatísticas', /2 - 1/.test(await page.locator('.gscore').textContent()) && (await page.locator('.lances li').count()) === 1 && (await page.locator('.stat').count()) === 2);
     await go(page, '#/esportes/noticias'); await page.waitForSelector('.news');
     ok('Notícias: abre na fonte e não lista matéria só para assinantes', !(await page.locator('.ngrid').textContent()).includes('Só assinantes') && (await page.locator('.news').first().getAttribute('target')) === '_blank');
+  }),
+  scene('Música', {}, async (page, st) => {
+    const hears = () => page.waitForFunction(() => { const a = document.querySelector('.player audio'); return a && !a.paused && a.currentTime > 0.5; });
+    await page.goto(base + '#/musica'); await page.waitForSelector('[data-radio]');
+    ok('Música: lista as 9 rádios oficiais', (await page.locator('[data-radio]').count()) === 9);
+    await page.click('[data-radio=radio-senado]'); await hears();
+    ok('Música: rádio toca no app, sem barra de tempo e sem acusar falta de imagem', !(await page.locator('.pl-bar').isVisible()) && !(await page.evaluate(() => window.NexusPlayerLog.some((l) => /Falha/.test(l)))));
+    await page.click('[data-a=min]'); await go(page, '#/musica/livros'); await page.waitForSelector('.grid .card'); await page.waitForTimeout(300);
+    ok('Música: minimizada, a rádio continua enquanto a pessoa navega', await page.evaluate(() => { const a = document.querySelector('.player.mini audio'); return a && !a.paused; }) && (await page.locator('.grid .card').count()) === 18);
+    await go(page, '#/audio/casavelha_1504_librivox'); await page.waitForSelector('.dinfo h1');
+    ok('Música: item fora do ar não mostra botão de ouvir', (await page.locator('[data-t]').count()) === 0 && (await page.locator('.dinfo').textContent()).includes('retirou'));
+    await go(page, '#/audio/dom_casmurro_2102_librivox'); await page.locator('.track').nth(1).click(); await hears();
+    ok('Música: um som de cada vez', (await page.locator('.player').count()) === 1);
+    await page.evaluate(() => { const a = document.querySelector('.player audio'); a.currentTime = a.duration - 0.4; });
+    await page.waitForFunction(() => /Capítulos XI/.test(document.querySelector('.pl-art b')?.textContent));
+    ok('Música: no fim, a próxima faixa começa sozinha', true); await hears();
+    await page.evaluate(() => { document.querySelector('.player audio').currentTime = 12; }); await page.waitForTimeout(300); await page.click('[data-a=back]');
+    await go(page, '#/minha-lista/continuar'); await page.locator('[data-resume]').first().click(); await hears();
+    ok('Música: "Continuar" volta na faixa e no ponto certos', (await page.evaluate(() => document.querySelector('.player audio').currentTime)) > 11 && (await page.locator('.pl-art b').textContent()).includes('XI'));
+    await page.click('[data-a=back]'); await go(page, '#/audio/samba-da-minha-terra'); await page.locator('.track').first().click(); await hears();
+    ok('Música: podcast toca no app', (await page.locator('.pl-art small').textContent()).includes('Rádio Câmara')); await page.click('[data-a=back]');
+    await go(page, '#/busca/policarpo'); await page.waitForSelector('.card[data-id^=audio-]');
+    ok('Música: audiolivro aparece na pesquisa', (await page.locator('.gtitle').allTextContents()).some((t) => t.includes('ouvir')));
+    await go(page, '#/musica/servicos'); await page.fill('#mu-q', 'tom jobim');
+    ok('Música: serviços pagos abrem a busca oficial, sem PLAY', (await page.locator('#mu-l a').first().getAttribute('href')) === 'https://open.spotify.com/search/tom%20jobim' && !(await page.locator('#mu').textContent()).includes('▶'));
+    st.radioFora = true; await go(page, '#/musica'); await page.click('[data-radio=radio-camara]'); await page.waitForSelector('.pl-msg [data-a=retry]');
+    ok('Música: rádio fora do ar explica o motivo', /fora do ar|indispon|código 503/i.test(await page.locator('.pl-msg').textContent()), await page.locator('.pl-msg').textContent());
+  }),
+  scene('TV pública', {}, async (page) => {
+    await page.goto(base + '#/canal/tvbrasil'); await page.click('.chhead [data-embed]'); await page.waitForSelector('.player iframe');
+    ok('TV: TV Brasil abre o player oficial da EBC, com a fonte citada', (await page.locator('.player iframe').getAttribute('src')).startsWith('https://aovivo.ebc.com.br/') && (await page.locator('.pl-credit').textContent()).includes('EBC'));
+    await page.click('[data-a=back]');
+    const no = await page.evaluate(async () => (await import('./js/fontes.js')).playable({ embed: 'https://site-qualquer.com/embed-tvbrasil.html' }));
+    ok('TV: player de site não cadastrado é recusado', no === false);
+    await go(page, '#/canal/cultura'); await page.waitForSelector('#yt-now p');
+    ok('TV: canal sem confirmação de ao vivo não mostra PLAY enquanto verifica', !(await page.locator('.chhead .acts').textContent()).includes('▶'));
   }),
   scene('Avisos', {}, async (page) => {
     await page.addInitScript(() => { if (!localStorage.getItem('np:avisos')) localStorage.setItem('np:avisos', JSON.stringify([{ id: 'bra.1:1', title: 'Casa x Fora', league: 'Brasileirão', at: new Date(Date.now() + 10 * 60e3).toISOString() }, { id: 'bra.1:2', title: 'Longe', at: new Date(Date.now() + 5 * 3600e3).toISOString() }])); });

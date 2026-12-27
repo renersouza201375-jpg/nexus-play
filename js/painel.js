@@ -2,6 +2,7 @@
 import { $, esc, fmtDate, fmtTime } from './core.js';
 import { PROVIDERS, PROBLEMS, formatName, health, checkSource, licensedCount } from './fontes.js';
 import { CONNECTORS } from './conectores.js';
+import { audioLib } from './musica.js';
 import { classics, serials, catalogInfo, archiveChecked } from './sources.js';
 
 const when = (d) => (d ? `${fmtDate(new Date(d).toISOString())} às ${fmtTime(d)}` : 'ainda não verificada');
@@ -9,14 +10,15 @@ const line = (k, v) => `<p><b>${esc(k)}:</b> ${esc(v)}</p>`;
 
 export async function sourcesPage(el) {
   el.innerHTML = '<div class="phead"><div><h1>Fontes e serviços</h1><p>De onde vem cada vídeo, com que autorização, e o que só abre no serviço oficial.</p></div></div><div id="sp"></div>';
-  const [films, series, checked, live] = await Promise.all([classics(), serials(), archiveChecked(), fetch('data/live.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}))]);
+  const [films, series, checked, live, aud] = await Promise.all([classics(), serials(), archiveChecked(), fetch('data/live.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({})), audioLib().catch(() => ({ podcasts: [], all: [], radios: [] }))]);
   const box = $('#sp', el); if (!box) return;
   const nLive = Object.values(live.channels || {}).filter((c) => c?.video && c.embed !== false).length;
   const cat = catalogInfo(), eps = series.flatMap((s) => s.episodes), all = [...films, ...eps].filter((x) => !x.credit || x.licenca), on = all.filter((x) => x.source).length;
   // Situação medida pelos robôs; a verificação feita neste aparelho aparece quando existe
   const robot = {
-    archive: [on === all.length, `${on} de ${all.length} vídeos no ar`, checked],
+    archive: [on === all.length, `${on} de ${all.length} vídeos no ar e ${aud.all.filter((x) => x.tipo !== 'podcast' && !x.off).length} audiolivros e álbuns`, checked],
     youtube: [nLive || null, nLive ? `${nLive} canais ao vivo agora` : 'Trailers disponíveis, nenhum canal ao vivo agora', live.updated],
+    podcasts: [aud.podcasts.length || null, aud.podcasts.length ? `${aud.podcasts.length} programas, ${aud.podcasts.reduce((n, p) => n + p.list.length, 0)} episódios` : 'Aguardando a próxima atualização'],
     parceiros: [null, licensedCount() ? `${licensedCount()} títulos com autorização em dia` : 'Nenhum parceiro cadastrado ainda', null],
   };
   box.innerHTML = `<section class="sect"><h2>Tocam dentro do Nexus Play</h2><div class="fontes">${PROVIDERS.map((p) => {

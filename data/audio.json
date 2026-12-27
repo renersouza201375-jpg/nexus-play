@@ -1,0 +1,462 @@
+{
+ "_sobre": "Áudio que toca dentro do Nexus Play. Rádios: só emissoras que publicam a autorização para repetir o sinal, com o endereço oficial. Podcasts: o arquivo público (RSS) que o próprio programa distribui. Audiolivros e músicas: gravações em domínio público ou de licença livre no Internet Archive. A lista de faixas (data/audio-itens.json) é gerada por scripts/build-audio.mjs, que confere a licença de cada item.",
+ "radios": [
+  {
+   "id": "radio-camara",
+   "title": "Rádio Câmara",
+   "artist": "Câmara dos Deputados",
+   "genre": "Notícias e música brasileira",
+   "overview": "Emissora da Câmara dos Deputados, com jornalismo, debates do Congresso e música brasileira, 24 horas por dia.",
+   "src": "https://stream3.camara.gov.br/radiocamara1t64/manifest.m3u8",
+   "format": "mp3",
+   "site": "https://www.camara.leg.br/radio",
+   "auth": "Creative Commons (atribuição, sem alterações), conforme camara.leg.br/radio/parceira",
+   "color": "#15803d",
+   "_nota": "O endereço publicado termina em .m3u8, mas o servidor entrega MP3 direto (conferido em 27/12/2026)."
+  },
+  {
+   "id": "radio-senado",
+   "title": "Rádio Senado",
+   "artist": "Senado Federal",
+   "genre": "Notícias e música brasileira",
+   "overview": "Emissora do Senado Federal, com sessões ao vivo, jornalismo, cultura e música brasileira.",
+   "src": "https://radioaovivo.senado.leg.br/fm.mp3",
+   "format": "mp3",
+   "site": "https://www12.senado.leg.br/radio",
+   "auth": "Retransmissão ao vivo liberada com citação da fonte, conforme a Rádio Senado",
+   "color": "#1d4ed8"
+  },
+  {
+   "id": "nacional-fm",
+   "title": "Rádio Nacional FM Brasília",
+   "artist": "EBC, Empresa Brasil de Comunicação",
+   "genre": "Música brasileira",
+   "overview": "Música popular brasileira e notícias da Agência Brasil.",
+   "embed": "https://aovivo.ebc.com.br/embed-audio.html?emissora=radio-nacional-fm-brasilia",
+   "site": "https://aovivo.ebc.com.br/",
+   "auth": "Player oficial da EBC. Reprodução autorizada com indicação da fonte, conforme aovivo.ebc.com.br",
+   "color": "#0f766e"
+  },
+  {
+   "id": "mec-fm",
+   "title": "Rádio MEC FM Rio de Janeiro",
+   "artist": "EBC, Empresa Brasil de Comunicação",
+   "genre": "Música clássica",
+   "overview": "Música de concerto, choro e jazz, com foco nos compositores brasileiros.",
+   "embed": "https://aovivo.ebc.com.br/embed-audio.html?emissora=radio-mec-fm---rio-de-janeiro",
+   "site": "https://aovivo.ebc.com.br/",
+   "auth": "Player oficial da EBC. Reprodução autorizada com indicação da fonte, conforme aovivo.ebc.com.br",
+   "color": "#7c3aed"
+  },
+  {
+   "id": "mec-am",
+   "title": "Rádio MEC AM Rio de Janeiro",
+   "artist": "EBC, Empresa Brasil de Comunicação",
+   "genre": "Cultura e música",
+   "overview": "Cultura, educação e música.",
+   "embed": "https://aovivo.ebc.com.br/embed-audio.html?emissora=radio-mec-am---rio-de-janeiro",
+   "site": "https://aovivo.ebc.com.br/",
+   "auth": "Player oficial da EBC. Reprodução autorizada com indicação da fonte, conforme aovivo.ebc.com.br",
+   "color": "#6d28d9"
+  },
+  {
+   "id": "nacional-rio",
+   "title": "Rádio Nacional do Rio de Janeiro",
+   "artist": "EBC, Empresa Brasil de Comunicação",
+   "genre": "Notícias, esporte e música",
+   "overview": "A emissora histórica do rádio brasileiro.",
+   "embed": "https://aovivo.ebc.com.br/embed-audio.html?emissora=radio-nacional-do-rio-de-janeiro",
+   "site": "https://aovivo.ebc.com.br/",
+   "auth": "Player oficial da EBC. Reprodução autorizada com indicação da fonte, conforme aovivo.ebc.com.br",
+   "color": "#b91c1c"
+  },
+  {
+   "id": "nacional-brasilia",
+   "title": "Rádio Nacional de Brasília",
+   "artist": "EBC, Empresa Brasil de Comunicação",
+   "genre": "Notícias e música",
+   "overview": "Notícias, serviço e música para a capital federal e região.",
+   "embed": "https://aovivo.ebc.com.br/embed-audio.html?emissora=radio-nacional-de-brasilia",
+   "site": "https://aovivo.ebc.com.br/",
+   "auth": "Player oficial da EBC. Reprodução autorizada com indicação da fonte, conforme aovivo.ebc.com.br",
+   "color": "#1e3a8a"
+  },
+  {
+   "id": "nacional-amazonia",
+   "title": "Rádio Nacional da Amazônia",
+   "artist": "EBC, Empresa Brasil de Comunicação",
+   "genre": "Notícias e música",
+   "overview": "Programação voltada para os moradores da Amazônia.",
+   "embed": "https://aovivo.ebc.com.br/embed-audio.html?emissora=radio-nacional-da-amazonia",
+   "site": "https://aovivo.ebc.com.br/",
+   "auth": "Player oficial da EBC. Reprodução autorizada com indicação da fonte, conforme aovivo.ebc.com.br",
+   "color": "#166534"
+  },
+  {
+   "id": "nacional-solimoes",
+   "title": "Rádio Nacional do Alto Solimões",
+   "artist": "EBC, Empresa Brasil de Comunicação",
+   "genre": "Notícias e música",
+   "overview": "Programação para a região do Alto Solimões, no Amazonas.",
+   "embed": "https://aovivo.ebc.com.br/embed-audio.html?emissora=radio-nacional-do-alto-solimoes",
+   "site": "https://aovivo.ebc.com.br/",
+   "auth": "Player oficial da EBC. Reprodução autorizada com indicação da fonte, conforme aovivo.ebc.com.br",
+   "color": "#0369a1"
+  }
+ ],
+ "itens": [
+  {
+   "id": "dom_casmurro_2102_librivox",
+   "tipo": "livro",
+   "title": "Dom Casmurro",
+   "artist": "Machado de Assis",
+   "year": "1899",
+   "genre": "Romance",
+   "overview": "Bentinho conta a sua história com Capitu, da infância ao casamento, e a dúvida que nunca o deixou em paz."
+  },
+  {
+   "id": "o_alienista_0904_librivox",
+   "tipo": "livro",
+   "title": "O Alienista",
+   "artist": "Machado de Assis",
+   "year": "1882",
+   "genre": "Humor e sátira",
+   "overview": "O doutor Simão Bacamarte abre um hospício em Itaguaí e começa a internar quase toda a cidade."
+  },
+  {
+   "id": "a_mao_e_a_luva_1401_librivox",
+   "tipo": "livro",
+   "title": "A Mão e a Luva",
+   "artist": "Machado de Assis",
+   "year": "1874",
+   "genre": "Romance",
+   "overview": "Guiomar tem três pretendentes e escolhe com a cabeça tanto quanto com o coração."
+  },
+  {
+   "id": "esau_jaco_1509_librivox",
+   "tipo": "livro",
+   "title": "Esaú e Jacó",
+   "artist": "Machado de Assis",
+   "year": "1904",
+   "genre": "Romance",
+   "overview": "Dois irmãos gêmeos que discordam em tudo, da política ao amor pela mesma moça."
+  },
+  {
+   "id": "casavelha_1504_librivox",
+   "tipo": "livro",
+   "title": "Casa Velha",
+   "artist": "Machado de Assis",
+   "year": "1885",
+   "genre": "Romance",
+   "overview": "Um padre conhece os segredos de uma família rica do Rio de Janeiro ao pesquisar na biblioteca da casa."
+  },
+  {
+   "id": "triste_fim_policarpo_quaresma_fm_librivox",
+   "tipo": "livro",
+   "title": "Triste Fim de Policarpo Quaresma",
+   "artist": "Lima Barreto",
+   "year": "1915",
+   "genre": "Romance",
+   "overview": "Um funcionário público que ama demais o Brasil tenta consertar o país e paga caro por isso."
+  },
+  {
+   "id": "contos_barreto_vcf_librivox",
+   "tipo": "livro",
+   "title": "Contos",
+   "artist": "Lima Barreto",
+   "year": "1915",
+   "genre": "Contos",
+   "overview": "Histórias curtas sobre a vida nos subúrbios e nas repartições do Rio de Janeiro."
+  },
+  {
+   "id": "o_ateneu_1012_librivox",
+   "tipo": "livro",
+   "title": "O Ateneu",
+   "artist": "Raul Pompéia",
+   "year": "1888",
+   "genre": "Romance",
+   "overview": "As lembranças de Sérgio dos dois anos em um colégio interno."
+  },
+  {
+   "id": "o_mulato_1804_librivox",
+   "tipo": "livro",
+   "title": "O Mulato",
+   "artist": "Aluísio Azevedo",
+   "year": "1881",
+   "genre": "Romance",
+   "overview": "Raimundo volta ao Maranhão e descobre o preconceito e o segredo da sua origem."
+  },
+  {
+   "id": "senhora_0910_librivox",
+   "tipo": "livro",
+   "title": "Senhora",
+   "artist": "José de Alencar",
+   "year": "1875",
+   "genre": "Romance",
+   "overview": "Aurélia fica rica e decide comprar como marido o homem que a trocou por um dote."
+  },
+  {
+   "id": "cinco_minutos_vcf_librivox",
+   "tipo": "livro",
+   "title": "Cinco Minutos",
+   "artist": "José de Alencar",
+   "year": "1856",
+   "genre": "Romance",
+   "overview": "Um atraso de cinco minutos leva um rapaz a se apaixonar por uma desconhecida em um ônibus puxado a cavalo."
+  },
+  {
+   "id": "contos_brasileiros_0807_librivox",
+   "tipo": "livro",
+   "title": "Contos brasileiros",
+   "artist": "Vários autores",
+   "year": "",
+   "genre": "Contos",
+   "overview": "Coletânea de contos de autores brasileiros clássicos."
+  },
+  {
+   "id": "contos1_0911_librivox",
+   "tipo": "livro",
+   "title": "Contos, volume 1",
+   "artist": "Artur Azevedo",
+   "year": "",
+   "genre": "Humor e contos",
+   "overview": "Contos bem-humorados sobre o Rio de Janeiro antigo."
+  },
+  {
+   "id": "era_uma_vez_1904_librivox",
+   "tipo": "livro",
+   "title": "Era uma vez...",
+   "artist": "Júlia Lopes de Almeida",
+   "year": "1917",
+   "genre": "Infantil",
+   "overview": "Conto de fadas de uma das primeiras escritoras profissionais do Brasil."
+  },
+  {
+   "id": "poesias_infantis_ar_librivox",
+   "tipo": "livro",
+   "title": "Poesias Infantis",
+   "artist": "Olavo Bilac",
+   "year": "1904",
+   "genre": "Infantil",
+   "overview": "Poemas curtos escritos para crianças."
+  },
+  {
+   "id": "eu_outras_poesias_lr_librivox",
+   "tipo": "livro",
+   "title": "Eu e Outras Poesias",
+   "artist": "Augusto dos Anjos",
+   "year": "1912",
+   "genre": "Poesia",
+   "overview": "O livro de poemas de um dos autores mais originais do Brasil."
+  },
+  {
+   "id": "os_lusiadas_0908_librivox",
+   "tipo": "livro",
+   "title": "Os Lusíadas",
+   "artist": "Luís de Camões",
+   "year": "1572",
+   "genre": "Poesia",
+   "overview": "A viagem de Vasco da Gama às Índias, no maior poema da língua portuguesa."
+  },
+  {
+   "id": "amor_de_perdicao_1408_librivox",
+   "tipo": "livro",
+   "title": "Amor de Perdição",
+   "artist": "Camilo Castelo Branco",
+   "year": "1862",
+   "genre": "Romance",
+   "overview": "Simão e Teresa se amam, mas as famílias são inimigas."
+  },
+  {
+   "id": "OpenGoldbergVariations",
+   "tipo": "musica",
+   "title": "Bach: Variações Goldberg",
+   "artist": "Kimiko Ishizaka, piano",
+   "genre": "Piano",
+   "overview": "Uma ária e trinta variações, em gravação financiada pelo público e liberada para todos."
+  },
+  {
+   "id": "bach-well-tempered-clavier-book-1",
+   "tipo": "musica",
+   "title": "Bach: O Cravo Bem Temperado, livro 1",
+   "artist": "Kimiko Ishizaka, piano",
+   "genre": "Piano",
+   "overview": "Prelúdios e fugas em todos os tons."
+  },
+  {
+   "id": "pandacd-715-js-bach-the-art-of-the-fugue-kunst-der-fuge-bwv-1080",
+   "tipo": "musica",
+   "title": "Bach: A Arte da Fuga",
+   "artist": "Kimiko Ishizaka, piano",
+   "genre": "Piano",
+   "overview": "A última grande obra de Bach, ao piano."
+  },
+  {
+   "id": "musopen-chopin",
+   "tipo": "musica",
+   "title": "Chopin: coleção completa",
+   "artist": "Projeto Musopen",
+   "genre": "Piano",
+   "overview": "Noturnos, valsas, baladas, prelúdios e estudos de Chopin."
+  },
+  {
+   "id": "The_Four_Seasons_Vivaldi-10361",
+   "tipo": "musica",
+   "title": "Vivaldi: As Quatro Estações",
+   "artist": "John Harrison, violino, e Wichita State University Chamber Players",
+   "genre": "Orquestra",
+   "overview": "Primavera, verão, outono e inverno, em gravação de licença livre.",
+   "licenca": "cc"
+  },
+  {
+   "id": "Mozart_Symphony_40",
+   "tipo": "musica",
+   "title": "Mozart: Sinfonia nº 40",
+   "artist": "Columbia University Orchestra",
+   "genre": "Orquestra",
+   "overview": "A sinfonia em sol menor, em quatro movimentos."
+  }
+ ],
+ "podcasts": [
+  {
+   "id": "samba-da-minha-terra",
+   "title": "Samba da Minha Terra",
+   "artist": "Rádio Câmara",
+   "genre": "Música",
+   "feed": "https://www.camara.leg.br/radio/podcasts/397-samba-da-minha-terra/"
+  },
+  {
+   "id": "musica-do-dia",
+   "title": "A Música do Dia",
+   "artist": "Rádio Câmara",
+   "genre": "Música",
+   "feed": "https://www.camara.leg.br/radio/podcasts/166-a-musica-do-dia/"
+  },
+  {
+   "id": "feijoada-completa",
+   "title": "Feijoada Completa",
+   "artist": "Rádio Câmara",
+   "genre": "Música",
+   "feed": "https://www.camara.leg.br/radio/podcasts/323-feijoada-completa/"
+  },
+  {
+   "id": "curta-musical",
+   "title": "Curta Musical",
+   "artist": "Rádio Senado",
+   "genre": "Música",
+   "feed": "https://www12.senado.leg.br/radio/1/curta-musical/podcast.xml"
+  },
+  {
+   "id": "capitulo-rock",
+   "title": "Capítulo Rock",
+   "artist": "Rádio Senado",
+   "genre": "Música",
+   "feed": "https://www12.senado.leg.br/radio/1/capitulo-rock/podcast.xml"
+  },
+  {
+   "id": "manha-com-bach",
+   "title": "Manhã com Bach",
+   "artist": "Jornal da USP",
+   "genre": "Música",
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_manhacombach/manhacombach.xml"
+  },
+  {
+   "id": "vira-e-mexe",
+   "title": "Vira e Mexe",
+   "artist": "Jornal da USP",
+   "genre": "Música",
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_vira-e-mexe/vira-e-mexe.xml"
+  },
+  {
+   "id": "trilha-das-artes",
+   "title": "Trilha das Artes",
+   "artist": "Rádio Câmara",
+   "genre": "Cultura",
+   "feed": "https://www.camara.leg.br/radio/podcasts/299-trilha-das-artes/"
+  },
+  {
+   "id": "autores-e-livros",
+   "title": "Autores e Livros",
+   "artist": "Rádio Senado",
+   "genre": "Cultura",
+   "feed": "https://www12.senado.leg.br/radio/1/autores-e-livros/podcast.xml"
+  },
+  {
+   "id": "cultura-na-usp",
+   "title": "Cultura na USP",
+   "artist": "Jornal da USP",
+   "genre": "Cultura",
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_cultura-na-usp/cultura-na-usp.xml"
+  },
+  {
+   "id": "novos-cientistas",
+   "title": "Novos Cientistas",
+   "artist": "Jornal da USP",
+   "genre": "Ciência e tecnologia",
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_novos-cientistas/novos-cientistas.xml"
+  },
+  {
+   "id": "momento-tecnologia",
+   "title": "Momento Tecnologia",
+   "artist": "Jornal da USP",
+   "genre": "Ciência e tecnologia",
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_momento-tecnologia/momento-tecnologia.xml"
+  },
+  {
+   "id": "aqui-tem-ciencia",
+   "title": "Aqui tem ciência",
+   "artist": "Rádio UFMG Educativa",
+   "genre": "Ciência e tecnologia",
+   "feed": "https://anchor.fm/s/f23af3e8/podcast/rss"
+  },
+  {
+   "id": "som-da-ciencia",
+   "title": "O Som da Ciência",
+   "artist": "SBPC",
+   "genre": "Ciência e tecnologia",
+   "feed": "https://anchor.fm/s/831f05d0/podcast/rss"
+  },
+  {
+   "id": "canal-saude",
+   "title": "Canal Saúde Podcasts",
+   "artist": "Fiocruz",
+   "genre": "Saúde",
+   "feed": "https://anchor.fm/s/1e137298/podcast/rss"
+  },
+  {
+   "id": "historias-da-saude",
+   "title": "Histórias da Saúde",
+   "artist": "Fiocruz",
+   "genre": "Saúde",
+   "feed": "https://anchor.fm/s/589edac4/podcast/rss"
+  },
+  {
+   "id": "vida-longa",
+   "title": "Vida Longa",
+   "artist": "Rádio Câmara",
+   "genre": "Saúde",
+   "feed": "https://www.camara.leg.br/radio/podcasts/393-vida-longa/"
+  },
+  {
+   "id": "voz-do-brasil",
+   "title": "A Voz do Brasil (Senado)",
+   "artist": "Rádio Senado",
+   "genre": "Notícias",
+   "feed": "https://www12.senado.leg.br/radio/1/voz-do-brasil/podcast.xml"
+  },
+  {
+   "id": "pe-de-meia",
+   "title": "Pé de meia",
+   "artist": "Rádio Senado",
+   "genre": "Notícias",
+   "feed": "https://www12.senado.leg.br/radio/1/pe-de-meia/podcast.xml"
+  },
+  {
+   "id": "momento-sociedade",
+   "title": "Momento Sociedade",
+   "artist": "Jornal da USP",
+   "genre": "Notícias",
+   "feed": "https://jornal.usp.br/feed-podcasts/usp_podcasts_xml_momento-sociedade-usp/momento-sociedade-usp.xml"
+  }
+ ]
+}

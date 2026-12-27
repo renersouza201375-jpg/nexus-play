@@ -1,6 +1,6 @@
 // Cache do Nexus Play: app abre rápido e funciona com dados recentes mesmo sem rede.
-const SHELL = 'np-shell-v8', DATA = 'np-data-v5', IMG = 'np-img-v1', IMG_MAX = 500;
-const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'js/config.js', 'js/sources.js', 'js/pages.js', 'js/player.js', 'js/fontes.js', 'js/motores.js', 'js/esportes.js', 'js/conectores.js', 'js/planos.js', 'js/painel.js', 'data/parceiros.json', 'js/avisos.js', 'js/profile.js', 'js/diag.js', 'data/seeds.json', 'data/channels.json', 'data/classics.json', 'data/serials.json', 'data/sources.json', 'data/transmissoes.json', 'data/trailers.json', 'manifest.webmanifest', 'icons/icon.svg'];
+const SHELL = 'np-shell-v9', DATA = 'np-data-v5', IMG = 'np-img-v1', IMG_MAX = 500;
+const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'js/config.js', 'js/sources.js', 'js/pages.js', 'js/player.js', 'js/fontes.js', 'js/motores.js', 'js/esportes.js', 'js/conectores.js', 'js/planos.js', 'js/painel.js', 'js/musica.js', 'data/audio.json', 'data/audio-itens.json', 'data/parceiros.json', 'js/avisos.js', 'js/profile.js', 'js/diag.js', 'data/seeds.json', 'data/channels.json', 'data/classics.json', 'data/serials.json', 'data/sources.json', 'data/transmissoes.json', 'data/trailers.json', 'manifest.webmanifest', 'icons/icon.svg'];
 // Limite de imagens guardadas: sem ele, o cache cresce até encher a memória da TV
 let trimming = false;
 async function trim(c) {
@@ -13,7 +13,7 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   // Vídeos (pedidos com Range) vão direto para a rede: cache de resposta parcial quebra a reprodução
-  if (e.request.headers.has('range') || /\.(mp4|m3u8|mpd|m4s|ts|webm)$/i.test(u.pathname) || e.request.destination === 'video') return;
+  if (e.request.headers.has('range') || /\.(mp4|mp3|m3u8|mpd|m4s|ts|webm)$/i.test(u.pathname) || ['video', 'audio'].includes(e.request.destination)) return;
   // Imagens de cartazes/escudos: cache primeiro
   if (/image\.tmdb\.org|static\.tvmaze\.com|espncdn\.com/.test(u.host)) {
     e.respondWith(caches.open(IMG).then(async (c) => (await c.match(e.request)) || fetch(e.request).then((r) => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()).then(() => trim(c)).catch(() => {}); return r; })));

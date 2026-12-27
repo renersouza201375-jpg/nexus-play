@@ -44,23 +44,26 @@ export const resume = {
 
 /**
  * openPlayer(fonte, { title, poster, itemHref, fallback, next })
- * fonte: { youtube: 'id' } | { youtubeChannel: 'id' } | { src, quality: 480, tracks: [{ src, lang, label, default }], live }
+ * fonte.audio: rádio, podcast ou música (tela com capa, pode minimizar e tocar com a tela apagada); fonte.live: sinal ao vivo
+ * fonte: { embed: 'player oficial da emissora' } | { youtube: 'id' } | { youtubeChannel: 'id' } | { src, quality: 480, tracks: [{ src, lang, label, default }], live }
  * fonte.alternatives: outras fontes autorizadas do mesmo vídeo, tentadas em ordem quando uma falha.
  * fonte.key: identidade do vídeo para "Continuar assistindo" (não muda quando a fonte muda).
  */
 export async function openPlayer(source, meta = {}) {
-  const live = !!source.youtubeChannel;
-  const id = live ? 'live:' + source.youtubeChannel : source.youtube ? 'yt:' + (source.key || source.youtube) : 'src:' + (source.key || source.src);
+  const live = !!source.youtubeChannel, audio = !!source.audio, onAir = live || !!source.live;
+  const say = (t) => (audio ? t.replace(/vídeo/g, 'áudio').replace(/Vídeo/g, 'Áudio') : t);
+  $('.player.mini')?.dispatchEvent(new CustomEvent('np:close')); // um som de cada vez
+  const id = live ? 'live:' + source.youtubeChannel : source.youtube ? 'yt:' + (source.key || source.youtube) : source.embed ? 'emb:' + source.embed : 'src:' + (source.key || source.src);
   const fallback = source.youtube ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(source.youtube) : meta.fallback;
-  const start = live ? 0 : resume.get(id)?.t || 0;
+  const start = onAir ? 0 : resume.get(id)?.t || 0;
   const box = document.createElement('div');
-  box.className = 'player' + (live ? ' is-live' : '');
+  box.className = 'player' + (onAir ? ' is-live' : '') + (audio ? ' is-audio' : '') + (source.embed ? ' is-embed' : '');
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', 'Player: ' + (meta.title || ''));
   box.innerHTML = `
-    <div class="stage" id="pl-stage"></div>
+    <div class="stage" id="pl-stage"></div>${audio && !source.embed ? `<div class="pl-art" style="--c:${esc(meta.color || '#3a2f12')}">${meta.poster ? `<img src="${esc(meta.poster)}" alt="" onerror="this.remove()">` : `<span class="clogo big">${esc(meta.title || '')}</span>`}<b>${esc(meta.title || '')}</b><small>${esc(meta.sub || '')}</small></div>` : ''}
     <div class="pl-ui">
-      <div class="pl-top"><button class="pbtn" data-a="back" aria-label="Voltar">‹ Voltar</button><h3>${esc(meta.title || '')}</h3>${live ? '<span class="tag live">AO VIVO</span>' : ''}</div>
+      <div class="pl-top"><button class="pbtn" data-a="back" aria-label="Voltar">‹ Voltar</button><h3>${esc(meta.title || '')}</h3>${onAir ? '<span class="tag live">AO VIVO</span>' : ''}${audio && !source.embed ? '<button class="pbtn" data-a="min" aria-label="Minimizar e continuar ouvindo">Minimizar</button>' : ''}</div>
       <div class="pl-msg" hidden></div>
       <div class="pl-bottom">
         <div class="pl-bar" tabindex="0" role="slider" aria-label="Progresso" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div>
@@ -68,15 +71,15 @@ export async function openPlayer(source, meta = {}) {
           <button class="pbtn" data-a="rew" aria-label="Voltar 10 segundos">−10s</button>
           <button class="pbtn main" data-a="play" aria-label="Reproduzir ou pausar">❚❚</button>
           <button class="pbtn" data-a="fwd" aria-label="Avançar 10 segundos">+10s</button>
-          <span class="pl-time">0:00 / 0:00</span><span class="sp"></span>
+          ${audio && meta.next ? '<button class="pbtn" data-a="next" aria-label="Próxima faixa">Próxima</button>' : ''}<span class="pl-time">0:00 / 0:00</span><span class="sp"></span>
           <button class="pbtn" data-a="voldown" aria-label="Diminuir volume">Vol −</button>
           <button class="pbtn" data-a="mute" aria-label="Silenciar">Mudo</button>
           <button class="pbtn" data-a="volup" aria-label="Aumentar volume">Vol +</button>
-          <button class="pbtn" data-a="cc" aria-label="Legendas">Legendas</button>
+          <button class="pbtn" data-a="cc" aria-label="Legendas"${audio ? ' hidden' : ''}>Legendas</button>
           <button class="pbtn" data-a="audio" aria-label="Faixa de áudio" hidden>Áudio</button>
           <button class="pbtn" data-a="quality" aria-label="Qualidade do vídeo" hidden>Qualidade</button>
           <button class="pbtn" data-a="source" aria-label="Fonte do vídeo">Fonte</button>
-          <button class="pbtn" data-a="full" aria-label="Tela cheia">Tela cheia</button>
+          <button class="pbtn" data-a="full" aria-label="Tela cheia"${audio ? ' hidden' : ''}>Tela cheia</button>
         </div>
       </div>
     </div>`;
@@ -84,8 +87,8 @@ export async function openPlayer(source, meta = {}) {
   document.body.classList.add('noscroll');
   const prevFocus = document.activeElement;
   const ui = $('.pl-ui', box), msg = $('.pl-msg', box), bar = $('.pl-bar', box), timeEl = $('.pl-time', box), playBtn = $('[data-a=play]', box);
-  const showMsg = (t, retry) => { msg.hidden = false; msg.innerHTML = `<p>${esc(t)}</p>${retry ? '<button class="pbtn" data-a="retry">Tentar novamente</button>' : ''}${fallback ? `<a class="pbtn" href="${esc(fallback)}" target="_blank" rel="noopener">Abrir no site oficial</a>` : ''}`; };
-  let hideT; const wake = () => { box.classList.remove('idle'); clearTimeout(hideT); hideT = setTimeout(() => (msg.hidden && !$('.pl-menu', box) ? box.classList.add('idle') : wake()), 4000); };
+  const showMsg = (t, retry) => { t = say(t); msg.hidden = false; msg.innerHTML = `<p>${esc(t)}</p>${retry ? '<button class="pbtn" data-a="retry">Tentar novamente</button>' : ''}${fallback ? `<a class="pbtn" href="${esc(fallback)}" target="_blank" rel="noopener">Abrir no site oficial</a>` : ''}`; };
+  let hideT; const wake = () => { box.classList.remove('idle'); clearTimeout(hideT); hideT = setTimeout(() => (msg.hidden && !audio && !source.embed && !$('.pl-menu', box) ? box.classList.add('idle') : wake()), 4000); };
   box.addEventListener('mousemove', wake); box.addEventListener('keydown', wake, true); wake();
 
   // Adaptador comum
@@ -94,7 +97,7 @@ export async function openPlayer(source, meta = {}) {
   // Guarda o ponto do vídeo. Se o vídeo nem chegou a tocar (erro, fechou antes), o ponto salvo antes continua valendo.
   const persist = () => {
     try {
-      if (!api || live) return;
+      if (!api || onAir) return;
       const t = api.time(), d = api.duration();
       if (!(d > 0) || !(t > 5)) return;
       resume.save({ id, t, d, title: meta.title, poster: meta.poster, href: meta.itemHref, source, at: Date.now() });
@@ -109,10 +112,10 @@ export async function openPlayer(source, meta = {}) {
     clearInterval(timer); clearTimeout(noStart); clearTimeout(hideT);
     document.removeEventListener('visibilitychange', onHide);
     window.removeEventListener('pagehide', persist);
-    persist();
+    persist(); mediaKeys(null);
     try { api?.destroy(); } catch {}
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    document.body.classList.remove('noscroll');
+    document.body.classList.remove('noscroll', 'has-mini');
     box.remove(); prevFocus?.focus?.();
   };
   box.addEventListener('np:close', close);
@@ -143,7 +146,7 @@ export async function openPlayer(source, meta = {}) {
   const sourceMenu = () => {
     const s = api?.source?.() || source, p = providerOf(s);
     const st = api ? 'funcionando agora' : health.get(s)?.ok === false ? 'falhou neste aparelho: ' + (PROBLEMS[health.get(s).kind] || [''])[0].toLowerCase() : 'ainda não começou';
-    pickMenu('Fonte do vídeo', api?.sourceItems?.() || [], p ? `<dl><dt>Fornecedor</dt><dd>${esc(p.name)}</dd><dt>Formato</dt><dd>${esc(formatName(formatOf(s)))}</dd><dt>Situação</dt><dd>${esc(st)}</dd><dt>Autorização</dt><dd>${esc(s.auth || p.auth)}</dd></dl>` : '<p>Fonte não autorizada.</p>');
+    pickMenu(say('Fonte do vídeo'), api?.sourceItems?.() || [], p ? `<dl><dt>Fornecedor</dt><dd>${esc(p.name)}</dd><dt>Formato</dt><dd>${esc(formatName(formatOf(s)))}</dd><dt>Situação</dt><dd>${esc(st)}</dd><dt>Autorização</dt><dd>${esc(s.auth || p.auth)}</dd></dl>` : '<p>Fonte não autorizada.</p>');
   };
 
   // Botões e teclas ligados antes de carregar a fonte: Voltar funciona mesmo se o YouTube demorar
@@ -151,6 +154,11 @@ export async function openPlayer(source, meta = {}) {
     if (a === 'back') return close();
     if (a === 'retry') { close(); return openPlayer(source, meta); }
     if (a === 'source') return sourceMenu();
+    if (a === 'min') {
+      const mini = box.classList.toggle('mini'); document.body.classList.toggle('noscroll', !mini); document.body.classList.toggle('has-mini', mini);
+      const b = $('[data-a=min]', box); b.textContent = mini ? 'Abrir' : 'Minimizar'; b.setAttribute('aria-label', mini ? 'Abrir o player' : 'Minimizar e continuar ouvindo'); $('[data-a=back]', box).textContent = mini ? 'Fechar' : '‹ Voltar';
+      return;
+    }
     if (a === 'next' && meta.next) { close(); return meta.next.run(); }
     if (a === 'tapplay') { box.dispatchEvent(new Event('np:tapplay')); return; }
     if (a === 'full') {
@@ -185,12 +193,27 @@ export async function openPlayer(source, meta = {}) {
   playBtn.focus();
   try { if (document.documentElement.classList.contains('tv') && !window.NexusAndroid) box.requestFullscreen?.().catch(() => {}); } catch {}
 
+  // Botões do aparelho (fone de ouvido, tela de bloqueio) para o áudio
+  function mediaKeys(on) {
+    const ms = navigator.mediaSession; if (!audio || !ms) return;
+    const map = on ? { play: () => api?.play(), pause: () => api?.pause(), stop: close, ...(onAir ? {} : { seekbackward: () => act('rew'), seekforward: () => act('fwd') }), ...(meta.next ? { nexttrack: () => act('next') } : {}) } : {};
+    try { ms.metadata = on ? new MediaMetadata({ title: meta.title || '', artist: meta.sub || 'Nexus Play', artwork: meta.poster ? [{ src: meta.poster }] : [] }) : null; } catch {}
+    for (const k of ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'nexttrack']) try { ms.setActionHandler(k, map[k] || null); } catch {}
+  }
   // Histórico: entra só o que tocou de verdade no app (trailers ficam de fora)
-  const watched = (done) => { if (meta.itemHref || live) history.add({ id, title: meta.title, poster: meta.poster, href: meta.itemHref, live, source, done }); };
+  const watched = (done) => { if (meta.itemHref || live) history.add({ id, title: meta.title, poster: meta.poster, href: meta.itemHref, live: onAir, source, done }); };
   try {
     if (!canWatch(meta.plan)) throw new Error('plano');
     if (!usableSources(source).length) throw new Error('recusada');
-    if (source.youtube || live) {
+    if (source.embed) {
+      // Player da própria emissora: os botões de tocar e volume são os dela
+      if (!navigator.onLine) throw new Error('offline');
+      const f = document.createElement('iframe');
+      Object.assign(f, { src: source.embed, title: meta.title || 'Player oficial', allow: 'autoplay; fullscreen; encrypted-media', referrerPolicy: 'strict-origin-when-cross-origin', tabIndex: 0 });
+      f.onload = () => { if (closed) return; msg.hidden = true; log('Player oficial aberto: ' + source.embed); watched(); };
+      showMsg('Abrindo o player oficial da emissora…'); $('#pl-stage', box).append(f);
+      const src = document.createElement('p'); src.className = 'pl-credit'; src.textContent = 'Use o botão de tocar da emissora. Fonte: EBC, Empresa Brasil de Comunicação.'; ui.append(src);
+    } else if (source.youtube || live) {
       if (!navigator.onLine) throw new Error('offline');
       let liveVideo = null;
       if (live) {
@@ -232,10 +255,10 @@ export async function openPlayer(source, meta = {}) {
       });
     } else {
       const list = usableSources(source), tried = new Set();
-      let v, eng, cur, gen = 0, pos = start, started = false, askedMirrors = false, retried = false, vol = 1, muted = false, stall = 0, last = -1, sub = -1, first = null, tapPlay = () => {};
+      let v, eng, cur, gen = 0, pos = start, started = false, askedMirrors = false, retried = false, vol = 1, muted = false, stall = 0, last = -1, good = 0, sub = -1, first = null, tapPlay = () => {};
       const mark = (a, on) => { $(`[data-a=${a}]`, box).hidden = !on; };
       const refresh = () => { if (!api) return; mark('quality', api.qualityItems().length > 1); mark('audio', api.audioItems().length > 1); };
-      const name = (s) => [providerOf(s).name + (s.mirror ? ' (outro servidor)' : ''), s.quality ? s.quality + 'p' : ''].filter(Boolean).join(', ');
+      const name = (s) => [providerOf(s).name + (s.mirror ? ' (outro servidor)' : ''), s.label || '', s.quality ? s.quality + 'p' : ''].filter(Boolean).join(', ');
       const here = () => { return v?.currentTime > 1 ? v.currentTime : pos; };
 
       // Troca de fonte: guarda o ponto, desliga a anterior e recomeça de onde estava
@@ -243,9 +266,9 @@ export async function openPlayer(source, meta = {}) {
         const my = ++gen, live2 = () => my === gen && !closed;
         clearTimeout(noStart); eng?.destroy(); v?.remove(); api = null;
         cur = s; tried.add(s.src); started = false; stall = 0; last = -1; sub = -1;
-        v = document.createElement('video');
+        v = document.createElement(audio ? 'audio' : 'video');
         v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-        if (meta.poster) v.poster = meta.poster;
+        if (meta.poster && !audio) v.poster = meta.poster;
         v.volume = vol; v.muted = muted;
         const vid = v;
         $('#pl-stage', box).append(v);
@@ -262,25 +285,27 @@ export async function openPlayer(source, meta = {}) {
         v.onplaying = () => {
           if (!live2()) return;
           clearTimeout(noStart); msg.hidden = true; log('Reproduzindo em ' + vid.currentTime.toFixed(1) + ' s');
-          if (!started) { started = true; health.set(s, true); watched(); }
+          if (!started) { started = true; health.set(s, true); watched(); mediaKeys(true); }
         };
         // Som sem imagem: o aparelho só decodificou o áudio. Vale como formato incompatível, para tentar outra versão
-        v.addEventListener('timeupdate', function check() {
+        if (!audio) v.addEventListener('timeupdate', function check() {
           if (!live2() || vid.currentTime < pos + 1) return;
           vid.removeEventListener('timeupdate', check);
           if (!vid.videoWidth) fail({ kind: 'formato', detail: 'sem imagem' });
         });
         v.onended = () => {
           if (!live2()) return;
+          if (onAir) return fail({ kind: 'interrompida' }); // rádio não acaba: a conexão caiu
           msg.hidden = false; watched(true);
-          if (meta.next) { msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else msg.innerHTML = '<p>Fim do filme.</p>';
+          if (audio && meta.next) return act('next');
+          if (meta.next) { msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else msg.innerHTML = `<p>${audio ? 'Fim do áudio.' : 'Fim do filme.'}</p>`;
         };
         const waitStart = () => { clearTimeout(noStart); noStart = setTimeout(() => { if (live2() && !started) fail({ kind: 'lento' }); }, 30000); };
         // play() chamado já no clique do usuário: navegadores de celular (Android e iPhone) bloqueiam autoplay com som fora do clique
         const tryPlay = () => { waitStart(); vid.play().catch((err) => {
           if (!live2()) return;
           log('play() recusado: ' + err.name);
-          if (err.name === 'NotAllowedError') { clearTimeout(noStart); msg.hidden = false; msg.innerHTML = '<p>O aparelho pediu um toque para começar.</p><button class="pbtn main" data-a="tapplay">▶ Toque para assistir</button>'; $('[data-a=tapplay]', msg).focus(); }
+          if (err.name === 'NotAllowedError') { clearTimeout(noStart); msg.hidden = false; msg.innerHTML = '<p>O aparelho pediu um toque para começar.</p><button class="pbtn main" data-a="tapplay">▶ ' + (audio ? 'Toque para ouvir' : 'Toque para assistir') + '</button>'; $('[data-a=tapplay]', msg).focus(); }
         }); };
         tapPlay = tryPlay;
         waitStart();
@@ -354,12 +379,12 @@ export async function openPlayer(source, meta = {}) {
         let next = list.find((x) => !tried.has(x.src));
         if (!next && !askedMirrors) {
           askedMirrors = true;
-          msg.hidden = false; msg.innerHTML = `<p>${esc(why[0])}. Procurando outra fonte autorizada…</p>`;
+          msg.hidden = false; msg.innerHTML = `<p>${esc(say(why[0]))}. Procurando outra fonte autorizada…</p>`;
           try { list.push(...((await providerOf(s).mirrors?.(list[0])) || [])); } catch {}
           if (my !== gen || closed) return;
           next = list.find((x) => !tried.has(x.src));
         }
-        if (next) { retried = false; return open(next, `${why[0]}. Tentando outra fonte autorizada: ${name(next)}…`); }
+        if (next) { retried = false; return open(next, `${say(why[0])}. Tentando outra fonte autorizada: ${name(next)}…`); }
         const d = await investigate(first.s, first.raw);
         if (my !== gen || closed) return;
         log(`Diagnóstico: ${PROBLEMS[d.kind][0]}. ${d.detail || ''}`);
@@ -370,7 +395,7 @@ export async function openPlayer(source, meta = {}) {
       // Vigia: vídeo tocando mas parado no mesmo ponto por 20 s = transmissão interrompida
       watch = () => {
         if (!api || !started || v.paused || v.ended || v.seeking) { stall = 0; return; }
-        if (v.currentTime !== last) { last = v.currentTime; stall = 0; } else if (++stall >= 40) fail({ kind: 'interrompida' });
+        if (v.currentTime !== last) { last = v.currentTime; stall = 0; if (++good > 240) { good = 0; retried = false; } } else if (++stall >= 40) fail({ kind: 'interrompida' });
       };
       open(list[0]);
     }
@@ -382,4 +407,18 @@ export async function openPlayer(source, meta = {}) {
   if (closed) return close;
   timer = setInterval(tick, 500);
   return close;
+}
+
+/** O canal do YouTube está ao vivo agora? Pergunta ao player oficial, sem som, dentro da caixa. Devolve true só se a imagem começar. */
+export async function liveCheck(box, channel) {
+  try {
+    const YT = await loadYT(); if (!box.isConnected) return false;
+    const el = document.createElement('div'); box.append(el);
+    return await new Promise((res) => {
+      const done = (on) => { clearTimeout(t); try { p.destroy(); } catch {} res(on); };
+      const t = setTimeout(() => done(false), 15000);
+      const p = new YT.Player(el, { videoId: 'live_stream', host: 'https://www.youtube.com', width: 256, height: 144, playerVars: { channel, autoplay: 1, mute: 1, controls: 0, playsinline: 1 },
+        events: { onReady: () => { try { p.mute(); p.playVideo(); } catch {} }, onError: () => done(false), onStateChange: (e) => { if (e.data === 1) done(true); } } });
+    });
+  } catch { return false; }
 }

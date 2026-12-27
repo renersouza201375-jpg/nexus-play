@@ -178,11 +178,12 @@
       "color": "#0f766e",
       "free": true,
       "url": "https://tvbrasil.ebc.com.br/",
-      "via": "Site oficial da EBC (ao vivo)",
+      "via": "Player oficial da EBC (ao vivo)",
       "tvmaze": [
         "TV Brasil"
       ],
-      "youtube": "UCSv9d0kQegylHWpP83jWSQg"
+      "youtube": "UCSv9d0kQegylHWpP83jWSQg",
+      "embed": "https://aovivo.ebc.com.br/embed-tvbrasil.html"
     },
     {
       "id": "futura",
@@ -203,8 +204,9 @@
       "color": "#15803d",
       "free": true,
       "url": "https://www.camara.leg.br/tv",
-      "via": "Site oficial da Câmara dos Deputados",
-      "tvmaze": []
+      "via": "Site oficial e canal oficial da Câmara no YouTube",
+      "tvmaze": [],
+      "youtube": "UC-ZkSRh-7UEuwXJQ9UMCFJA"
     },
     {
       "id": "tvsenado",

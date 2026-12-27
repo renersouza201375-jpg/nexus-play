@@ -1,7 +1,0 @@
-// Conferência temporária: endereços publicados pelas próprias emissoras e o catálogo público de podcasts da Apple.
-const head = async (u) => { try { const r = await fetch(u, { headers: { Origin: 'https://renersouza201375-jpg.github.io' }, signal: AbortSignal.timeout(12000) }); await r.body?.cancel(); return `${r.status} ${r.headers.get('content-type')} cors=${r.headers.get('access-control-allow-origin')} iframe=${r.headers.get('x-frame-options')} ${(r.headers.get('content-security-policy') || '').slice(0, 80)} ${r.url}`; } catch (e) { return 'ERRO ' + (e.cause?.code || e.message); } };
-for (const u of ['https://stream3.camara.gov.br/radiocamara1t64/manifest.m3u8', 'https://radioaovivo.senado.leg.br/fm.mp3', 'https://radioaovivo.senado.gov.br/canal2.mp3', 'https://aovivo.ebc.com.br/embed-tvbrasil.html', 'https://aovivo.ebc.com.br/embed-audio.html?emissora=radio-nacional-fm-brasilia']) console.log(u, '->', await head(u));
-for (const t of ['Radio Camara', 'Camara dos Deputados', 'Radio Senado', 'Radioagencia Nacional', 'Agencia Brasil EBC', 'Radio MEC', 'Jornal da USP', 'Fiocruz', 'Radio UFMG Educativa', 'Radio Unesp', 'Radio Justica', 'IBGE', 'Embrapa', 'Unicamp']) {
-  try { const d = await (await fetch('https://itunes.apple.com/search?media=podcast&country=BR&limit=10&term=' + encodeURIComponent(t))).json(); for (const p of d.results) console.log([t, p.collectionName, p.artistName, p.releaseDate?.slice(0, 10), p.trackCount, p.feedUrl].join(' | ')); } catch (e) { console.log(t, e.message); }
-  await new Promise((r) => setTimeout(r, 3200));
-}

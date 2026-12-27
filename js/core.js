@@ -136,7 +136,7 @@ export const myList = {
   toggle(item) {
     const list = this.all();
     const i = list.findIndex((x) => x.id === item.id);
-    if (i >= 0) list.splice(i, 1); else list.unshift({ id: item.id, title: item.title, poster: item.poster, kind: item.kind, year: item.year, added: Date.now() });
+    if (i >= 0) list.splice(i, 1); else list.unshift({ id: item.id, title: item.title, poster: item.poster, kind: item.kind, year: item.year, href: item.href, added: Date.now() });
     ls.set('np:mylist', list);
     return i < 0;
   },
@@ -168,6 +168,7 @@ export function saveBtns(it) {
 /* ---------- Disponibilidade ---------- */
 export const AVAIL = {
   here: { label: '▶ Assistir aqui', cls: 'here', long: 'Disponível para assistir aqui, grátis' },
+  listen: { label: '▶ Ouvir aqui', cls: 'here', long: 'Disponível para ouvir aqui, grátis' },
   free: { label: 'Grátis fora do app', cls: 'free', long: 'Grátis em outra plataforma' },
   sub: { label: 'Assinatura', cls: 'sub', long: 'Em outra plataforma, por assinatura' },
   rent: { label: 'Aluguel/compra', cls: 'rent', long: 'Em outra plataforma, para alugar ou comprar' },
@@ -238,7 +239,7 @@ export function toast(msg) {
 
 // Status verdadeiro de cada título (o botão ASSISTIR só existe quando há fonte real e autorizada no app)
 export const STATUS = {
-  watch: 'DISPONÍVEL PARA ASSISTIR', free: 'GRATUITO', trailer: 'TRAILER DISPONÍVEL',
+  watch: 'DISPONÍVEL PARA ASSISTIR', listen: 'DISPONÍVEL PARA OUVIR', free: 'GRATUITO', trailer: 'TRAILER DISPONÍVEL',
   other: 'DISPONÍVEL EM OUTRA PLATAFORMA', none: 'SEM FONTE DE REPRODUÇÃO',
 };
 export function statusRow(keys, note = '') {
