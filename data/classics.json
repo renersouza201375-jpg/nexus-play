@@ -1,5 +1,5 @@
 {
- "_sobre": "Filmes em domínio público (lançados até 1955), hospedados no Internet Archive com a marca de domínio público (licenseurl publicdomain), conferidos em 18/12/2026. Tocam dentro do app. Sinopses escritas pelo Nexus Play.",
+ "_sobre": "Filmes que tocam dentro do app, hospedados no Internet Archive. Dois tipos: domínio público (lançados até 1955, com a marca de domínio público na ficha) e licença livre (licenca \"cc\": Creative Commons que permite exibir e distribuir, com crédito). fala: pt, en, mudo ou sem (sem falas). Conferidos por scripts/check-sources.mjs. Sinopses escritas pelo Nexus Play.",
  "films": [
   {
    "id": "The_General_Buster_Keaton",
@@ -9,7 +9,8 @@
    "year": 1926,
    "minutes": 79,
    "genre": "Comédia muda",
-   "overview": "Durante a Guerra Civil americana, um maquinista apaixonado pela sua locomotiva parte sozinho para recuperá-la quando ela é roubada. Clássico de Buster Keaton, com perseguições de trem feitas sem dublês."
+   "overview": "Durante a Guerra Civil americana, um maquinista apaixonado pela sua locomotiva parte sozinho para recuperá-la quando ela é roubada. Clássico de Buster Keaton, com perseguições de trem feitas sem dublês.",
+   "fala": "mudo"
   },
   {
    "id": "steamboat_bill_ipod",
@@ -19,7 +20,8 @@
    "year": 1928,
    "minutes": 69,
    "genre": "Comédia muda",
-   "overview": "Um jovem estudante volta para ajudar o pai, dono de um velho barco a vapor no rio Mississippi, e acaba no meio de um ciclone. Contém a famosa cena da fachada que cai sobre Buster Keaton."
+   "overview": "Um jovem estudante volta para ajudar o pai, dono de um velho barco a vapor no rio Mississippi, e acaba no meio de um ciclone. Contém a famosa cena da fachada que cai sobre Buster Keaton.",
+   "fala": "mudo"
   },
   {
    "id": "gullivers_travels1939",
@@ -29,7 +31,8 @@
    "year": 1939,
    "minutes": 73,
    "genre": "Animação",
-   "overview": "Animação dos estúdios Fleischer: depois de um naufrágio, Gulliver acorda na terra de Lilliput, onde dois reinos minúsculos estão prestes a entrar em guerra por causa de uma canção de casamento."
+   "overview": "Animação dos estúdios Fleischer: depois de um naufrágio, Gulliver acorda na terra de Lilliput, onde dois reinos minúsculos estão prestes a entrar em guerra por causa de uma canção de casamento.",
+   "fala": "en"
   },
   {
    "id": "cco_jackandthebeanstalk",
@@ -39,7 +42,8 @@
    "year": 1952,
    "minutes": 82,
    "genre": "Comédia e fantasia",
-   "overview": "Abbott e Costello em versão cômica do conto de fadas: uma babá atrapalhada sobe por um pé de feijão gigante até o castelo de um gigante."
+   "overview": "Abbott e Costello em versão cômica do conto de fadas: uma babá atrapalhada sobe por um pé de feijão gigante até o castelo de um gigante.",
+   "fala": "en"
   },
   {
    "id": "superman_1941",
@@ -49,7 +53,8 @@
    "year": 1941,
    "minutes": 10,
    "genre": "Animação",
-   "overview": "Primeiro desenho animado do Superman, dos estúdios Fleischer. Um cientista ameaça Metrópolis com um raio destruidor e Lois Lane corre perigo."
+   "overview": "Primeiro desenho animado do Superman, dos estúdios Fleischer. Um cientista ameaça Metrópolis com um raio destruidor e Lois Lane corre perigo.",
+   "fala": "en"
   },
   {
    "id": "his_girl_friday",
@@ -59,7 +64,8 @@
    "year": 1940,
    "minutes": 92,
    "genre": "Comédia",
-   "overview": "Um editor de jornal tenta impedir que sua ex-mulher, a melhor repórter da cidade, se case de novo, convencendo-a a cobrir uma última grande reportagem. Diálogos rápidos com Cary Grant e Rosalind Russell."
+   "overview": "Um editor de jornal tenta impedir que sua ex-mulher, a melhor repórter da cidade, se case de novo, convencendo-a a cobrir uma última grande reportagem. Diálogos rápidos com Cary Grant e Rosalind Russell.",
+   "fala": "en"
   },
   {
    "id": "angel_and_the_badman",
@@ -69,7 +75,8 @@
    "year": 1947,
    "minutes": 100,
    "genre": "Faroeste",
-   "overview": "Um pistoleiro ferido, vivido por John Wayne, é acolhido por uma família quaker e começa a repensar a vida ao se apaixonar pela filha da casa."
+   "overview": "Um pistoleiro ferido, vivido por John Wayne, é acolhido por uma família quaker e começa a repensar a vida ao se apaixonar pela filha da casa.",
+   "fala": "en"
   },
   {
    "id": "JungleBook",
@@ -79,7 +86,8 @@
    "year": 1942,
    "minutes": 105,
    "genre": "Aventura",
-   "overview": "Criado por lobos na selva da Índia, Mogli volta a viver entre as pessoas e precisa enfrentar o tigre Shere Khan e a ganância dos homens. Versão colorida com Sabu."
+   "overview": "Criado por lobos na selva da Índia, Mogli volta a viver entre as pessoas e precisa enfrentar o tigre Shere Khan e a ganância dos homens. Versão colorida com Sabu.",
+   "fala": "en"
   },
   {
    "id": "20000LeaguesUndertheSea",
@@ -89,7 +97,8 @@
    "year": 1916,
    "minutes": 99,
    "genre": "Aventura muda",
-   "overview": "Primeira adaptação do romance de Júlio Verne: náufragos são recolhidos pelo submarino Náutilus e descobrem os segredos do misterioso Capitão Nemo. Pioneira nas filmagens debaixo d'água."
+   "overview": "Primeira adaptação do romance de Júlio Verne: náufragos são recolhidos pelo submarino Náutilus e descobrem os segredos do misterioso Capitão Nemo. Pioneira nas filmagens debaixo d'água.",
+   "fala": "mudo"
   },
   {
    "id": "lost_world",
@@ -99,7 +108,8 @@
    "year": 1925,
    "minutes": 68,
    "genre": "Aventura muda",
-   "overview": "Uma expedição à Amazônia encontra um planalto onde dinossauros ainda vivem. Baseado em Arthur Conan Doyle, com efeitos de animação quadro a quadro que inspiraram King Kong."
+   "overview": "Uma expedição à Amazônia encontra um planalto onde dinossauros ainda vivem. Baseado em Arthur Conan Doyle, com efeitos de animação quadro a quadro que inspiraram King Kong.",
+   "fala": "mudo"
   },
   {
    "id": "CC_1917_06_17_TheImmigrant",
@@ -109,7 +119,8 @@
    "year": 1917,
    "minutes": 20,
    "genre": "Curta de comédia",
-   "overview": "Carlitos atravessa o oceano rumo à América num navio que balança sem parar e, já em terra, tenta pagar a conta de um restaurante sem ter uma moeda no bolso."
+   "overview": "Carlitos atravessa o oceano rumo à América num navio que balança sem parar e, já em terra, tenta pagar a conta de um restaurante sem ter uma moeda no bolso.",
+   "fala": "mudo"
   },
   {
    "id": "CC_1916_12_04_TheRink",
@@ -119,7 +130,8 @@
    "year": 1916,
    "minutes": 19,
    "genre": "Curta de comédia",
-   "overview": "Garçom atrapalhado durante o dia, Carlitos vira o rei da pista de patinação à noite, num balé de tombos e escapadas."
+   "overview": "Garçom atrapalhado durante o dia, Carlitos vira o rei da pista de patinação à noite, num balé de tombos e escapadas.",
+   "fala": "mudo"
   },
   {
    "id": "CC_1916_10_02_ThePawnshop",
@@ -129,7 +141,8 @@
    "year": 1916,
    "minutes": 20,
    "genre": "Curta de comédia",
-   "overview": "Ajudante numa loja de penhores, Carlitos examina um despertador como se fosse um paciente e transforma o expediente numa confusão completa."
+   "overview": "Ajudante numa loja de penhores, Carlitos examina um despertador como se fosse um paciente e transforma o expediente numa confusão completa.",
+   "fala": "mudo"
   },
   {
    "id": "charlie_chaplin_film_fest",
@@ -139,7 +152,8 @@
    "year": 1938,
    "minutes": 77,
    "genre": "Comédia",
-   "overview": "Coletânea com quatro curtas clássicos de Carlitos, sonorizados com música e efeitos, para assistir em sequência."
+   "overview": "Coletânea com quatro curtas clássicos de Carlitos, sonorizados com música e efeitos, para assistir em sequência.",
+   "fala": "mudo"
   },
   {
    "id": "TheGoat",
@@ -149,7 +163,8 @@
    "year": 1921,
    "minutes": 23,
    "genre": "Curta de comédia",
-   "overview": "Confundido com um fugitivo perigoso, Buster Keaton passa o filme inteiro escapando da polícia, com perseguições de bonde, trem e elevador."
+   "overview": "Confundido com um fugitivo perigoso, Buster Keaton passa o filme inteiro escapando da polícia, com perseguições de bonde, trem e elevador.",
+   "fala": "mudo"
   },
   {
    "id": "MushAndMilk",
@@ -159,7 +174,8 @@
    "year": 1933,
    "minutes": 18,
    "genre": "Curta de comédia",
-   "overview": "A turminha dos Batutinhas vive num internato onde a comida é sempre mingau, até que o velho Cap ganha um dinheiro e promete uma festa."
+   "overview": "A turminha dos Batutinhas vive num internato onde a comida é sempre mingau, até que o velho Cap ganha um dinheiro e promete uma festa.",
+   "fala": "en"
   },
   {
    "id": "little_princess",
@@ -169,7 +185,8 @@
    "year": 1939,
    "minutes": 92,
    "genre": "Drama familiar",
-   "overview": "Shirley Temple vive Sara, menina rica que vai parar no sótão do colégio interno quando o pai some na guerra, mas não perde a gentileza nem a esperança de reencontrá-lo."
+   "overview": "Shirley Temple vive Sara, menina rica que vai parar no sótão do colégio interno quando o pai some na guerra, mas não perde a gentileza nem a esperança de reencontrá-lo.",
+   "fala": "en"
   },
   {
    "id": "oliver_twist",
@@ -179,7 +196,8 @@
    "year": 1933,
    "minutes": 71,
    "genre": "Drama",
-   "overview": "O órfão Oliver foge do orfanato para Londres e cai num bando de pequenos batedores de carteira comandado por Fagin. Adaptação do romance de Charles Dickens."
+   "overview": "O órfão Oliver foge do orfanato para Londres e cai num bando de pequenos batedores de carteira comandado por Fagin. Adaptação do romance de Charles Dickens.",
+   "fala": "en"
   },
   {
    "id": "mr_robinson_crusoe",
@@ -189,7 +207,8 @@
    "year": 1932,
    "minutes": 70,
    "genre": "Aventura e comédia",
-   "overview": "Por causa de uma aposta, Douglas Fairbanks decide viver sozinho numa ilha dos Mares do Sul e construir com as próprias mãos todo o conforto de casa."
+   "overview": "Por causa de uma aposta, Douglas Fairbanks decide viver sozinho numa ilha dos Mares do Sul e construir com as próprias mãos todo o conforto de casa.",
+   "fala": "en"
   },
   {
    "id": "iron_mask",
@@ -199,7 +218,8 @@
    "year": 1929,
    "minutes": 72,
    "genre": "Aventura",
-   "overview": "D'Artagnan e os três mosqueteiros voltam à ação para salvar o verdadeiro rei da França, trocado por um irmão gêmeo e escondido atrás de uma máscara."
+   "overview": "D'Artagnan e os três mosqueteiros voltam à ação para salvar o verdadeiro rei da França, trocado por um irmão gêmeo e escondido atrás de uma máscara.",
+   "fala": "en"
   },
   {
    "id": "AfricaScreams",
@@ -209,7 +229,8 @@
    "year": 1949,
    "minutes": 79,
    "genre": "Comédia",
-   "overview": "A dupla Abbott e Costello entra numa expedição pela selva africana atrás de diamantes, fingindo entender de mapas, leões e gorilas."
+   "overview": "A dupla Abbott e Costello entra numa expedição pela selva africana atrás de diamantes, fingindo entender de mapas, leões e gorilas.",
+   "fala": "en"
   },
   {
    "id": "TheFlyingDeuces",
@@ -219,7 +240,8 @@
    "year": 1939,
    "minutes": 69,
    "genre": "Comédia",
-   "overview": "Para esquecer um amor, o Gordo e o Magro se alistam na Legião Estrangeira francesa e acabam fugindo num avião que nenhum dos dois sabe pilotar."
+   "overview": "Para esquecer um amor, o Gordo e o Magro se alistam na Legião Estrangeira francesa e acabam fugindo num avião que nenhum dos dois sabe pilotar.",
+   "fala": "en"
   },
   {
    "id": "behave_yourself_ipod",
@@ -229,7 +251,8 @@
    "year": 1951,
    "minutes": 80,
    "genre": "Comédia",
-   "overview": "Um cachorrinho adotado por um casal recém-casado é, sem que eles saibam, treinado por uma quadrilha, e a confusão começa quando todos querem o cão de volta."
+   "overview": "Um cachorrinho adotado por um casal recém-casado é, sem que eles saibam, treinado por uma quadrilha, e a confusão começa quando todos querem o cão de volta.",
+   "fala": "en"
   },
   {
    "id": "royal_wedding",
@@ -239,7 +262,8 @@
    "year": 1951,
    "minutes": 93,
    "genre": "Musical",
-   "overview": "Dois irmãos dançarinos levam seu espetáculo a Londres durante o casamento real. Fred Astaire dança nas paredes e no teto numa das cenas mais famosas do cinema."
+   "overview": "Dois irmãos dançarinos levam seu espetáculo a Londres durante o casamento real. Fred Astaire dança nas paredes e no teto numa das cenas mais famosas do cinema.",
+   "fala": "en"
   },
   {
    "id": "meet_john_doe",
@@ -249,7 +273,8 @@
    "year": 1941,
    "minutes": 122,
    "genre": "Drama",
-   "overview": "Uma jornalista inventa um homem comum revoltado e contrata um ex-jogador sem emprego para vivê-lo, mas o personagem vira um movimento nacional. Direção de Frank Capra."
+   "overview": "Uma jornalista inventa um homem comum revoltado e contrata um ex-jogador sem emprego para vivê-lo, mas o personagem vira um movimento nacional. Direção de Frank Capra.",
+   "fala": "en"
   },
   {
    "id": "Cyrano_DeBergerac",
@@ -259,7 +284,639 @@
    "year": 1950,
    "minutes": 112,
    "genre": "Drama e romance",
-   "overview": "Poeta e espadachim de nariz enorme, Cyrano escreve as cartas de amor que um colega entrega à mulher que ele próprio ama em segredo."
+   "overview": "Poeta e espadachim de nariz enorme, Cyrano escreve as cartas de amor que um colega entrega à mulher que ele próprio ama em segredo.",
+   "fala": "en"
+  },
+  {
+   "id": "my_favorite_brunette",
+   "file": "my_favorite_brunette.mp4",
+   "title": "Minha Morena Favorita",
+   "original": "My Favorite Brunette",
+   "year": 1947,
+   "minutes": 87,
+   "genre": "Comédia",
+   "fala": "en",
+   "overview": "Bob Hope é um fotógrafo de bebês confundido com um detetive particular. Ele aceita o caso de uma cliente misteriosa e acaba no meio de uma quadrilha."
+  },
+  {
+   "id": "TheStranger_0",
+   "file": "The_Stranger.mp4",
+   "title": "O Estranho",
+   "original": "The Stranger",
+   "year": 1946,
+   "minutes": 91,
+   "genre": "Suspense",
+   "fala": "en",
+   "overview": "Um investigador segue até uma cidadezinha americana a pista de um criminoso de guerra que vive ali com outro nome. Dirigido e estrelado por Orson Welles."
+  },
+  {
+   "id": "suddenly",
+   "file": "suddenly.mp4",
+   "title": "Meu Ofício é Matar",
+   "original": "Suddenly",
+   "year": 1954,
+   "minutes": 76,
+   "genre": "Suspense",
+   "fala": "en",
+   "overview": "Frank Sinatra lidera um grupo que invade a casa de uma família para armar uma emboscada contra o presidente, de passagem pela cidade."
+  },
+  {
+   "id": "impact",
+   "file": "impact.mp4",
+   "title": "Impacto",
+   "original": "Impact",
+   "year": 1949,
+   "minutes": 110,
+   "genre": "Suspense",
+   "fala": "en",
+   "overview": "Um empresário sobrevive a uma armação da própria esposa e recomeça a vida numa cidade pequena, enquanto ela é acusada da morte dele."
+  },
+  {
+   "id": "doa_1949",
+   "file": "doa_1949.mp4",
+   "title": "Com as Horas Contadas",
+   "original": "D.O.A.",
+   "year": 1949,
+   "minutes": 83,
+   "genre": "Suspense",
+   "fala": "en",
+   "overview": "Um contador descobre que foi envenenado e tem poucas horas para descobrir quem fez isso e por quê."
+  },
+  {
+   "id": "AsYouLikeIt1936",
+   "file": "AsYouLikeIt.mp4",
+   "title": "Como Gostais",
+   "original": "As You Like It",
+   "year": 1936,
+   "minutes": 96,
+   "genre": "Comédia romântica",
+   "fala": "en",
+   "overview": "Banida da corte, Rosalinda se disfarça de rapaz na floresta e põe à prova o amor de Orlando. Comédia de Shakespeare com Laurence Olivier."
+  },
+  {
+   "id": "Quicksand_clear",
+   "file": "Quicksand.mp4",
+   "title": "Areia Movediça",
+   "original": "Quicksand",
+   "year": 1950,
+   "minutes": 79,
+   "genre": "Suspense",
+   "fala": "en",
+   "overview": "Um mecânico pega vinte dólares do caixa para um encontro e, a cada tentativa de consertar o erro, afunda mais. Com Mickey Rooney."
+  },
+  {
+   "id": "secret_weapon",
+   "file": "sherlock_holmes_and_the_secret_weapon.mp4",
+   "title": "Sherlock Holmes e a Arma Secreta",
+   "original": "Sherlock Holmes and the Secret Weapon",
+   "year": 1943,
+   "minutes": 68,
+   "genre": "Mistério",
+   "fala": "en",
+   "overview": "Holmes e Watson protegem um cientista e a invenção que ele criou, disputada pelo professor Moriarty. Com Basil Rathbone."
+  },
+  {
+   "id": "dressed_to_kill",
+   "file": "dressed_to_kill.mp4",
+   "title": "Sherlock Holmes: Melodia Fatal",
+   "original": "Dressed to Kill",
+   "year": 1946,
+   "minutes": 72,
+   "genre": "Mistério",
+   "fala": "en",
+   "overview": "Três caixinhas de música quase iguais escondem um código que criminosos querem a qualquer preço. O último filme de Basil Rathbone como Sherlock Holmes."
+  },
+  {
+   "id": "amazing_adventure",
+   "file": "amazing_adventuarchive.mp4",
+   "title": "A Aventura Extraordinária",
+   "original": "The Amazing Adventure",
+   "year": 1936,
+   "minutes": 62,
+   "genre": "Comédia romântica",
+   "fala": "en",
+   "overview": "Um milionário entediado aposta que consegue viver um ano só com o dinheiro do próprio trabalho. Com Cary Grant."
+  },
+  {
+   "id": "OnlytheValaint",
+   "file": "OnlytheValaint.mp4",
+   "title": "Só o Valente",
+   "original": "Only the Valiant",
+   "year": 1951,
+   "minutes": 105,
+   "genre": "Faroeste",
+   "fala": "en",
+   "overview": "Um capitão impopular escolhe os piores soldados do forte para uma missão quase impossível num desfiladeiro. Com Gregory Peck."
+  },
+  {
+   "id": "penny_serenade",
+   "file": "penny_serenade.mp4",
+   "title": "Serenata Prateada",
+   "original": "Penny Serenade",
+   "year": 1941,
+   "minutes": 119,
+   "genre": "Drama e romance",
+   "fala": "en",
+   "overview": "Ao ouvir discos antigos, uma mulher relembra o casamento, as perdas e a adoção de uma menina. Com Cary Grant e Irene Dunne."
+  },
+  {
+   "id": "BattleshipPotemkin",
+   "file": "Battleship_Potemkin_512kb.mp4",
+   "title": "O Encouraçado Potemkin",
+   "original": "Bronenosets Potyomkin",
+   "year": 1925,
+   "minutes": 73,
+   "genre": "Drama mudo",
+   "fala": "mudo",
+   "overview": "A revolta dos marinheiros de um navio de guerra russo em 1905 e a famosa sequência da escadaria de Odessa. Direção de Serguei Eisenstein."
+  },
+  {
+   "id": "CC_1916_09_04_TheCount",
+   "file": "CC_1916_09_04_TheCount_512kb.mp4",
+   "title": "O Conde",
+   "original": "The Count",
+   "year": 1916,
+   "minutes": 20,
+   "genre": "Comédia muda",
+   "fala": "mudo",
+   "overview": "Carlitos e o patrão tentam se passar por nobres numa festa de gente rica."
+  },
+  {
+   "id": "CC_1916_05_15_TheFloorwalker",
+   "file": "CC_1916_05_15_TheFloorwalker_512kb.mp4",
+   "title": "Carlitos no Armazém",
+   "original": "The Floorwalker",
+   "year": 1916,
+   "minutes": 19,
+   "genre": "Comédia muda",
+   "fala": "mudo",
+   "overview": "Carlitos troca de lugar com um funcionário igualzinho a ele e vira a loja, e a escada rolante, de pernas para o ar."
+  },
+  {
+   "id": "CaptainKidd_",
+   "file": "CaptainKidd.mp4",
+   "title": "Capitão Kidd",
+   "original": "Captain Kidd",
+   "year": 1945,
+   "minutes": 89,
+   "genre": "Aventura",
+   "fala": "en",
+   "overview": "O pirata William Kidd engana o rei da Inglaterra para escoltar um navio cheio de tesouros. Com Charles Laughton e Randolph Scott."
+  },
+  {
+   "id": "BloodontheSun",
+   "file": "BloodontheSun.mp4",
+   "title": "Sangue sobre o Sol",
+   "original": "Blood on the Sun",
+   "year": 1945,
+   "minutes": 94,
+   "genre": "Suspense",
+   "fala": "en",
+   "overview": "No Japão dos anos 1920, um jornalista americano tenta levar ao mundo a prova de um plano secreto de guerra. Com James Cagney."
+  },
+  {
+   "id": "Go_for_Broke",
+   "file": "Go_for_Broke.mp4",
+   "title": "Todos Foram Valentes",
+   "original": "Go for Broke!",
+   "year": 1951,
+   "minutes": 90,
+   "genre": "Guerra",
+   "fala": "en",
+   "overview": "A história do regimento de nipo-americanos que lutou na Europa na Segunda Guerra, enquanto as famílias estavam em campos de internação nos Estados Unidos."
+  },
+  {
+   "id": "Kilimanjaro",
+   "file": "The_Snows_of_Kilimanjaro.mp4",
+   "title": "As Neves do Kilimanjaro",
+   "original": "The Snows of Kilimanjaro",
+   "year": 1952,
+   "minutes": 113,
+   "genre": "Drama e aventura",
+   "fala": "en",
+   "overview": "Ferido na África, um escritor revê os amores e as escolhas da vida. Baseado em Hemingway, com Gregory Peck e Ava Gardner."
+  },
+  {
+   "id": "LifeWithFather",
+   "file": "LifeWithFather.mp4",
+   "title": "Nossa Vida com Papai",
+   "original": "Life with Father",
+   "year": 1947,
+   "minutes": 118,
+   "genre": "Comédia familiar",
+   "fala": "en",
+   "overview": "Na Nova York de 1880, um pai rigoroso acha que manda na casa, mas a esposa e os quatro filhos ruivos sempre dão um jeito."
+  },
+  {
+   "id": "cco2_TheLastTimeISawParis",
+   "file": "ccoPublicDomainThe_Last_Time_I_Saw_Paris.mp4",
+   "title": "A Última Vez que Vi Paris",
+   "original": "The Last Time I Saw Paris",
+   "year": 1954,
+   "minutes": 116,
+   "genre": "Drama e romance",
+   "fala": "en",
+   "overview": "Um escritor volta a Paris e relembra o casamento com a mulher que conheceu no fim da guerra. Com Elizabeth Taylor."
+  },
+  {
+   "id": "NothingSacred",
+   "file": "NothingSacred.mp4",
+   "title": "Nada é Sagrado",
+   "original": "Nothing Sacred",
+   "year": 1937,
+   "minutes": 74,
+   "genre": "Comédia",
+   "fala": "en",
+   "overview": "Um jornal transforma em celebridade uma moça que teria pouco tempo de vida, mas ela está ótima de saúde. Com Carole Lombard, em cores."
+  },
+  {
+   "id": "AStarIsBorn1937FullHDMovie",
+   "file": "AStarIsBorn(1937)FullHDMovie.mp4",
+   "title": "Nasce uma Estrela",
+   "original": "A Star Is Born",
+   "year": 1937,
+   "minutes": 111,
+   "genre": "Drama e romance",
+   "fala": "en",
+   "overview": "Uma jovem do interior chega a Hollywood e vira estrela, enquanto a carreira do ator que a ajudou desmorona. A primeira versão da história."
+  },
+  {
+   "id": "sherlockjr1924_201909",
+   "file": "Sherlock Jr. - Buster Keaton (1924) HD [720p].mp4",
+   "title": "Bancando o Águia",
+   "original": "Sherlock Jr.",
+   "year": 1924,
+   "minutes": 45,
+   "genre": "Comédia muda",
+   "fala": "mudo",
+   "overview": "O projecionista de um cinema sonha que entra no filme e vira um grande detetive. Um dos trabalhos mais inventivos de Buster Keaton."
+  },
+  {
+   "id": "TheInspectorGeneral",
+   "file": "MoviePowderPresentsTheInspectorGeneral.mp4",
+   "title": "O Inspetor Geral",
+   "original": "The Inspector General",
+   "year": 1949,
+   "minutes": 102,
+   "genre": "Comédia musical",
+   "fala": "en",
+   "overview": "Um andarilho simplório é confundido com o temido inspetor do imperador e agita uma cidade de políticos corruptos. Com Danny Kaye."
+  },
+  {
+   "id": "LoveAffair",
+   "file": "LoveAffair.mp4",
+   "title": "Duas Vidas",
+   "original": "Love Affair",
+   "year": 1939,
+   "minutes": 87,
+   "genre": "Drama e romance",
+   "fala": "en",
+   "overview": "Dois desconhecidos se apaixonam num navio e marcam um encontro para seis meses depois, no alto do Empire State. Com Irene Dunne e Charles Boyer."
+  },
+  {
+   "id": "humanbondage",
+   "file": "HUMANBONDAGE.mp4",
+   "title": "Escravos do Desejo",
+   "original": "Of Human Bondage",
+   "year": 1934,
+   "minutes": 83,
+   "genre": "Drama e romance",
+   "fala": "en",
+   "overview": "Um estudante de medicina se apaixona por uma garçonete que só o despreza. O papel que revelou Bette Davis."
+  },
+  {
+   "id": "TheRoadToBali",
+   "file": "ClassicCinemaOnline-road_to_bali.mp4",
+   "title": "De Tanga e Sarongue",
+   "original": "Road to Bali",
+   "year": 1952,
+   "minutes": 91,
+   "genre": "Comédia musical",
+   "fala": "en",
+   "overview": "Dois artistas fogem para uma ilha tropical, aceitam mergulhar atrás de um tesouro e disputam a mesma princesa. Com Bob Hope e Bing Crosby, em cores."
+  },
+  {
+   "id": "AtWarWithTheArmy",
+   "file": "AtWarWithTheArmy.mp4",
+   "title": "O Palhaço do Batalhão",
+   "original": "At War with the Army",
+   "year": 1950,
+   "minutes": 91,
+   "genre": "Comédia",
+   "fala": "en",
+   "overview": "Dois amigos de palco vão parar no mesmo quartel, um como sargento e o outro como recruta atrapalhado. Com Dean Martin e Jerry Lewis."
+  },
+  {
+   "id": "TheRedHouse",
+   "file": "The_Red_House.mp4",
+   "title": "A Casa Vermelha",
+   "original": "The Red House",
+   "year": 1947,
+   "minutes": 100,
+   "genre": "Mistério",
+   "fala": "en",
+   "overview": "Um fazendeiro proíbe os jovens de chegar perto de uma casa abandonada na mata, e a curiosidade deles revela um segredo antigo. Com Edward G. Robinson."
+  },
+  {
+   "id": "made_for_each_other_film",
+   "file": "made_for_each_other.mp4",
+   "title": "Feitos um para o Outro",
+   "original": "Made for Each Other",
+   "year": 1939,
+   "minutes": 90,
+   "genre": "Drama e romance",
+   "fala": "en",
+   "overview": "Um jovem advogado e a esposa enfrentam as contas, a sogra e a doença do filho no começo do casamento. Com James Stewart e Carole Lombard."
+  },
+  {
+   "id": "second_chorus_1940",
+   "file": "second_chorus.mp4",
+   "title": "Amor da Minha Vida",
+   "original": "Second Chorus",
+   "year": 1940,
+   "minutes": 84,
+   "genre": "Comédia musical",
+   "fala": "en",
+   "overview": "Dois trompetistas que não querem se formar disputam a empresária da banda. Com Fred Astaire e Paulette Goddard."
+  },
+  {
+   "id": "little_lord_fauntleroy",
+   "file": "little_lord_fauntleroy.mp4",
+   "title": "O Pequeno Lorde",
+   "original": "Little Lord Fauntleroy",
+   "year": 1936,
+   "minutes": 101,
+   "genre": "Drama familiar",
+   "fala": "en",
+   "overview": "Um menino do Brooklyn descobre que é herdeiro de um conde inglês e conquista o avô rabugento com a bondade."
+  },
+  {
+   "id": "till_the_clouds_roll_by",
+   "file": "till_the_clouds_roll_by.mp4",
+   "title": "Quando as Nuvens Passam",
+   "original": "Till the Clouds Roll By",
+   "year": 1946,
+   "minutes": 135,
+   "genre": "Musical",
+   "fala": "en",
+   "overview": "A vida do compositor Jerome Kern em grandes números musicais. Com Judy Garland, Frank Sinatra e Lena Horne, em cores."
+  },
+  {
+   "id": "le-voyage-dans-la-lune-1902-georges-melies",
+   "file": "Le Voyage Dans La Lune - (1902) - Georges Méliès.mp4",
+   "title": "Viagem à Lua",
+   "original": "Le Voyage dans la Lune",
+   "year": 1902,
+   "minutes": 16,
+   "genre": "Ficção científica muda",
+   "fala": "mudo",
+   "overview": "Astrônomos viajam à Lua numa cápsula disparada por um canhão. O primeiro grande filme de ficção científica, de Georges Méliès."
+  },
+  {
+   "id": "Topper_Returns_41",
+   "file": "Topper_Returns_41.mp4",
+   "title": "A Volta do Fantasma",
+   "original": "Topper Returns",
+   "year": 1941,
+   "minutes": 88,
+   "genre": "Comédia e mistério",
+   "fala": "en",
+   "overview": "Uma jovem assassinada por engano volta como fantasma e obriga o senhor Topper a descobrir o culpado."
+  },
+  {
+   "id": "Pygmalion",
+   "file": "Pygmalion.mp4",
+   "title": "Pigmaleão",
+   "original": "Pygmalion",
+   "year": 1938,
+   "minutes": 95,
+   "genre": "Comédia romântica",
+   "fala": "en",
+   "overview": "Um professor aposta que transforma uma florista de rua numa dama só ensinando a falar. A história que deu origem a My Fair Lady."
+  },
+  {
+   "id": "OneWeek",
+   "file": "One_Week_512kb.mp4",
+   "title": "Uma Semana",
+   "original": "One Week",
+   "year": 1920,
+   "minutes": 22,
+   "genre": "Comédia muda",
+   "fala": "mudo",
+   "overview": "Recém-casados ganham uma casa para montar, mas um rival troca os números das caixas. Curta de Buster Keaton."
+  },
+  {
+   "id": "Cops",
+   "file": "cops_512kb.mp4",
+   "title": "Polícias",
+   "original": "Cops",
+   "year": 1922,
+   "minutes": 18,
+   "genre": "Comédia muda",
+   "fala": "mudo",
+   "overview": "Um mal-entendido coloca a polícia inteira de uma cidade atrás de Buster Keaton."
+  },
+  {
+   "id": "sinfonia-amazonica-1953",
+   "file": "Sinfonia Amazônica (1953).mp4",
+   "title": "Sinfonia Amazônica",
+   "original": "Sinfonia Amazônica",
+   "year": 1953,
+   "minutes": 64,
+   "genre": "Animação brasileira",
+   "fala": "pt",
+   "overview": "O primeiro longa de animação do Brasil, desenhado por Anélio Latini Filho. Um menino indígena percorre as lendas da floresta amazônica."
+  },
+  {
+   "id": "SaoPauloASinfoniaDaMetropoleRudolfRexLustigEAdalbertoKemeny1929Documentario",
+   "file": "São Paulo, A Sinfonia da Metrópole (Rudolf Rex Lustig e Adalberto Kemeny, 1929, Documentário).mp4",
+   "title": "São Paulo, a Sinfonia da Metrópole",
+   "original": "São Paulo, a Sinfonia da Metrópole",
+   "year": 1929,
+   "minutes": 62,
+   "genre": "Documentário brasileiro mudo",
+   "fala": "mudo",
+   "overview": "Um dia na São Paulo de 1929, do amanhecer nas ruas vazias ao movimento das fábricas, das escolas e do comércio."
+  },
+  {
+   "id": "macaco-feio...-macaco-bonito-1929-luis-seel-joao-stamato",
+   "file": "Macaco Feio... Macaco Bonito_(1929)_Luis Seel & Joao Stamato.mp4",
+   "title": "Macaco Feio, Macaco Bonito",
+   "original": "Macaco Feio... Macaco Bonito",
+   "year": 1929,
+   "minutes": 4,
+   "genre": "Animação brasileira muda",
+   "fala": "mudo",
+   "overview": "Um macaco foge do zoológico do Rio de Janeiro e apronta pela cidade. Um dos desenhos animados brasileiros mais antigos que sobreviveram."
+  },
+  {
+   "id": "BigBuckBunny_124",
+   "file": "Content/big_buck_bunny_720p_surround.mp4",
+   "title": "Big Buck Bunny",
+   "original": "Big Buck Bunny",
+   "year": 2008,
+   "minutes": 10,
+   "genre": "Animação e comédia",
+   "fala": "sem",
+   "overview": "Um coelho enorme e gentil cansa das maldades de três roedores e prepara uma vingança muito criativa.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "Sintel",
+   "file": "sintel-2048-stereo.mp4",
+   "title": "Sintel",
+   "original": "Sintel",
+   "year": 2010,
+   "minutes": 15,
+   "genre": "Animação e aventura",
+   "fala": "en",
+   "overview": "Uma jovem atravessa montanhas e desertos à procura do filhote de dragão de quem cuidou e que foi levado dela.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "Tears-of-Steel",
+   "file": "tears_of_steel_1080p.mp4",
+   "title": "Tears of Steel",
+   "original": "Tears of Steel",
+   "year": 2012,
+   "minutes": 12,
+   "genre": "Ficção científica",
+   "fala": "en",
+   "overview": "Em Amsterdã, um grupo de cientistas encena o passado para tentar salvar o mundo de robôs destruidores. Atores reais com efeitos feitos em programa livre.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "CosmosLaundromatFirstCycle",
+   "file": "Cosmos Laundromat - First Cycle (1080p).mp4",
+   "title": "Cosmos Laundromat",
+   "original": "Cosmos Laundromat: First Cycle",
+   "year": 2015,
+   "minutes": 12,
+   "genre": "Animação e fantasia",
+   "fala": "en",
+   "overview": "Numa ilha deserta, um carneiro desanimado conhece um vendedor que lhe oferece todas as vidas que ele quiser.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "springopenmovie",
+   "file": "springopenmovie.mp4",
+   "title": "Spring",
+   "original": "Spring",
+   "year": 2019,
+   "minutes": 8,
+   "genre": "Animação e fantasia",
+   "fala": "sem",
+   "overview": "Uma menina pastora e seu cachorro enfrentam espíritos antigos para que a primavera volte.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "wing_it",
+   "file": "wing_it.mp4",
+   "title": "Wing It!",
+   "original": "Wing It!",
+   "year": 2023,
+   "minutes": 4,
+   "genre": "Animação e comédia",
+   "fala": "sem",
+   "overview": "Um gato engenheiro e um cachorro empolgado constroem uma nave de papelão, e tudo sai do controle.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "charge_202601",
+   "file": "Charge.mp4",
+   "title": "Charge",
+   "original": "Charge",
+   "year": 2022,
+   "minutes": 4,
+   "genre": "Animação e ficção científica",
+   "fala": "sem",
+   "overview": "Num futuro destruído, um homem invade uma fábrica de baterias protegida por um robô.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "hero_20260106",
+   "file": "hero.mp4",
+   "title": "Hero",
+   "original": "Hero",
+   "year": 2018,
+   "minutes": 4,
+   "genre": "Animação e aventura",
+   "fala": "sem",
+   "overview": "Curta de ação desenhado direto em 3D, com um herói que tenta recuperar o amuleto roubado.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "coffee-run",
+   "file": "Coffee Run.mp4",
+   "title": "Coffee Run",
+   "original": "Coffee Run",
+   "year": 2020,
+   "minutes": 3,
+   "genre": "Animação",
+   "fala": "sem",
+   "overview": "Movida a café, uma mulher corre pelas lembranças boas e ruins de um relacionamento.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "Caminandes1LlamaDrama",
+   "file": "01_llama_drama_1080p.mp4",
+   "title": "Caminandes 1: Llama Drama",
+   "original": "Caminandes: Llama Drama",
+   "year": 2013,
+   "minutes": 2,
+   "genre": "Animação e comédia",
+   "fala": "sem",
+   "overview": "A lhama Koro só quer atravessar a estrada na Patagônia, mas não vai ser fácil.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "Caminandes2GranDillama",
+   "file": "02_gran_dillama_1080p.mp4",
+   "title": "Caminandes 2: Gran Dillama",
+   "original": "Caminandes: Gran Dillama",
+   "year": 2013,
+   "minutes": 2,
+   "genre": "Animação e comédia",
+   "fala": "sem",
+   "overview": "Koro encontra comida do outro lado de uma cerca elétrica e não desiste.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "CaminandesLlamigos",
+   "file": "Caminandes_ Llamigos-1080p.mp4",
+   "title": "Caminandes 3: Llamigos",
+   "original": "Caminandes: Llamigos",
+   "year": 2016,
+   "minutes": 3,
+   "genre": "Animação e comédia",
+   "fala": "sem",
+   "overview": "No inverno da Patagônia, Koro disputa as últimas frutinhas com um pinguim esfomeado.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
+  },
+  {
+   "id": "ElephantsDream",
+   "file": "ed_hd.mp4",
+   "title": "Elephants Dream",
+   "original": "Elephants Dream",
+   "year": 2006,
+   "minutes": 11,
+   "genre": "Animação e fantasia",
+   "fala": "en",
+   "overview": "Dois homens atravessam uma máquina gigantesca que cada um enxerga de um jeito. O primeiro filme feito inteiramente com programas livres.",
+   "licenca": "cc",
+   "credito": "Blender Foundation"
   }
  ]
 }

@@ -1,8 +1,9 @@
 // Player em tela cheia com controles próprios (funciona com controle remoto).
 // Fontes: YouTube oficial (API IFrame) ou vídeos diretos autorizados (MP4, HLS, DASH). Registro e diagnóstico em fontes.js, motores em motores.js.
-import { $, $$, esc, storage, toast } from './core.js';
+import { $, $$, esc, storage, toast, history } from './core.js';
 import { usableSources, providerOf, formatOf, formatName, health, classify, investigate, PROBLEMS } from './fontes.js';
 import { attach, toVtt } from './motores.js';
+import { canWatch } from './planos.js';
 
 let ytReady;
 function loadYT() {
@@ -142,7 +143,7 @@ export async function openPlayer(source, meta = {}) {
   const sourceMenu = () => {
     const s = api?.source?.() || source, p = providerOf(s);
     const st = api ? 'funcionando agora' : health.get(s)?.ok === false ? 'falhou neste aparelho: ' + (PROBLEMS[health.get(s).kind] || [''])[0].toLowerCase() : 'ainda não começou';
-    pickMenu('Fonte do vídeo', api?.sourceItems?.() || [], p ? `<dl><dt>Fornecedor</dt><dd>${esc(p.name)}</dd><dt>Formato</dt><dd>${esc(formatName(formatOf(s)))}</dd><dt>Situação</dt><dd>${esc(st)}</dd><dt>Autorização</dt><dd>${esc(p.auth)}</dd></dl>` : '<p>Fonte não autorizada.</p>');
+    pickMenu('Fonte do vídeo', api?.sourceItems?.() || [], p ? `<dl><dt>Fornecedor</dt><dd>${esc(p.name)}</dd><dt>Formato</dt><dd>${esc(formatName(formatOf(s)))}</dd><dt>Situação</dt><dd>${esc(st)}</dd><dt>Autorização</dt><dd>${esc(s.auth || p.auth)}</dd></dl>` : '<p>Fonte não autorizada.</p>');
   };
 
   // Botões e teclas ligados antes de carregar a fonte: Voltar funciona mesmo se o YouTube demorar
@@ -184,7 +185,10 @@ export async function openPlayer(source, meta = {}) {
   playBtn.focus();
   try { if (document.documentElement.classList.contains('tv') && !window.NexusAndroid) box.requestFullscreen?.().catch(() => {}); } catch {}
 
+  // Histórico: entra só o que tocou de verdade no app (trailers ficam de fora)
+  const watched = (done) => { if (meta.itemHref || live) history.add({ id, title: meta.title, poster: meta.poster, href: meta.itemHref, live, source, done }); };
   try {
+    if (!canWatch(meta.plan)) throw new Error('plano');
     if (!usableSources(source).length) throw new Error('recusada');
     if (source.youtube || live) {
       if (!navigator.onLine) throw new Error('offline');
@@ -222,7 +226,7 @@ export async function openPlayer(source, meta = {}) {
               if (other) { toast('Este trailer não abriu. Tentando outro trailer oficial…'); close(); return openPlayer({ ...other, key: source.key || source.youtube, alternatives: rest }, meta); }
               showMsg(live ? 'Este canal não está transmitindo ao vivo agora. Tente mais tarde ou abra o canal oficial.' : { 2: 'Vídeo inválido.', 5: 'Este vídeo não pode ser reproduzido aqui.', 100: 'Vídeo removido ou privado.', 101: 'O dono do vídeo não permite reprodução incorporada.', 150: 'O dono do vídeo não permite reprodução incorporada.' }[e.data] || 'Erro ao reproduzir o vídeo.', false);
             },
-            onStateChange: (e) => { if (e.data === 0) showMsg('Fim do vídeo.'); if (e.data === 1) { msg.hidden = true; if (!played) { played = true; health.set(source, true); } } },
+            onStateChange: (e) => { if (e.data === 0) showMsg('Fim do vídeo.'); if (e.data === 1) { msg.hidden = true; if (!played) { played = true; health.set(source, true); watched(); } } },
           },
         });
       });
@@ -258,11 +262,17 @@ export async function openPlayer(source, meta = {}) {
         v.onplaying = () => {
           if (!live2()) return;
           clearTimeout(noStart); msg.hidden = true; log('Reproduzindo em ' + vid.currentTime.toFixed(1) + ' s');
-          if (!started) { started = true; health.set(s, true); }
+          if (!started) { started = true; health.set(s, true); watched(); }
         };
+        // Som sem imagem: o aparelho só decodificou o áudio. Vale como formato incompatível, para tentar outra versão
+        v.addEventListener('timeupdate', function check() {
+          if (!live2() || vid.currentTime < pos + 1) return;
+          vid.removeEventListener('timeupdate', check);
+          if (!vid.videoWidth) fail({ kind: 'formato', detail: 'sem imagem' });
+        });
         v.onended = () => {
           if (!live2()) return;
-          msg.hidden = false;
+          msg.hidden = false; watched(true);
           if (meta.next) { msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else msg.innerHTML = '<p>Fim do filme.</p>';
         };
         const waitStart = () => { clearTimeout(noStart); noStart = setTimeout(() => { if (live2() && !started) fail({ kind: 'lento' }); }, 30000); };
@@ -367,7 +377,7 @@ export async function openPlayer(source, meta = {}) {
   } catch (e) {
     if (closed) return close;
     log('Falha ao iniciar: ' + e.message);
-    showMsg(e.message === 'recusada' ? PROBLEMS.recusada.join('. ') : e.message === 'timeout' ? 'O YouTube não respondeu. Tente de novo ou abra no YouTube.' : e.message === 'noembed' ? 'Este canal só permite assistir no YouTube ou no site oficial.' : e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', e.message !== 'recusada');
+    showMsg(e.message === 'plano' ? 'Este conteúdo faz parte de um plano que ainda não está disponível.' : e.message === 'recusada' ? PROBLEMS.recusada.join('. ') : e.message === 'timeout' ? 'O YouTube não respondeu. Tente de novo ou abra no YouTube.' : e.message === 'noembed' ? 'Este canal só permite assistir no YouTube ou no site oficial.' : e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', !['recusada', 'plano'].includes(e.message));
   }
   if (closed) return close;
   timer = setInterval(tick, 500);

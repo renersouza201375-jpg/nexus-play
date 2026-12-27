@@ -1,11 +1,12 @@
 // Nexus Play: roteador, menus, busca global, modo TV (controle remoto) e perfis.
-import { $, $$, esc, myList, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap } from './core.js';
+import { $, $$, esc, myList, favs, LIKE, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap } from './core.js';
 import * as P from './pages.js';
 import { openPlayer } from './player.js';
 import { profiles } from './profile.js';
 import { loadCatalog } from './sources.js';
 import { playerTest } from './diag.js';
 import * as E from './esportes.js';
+import { sourcesPage } from './painel.js';
 import { alerts } from './avisos.js';
 
 const NAV = [
@@ -36,7 +37,7 @@ function shell() {
     <a class="who" href="#/perfil" data-nav title="Perfil">${esc(prof?.name?.[0] || '?')}</a>
   </header>
   <main id="main" tabindex="-1"></main>
-  <footer class="foot"><span>NEXUS PLAY</span><a href="#/em-alta">Em alta nas plataformas</a><a href="#/perfil">Perfil</a><small>Dados de filmes e séries: TMDB e TVmaze. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</small></footer>
+  <footer class="foot"><span>NEXUS PLAY</span><a href="#/gratis">Filmes grátis</a><a href="#/em-alta">Em alta nas plataformas</a><a href="#/fontes">Fontes e serviços</a><a href="#/perfil">Perfil</a><small>Dados de filmes e séries: TMDB e TVmaze. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</small></footer>
   <nav class="bottomnav" aria-label="Menu inferior">
     ${NAV.filter(([id]) => ['inicio', 'filmes', 'series', 'esportes'].includes(id)).map(([id, t, h, d]) => `<a href="${h}" data-route="${id}">${icon(d)}<span>${t}</span></a>`).join('')}
     <button id="more">${icon('M4 6h16M4 12h16M4 18h16')}<span>Mais</span></button>
@@ -44,6 +45,7 @@ function shell() {
   <div class="sheet" id="sheet" hidden><div class="sbox">
     ${NAV.filter(([id]) => ['tv', 'lancamentos', 'minha-lista'].includes(id)).map(([id, t, h, d]) => `<a href="${h}" data-route="${id}">${icon(d)}<span>${t}</span></a>`).join('')}
     <a href="#/busca">${icon('M10 3a7 7 0 105 12l5 5 1.5-1.5-5-5A7 7 0 0010 3z')}<span>Buscar</span></a>
+    <a href="#/gratis">${icon('M8 5v14l11-7z')}<span>Filmes grátis</span></a>
     <a href="#/em-alta">${icon('M3 17l6-6 4 4 8-8')}<span>Em alta</span></a>
     <a href="#/perfil">${icon('M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0')}<span>Perfil</span></a>
   </div></div>`;
@@ -58,7 +60,7 @@ const ROUTES = {
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases],
   'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
-  classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
+  classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], gratis: ['filmes', P.publicDomain], fontes: ['', sourcesPage], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
 };
 let token = 0;
 async function route() {
@@ -88,6 +90,13 @@ window.addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
   const ft = e.target.closest('.ftoggle');
   if (ft) { const f = ft.closest('.filters'); f.classList.toggle('open'); ft.setAttribute('aria-expanded', f.classList.contains('open')); return; }
+  const fv = e.target.closest('[data-fav]');
+  if (fv) {
+    const on = favs.toggle(JSON.parse(fv.dataset.fav));
+    fv.textContent = LIKE(on); fv.setAttribute('aria-pressed', on);
+    toast(on ? 'Adicionado aos favoritos' : 'Removido dos favoritos');
+    return;
+  }
   const b = e.target.closest('[data-list]');
   if (b) {
     const it = JSON.parse(b.dataset.list);

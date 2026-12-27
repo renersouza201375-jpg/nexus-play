@@ -14,6 +14,7 @@ const out = path.join(root, 'data', 'tmdb');
 const readJson = async (f) => JSON.parse(await fs.readFile(path.join(root, 'data', f), 'utf8'));
 
 const { CONFIG } = await import('../js/config.js');
+const { COUNTRIES } = await import('../js/conectores.js');
 CONFIG.tmdbKey = key;
 const S = await import('../js/sources.js');
 const { tmdb, MOVIE_SHELVES, movieDetails, movieAvailability } = S;
@@ -46,14 +47,36 @@ for (const def of MOVIE_SHELVES) {
   shelves[def.id] = [...ids];
 }
 
+// Amplia o catálogo com o que cada serviço oferece no Brasil: é o que a pesquisa universal consulta
+const SERVICES = { Netflix: '8', 'Prime Video': '119', 'Disney+': '337', 'HBO Max': '1899', 'Paramount+': '531', Globoplay: '307', 'Apple TV+': '350', 'Claro tv+': '484' };
+const extra = new Set(), tvIds = new Set();
+const onService = (id) => ({ watch_region: 'BR', with_watch_providers: id, with_watch_monetization_types: 'flatrate', sort_by: 'popularity.desc' });
+const pages = [];
+for (const id of Object.values(SERVICES)) for (let p = 1; p <= 6; p++) pages.push({ id, p });
+for (let p = 1; p <= 10; p++) pages.push({ free: true, p });
+const lost = await pool(pages, 8, async ({ id, free, p }) => {
+  const params = free ? { watch_region: 'BR', with_watch_monetization_types: 'free|ads', sort_by: 'popularity.desc' } : onService(id);
+  for (const m of (await S.movieShelf({ params: () => params }, { page: p })).items) extra.add(m.tmdbId);
+  if (p <= 4) for (const t of await S.tmdbTvDiscover({ ...params, without_genres: '10763,10764,10767', page: p })) tvIds.add(t.tmdbId);
+});
+if (lost) console.warn(lost, 'páginas dos serviços falharam');
+
 // Destaques e filmes do Top 10 da Netflix (o ranking vem com o título em inglês)
-const alias = {}, extra = new Set();
-for (const m of await S.featuredMovies()) extra.add(m.tmdbId);
+const alias = {}, hero = new Set();
+for (const m of await S.featuredMovies()) { extra.add(m.tmdbId); hero.add(m.tmdbId); }
 const top = await readJson('netflix-top10-br.json').catch(() => ({ films: [] }));
 for (const f of top.films || []) {
   const it = await S.matchTitle(f.show_title, 'movie').catch(() => null);
   if (it) { extra.add(it.tmdbId); alias[f.show_title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()] = it.tmdbId; }
 }
+
+// Cartazes dos filmes que tocam no app: a miniatura do acervo costuma ser só a tela de abertura
+const posters = {};
+await pool((await readJson('classics.json')).films, 8, async (f) => {
+  const d = await tmdb.get('search/movie', { query: f.original, include_adult: false });
+  const m = (d?.results || []).find((r) => r.poster_path && Math.abs(+(r.release_date || '').slice(0, 4) - f.year) <= 1);
+  if (m) posters[f.id] = [m.poster_path, m.backdrop_path || ''];
+});
 
 await fs.rm(out + '.novo', { recursive: true, force: true });
 await fs.mkdir(path.join(out + '.novo', 'movie'), { recursive: true });
@@ -61,50 +84,62 @@ await fs.mkdir(path.join(out + '.novo', 'tv'), { recursive: true });
 const write = (f, d) => fs.writeFile(path.join(out + '.novo', f), JSON.stringify(d));
 
 const slim = (m) => ({ id: m.id, title: m.title, original_title: m.original_title, poster_path: m.poster_path, backdrop_path: m.backdrop_path, release_date: m.release_date, vote_average: m.vote_average, popularity: m.popularity });
-const onlyBR = (x) => (x?.results?.BR ? { results: { BR: x.results.BR } } : { results: {} });
+// Brasil completo; nos outros países, só o nome dos serviços
+const regions = (x) => {
+  const r = x?.results || {}, out = r.BR ? { BR: r.BR } : {};
+  for (const c of COUNTRIES) for (const k of ['free', 'ads', 'flatrate']) if (r[c]?.[k]) (out[c] ||= {})[k] = r[c][k].map(({ provider_name }) => ({ provider_name }));
+  return { results: out };
+};
+const offersOf = (wp) => [...(wp.free?.length || wp.ads?.length ? ['free'] : []), ...(wp.flatrate?.length ? ['sub'] : []), ...(wp.rent?.length || wp.buy?.length ? ['rent'] : [])];
 const videos = (v) => ({ results: (v?.results || []).filter((x) => x.site === 'YouTube' && /Trailer|Teaser/.test(x.type) && x.official !== false).slice(0, 6).map(({ site, type, key: k, iso_639_1, name }) => ({ site, type, key: k, iso_639_1, name })) });
 const cast = (c) => ({ cast: (c?.cast || []).slice(0, 18).map(({ name, character, profile_path }) => ({ name, character, profile_path })) });
 
 const all = new Set([...Object.values(shelves).flat(), ...extra]);
 const movies = {}, full = new Map();
-const failed = await pool(all, 6, async (id) => {
+const failed = await pool(all, 12, async (id) => {
   const m = await movieDetails(id);
   if (!m || m.adult) return;
   const a = movieAvailability(m), wp = a.providers;
   full.set(id, m);
   movies[id] = {
-    ...slim(m), overview: (m.overview || '').slice(0, 300), genre_ids: (m.genres || []).map((g) => g.id), cert: a.cert, state: a.state,
-    offers: [...(wp.free?.length || wp.ads?.length ? ['free'] : []), ...(wp.flatrate?.length ? ['sub'] : []), ...(wp.rent?.length || wp.buy?.length ? ['rent'] : [])],
+    ...slim(m), ...(hero.has(id) ? { overview: (m.overview || '').slice(0, 300) } : {}), genre_ids: (m.genres || []).map((g) => g.id), cert: a.cert, state: a.state,
+    offers: offersOf(wp),
   };
 });
 if (Object.keys(movies).length < all.size / 2 || !all.size) { console.log('::warning::Metade ou mais dos filmes falhou; o catálogo anterior foi mantido.'); process.exit(0); }
 for (const [id, m] of full) {
   await write(`movie/${id}.json`, {
     ...slim(m), overview: m.overview, runtime: m.runtime, genres: m.genres, videos: videos(m.videos), credits: cast(m.credits),
-    release_dates: { results: (m.release_dates?.results || []).filter((r) => r.iso_3166_1 === 'BR') }, 'watch/providers': onlyBR(m['watch/providers']),
+    release_dates: { results: (m.release_dates?.results || []).filter((r) => r.iso_3166_1 === 'BR') }, 'watch/providers': regions(m['watch/providers']),
     // só semelhantes que também estão no catálogo, para nenhum card abrir uma ficha vazia
     similar: { results: (m.similar?.results || []).filter((x) => movies[x.id]).slice(0, 16).map((x) => ({ ...slim(x), genre_ids: x.genre_ids })) },
   });
 }
 
-// Séries da curadoria: sinopse em português, classificação, trailer e onde assistir (completa os dados do TVmaze)
-const tvByImdb = {};
-const cached = await readJson('series-cache.json').catch(() => ({ shows: {} }));
-await pool(Object.values(cached.shows || {}).filter((s) => s?.externals?.imdb), 4, async (s) => {
-  const t = await S.tmdbTvFromTvm(s);
-  if (!t) return;
-  tvByImdb[s.externals.imdb] = t.id;
+// Séries da curadoria e dos serviços: sinopse em português, classificação, trailer e onde assistir (completa os dados do TVmaze)
+const tvByImdb = {}, tv = {};
+async function saveTv(t, imdb) {
+  if (t && imdb && tv[t.id]) tvByImdb[imdb] = t.id;
+  if (!t || tv[t.id] || t.adult || (t.genres || []).some((g) => CONFIG.blockedTvGenres.includes(g.name))) return;
+  const offers = offersOf(t['watch/providers']?.results?.BR || {});
+  tv[t.id] = { id: t.id, name: t.name, original_name: t.original_name, poster_path: t.poster_path, first_air_date: t.first_air_date, popularity: t.popularity, cert: S.tvCert(t), offers, state: offers[0] || 'unknown' };
+  if (imdb) tvByImdb[imdb] = t.id;
   await write(`tv/${t.id}.json`, {
-    id: t.id, name: t.name, overview: t.overview, poster_path: t.poster_path, backdrop_path: t.backdrop_path, first_air_date: t.first_air_date,
-    content_ratings: { results: (t.content_ratings?.results || []).filter((r) => r.iso_3166_1 === 'BR') }, 'watch/providers': onlyBR(t['watch/providers']), videos: videos(t.videos),
+    id: t.id, imdb, name: t.name, overview: t.overview, poster_path: t.poster_path, backdrop_path: t.backdrop_path, first_air_date: t.first_air_date,
+    content_ratings: { results: (t.content_ratings?.results || []).filter((r) => r.iso_3166_1 === 'BR') }, 'watch/providers': regions(t['watch/providers']), videos: videos(t.videos),
     genres: t.genres, in_production: t.in_production, networks: t.networks?.slice(0, 1), homepage: t.homepage, credits: cast(t.credits),
     seasons: [], // episódios vêm do TVmaze
   });
+}
+const cached = await readJson('series-cache.json').catch(() => ({ shows: {} }));
+await pool(Object.values(cached.shows || {}).filter((s) => s?.externals?.imdb), 4, async (s) => {
+  await saveTv(await S.tmdbTvFromTvm(s), s.externals.imdb);
 });
+const failedTv = await pool(tvIds, 12, async (id) => { if (!tv[id]) { const t = await S.tmdbTvDetails(id); await saveTv(t, t?.external_ids?.imdb_id); } });
 
 for (const k of Object.keys(shelves)) shelves[k] = shelves[k].filter((id) => movies[id]);
-await write('index.json', { updated: new Date().toISOString(), source: 'TMDB', shelves, movies, alias, tvByImdb });
+await write('index.json', { updated: new Date().toISOString(), source: 'TMDB', shelves, movies, tv, posters, alias, tvByImdb });
 await fs.rm(out, { recursive: true, force: true });
 await fs.rename(out + '.novo', out);
-console.log(`Catálogo pronto: ${Object.keys(movies).length} filmes, ${Object.keys(tvByImdb).length} séries, ${failed} falhas.`);
+console.log(`Catálogo pronto: ${Object.keys(movies).length} filmes, ${Object.keys(tv).length} séries, ${failed + failedTv} falhas.`);
 process.exit(0);
