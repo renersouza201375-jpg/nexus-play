@@ -487,6 +487,43 @@ await Promise.all([
     await page.setViewportSize({ width: 390, height: 844 }); await page.goto(base + '#/esportes/times'); await page.waitForSelector('.tab.on');
     ok('Esportes: abas não ficam umas sobre as outras no celular', await page.evaluate(() => { const r = [...document.querySelectorAll('.tab')].map((t) => t.getBoundingClientRect()); return [...document.querySelectorAll('.tab')].every((t, i) => t.scrollWidth <= t.clientWidth + 1 && (!i || r[i].left >= r[i - 1].right - 1)); }));
   }),
+  scene('Meus vídeos', {}, async (page, st, ctx) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('np:profiles')) localStorage.setItem('np:profiles', JSON.stringify([{ id: 'p1', name: 'Família', cert: '14' }, { id: 'p2', name: 'Bia', cert: 'L', kids: true }, { id: 'p3', name: 'Ana', cert: '14' }])); });
+    const sent = []; ctx.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
+    const my = '#/minha-lista/meus-videos', open = async (h, sel) => { await go(page, '#/filmes'); await page.waitForSelector('.phead'); await go(page, h); await page.waitForSelector(sel); };
+    const files = () => page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('nexus-videos', 1); r.onsuccess = () => { const q = r.result.transaction('files').objectStore('files').count(); q.onsuccess = () => { r.result.close(); ok(q.result); }; }; }));
+    const file = path.join(src, 'media/teste-player.mp4'), mp = (name, buffer = fs.readFileSync(file)) => ({ name, mimeType: 'video/mp4', buffer });
+    await page.goto(base + '#/minha-lista'); await page.click('.tab:has-text("Meus vídeos")'); await page.waitForSelector('#v-add');
+    const [ch] = await Promise.all([page.waitForEvent('filechooser'), page.click('#v-add')]);
+    await ch.setFiles([mp('Festa da vovó.mp4'), mp('estragado.mp4', Buffer.from('isto não é um vídeo'))]); await page.waitForSelector('#v-bad');
+    ok('Meus vídeos: arquivo bom entra, com capa e duração; o estragado é recusado com o motivo', (await page.locator('.vrow').count()) === 1 && (await page.locator('.vrow img').count()) === 1 && /\d:\d\d · 1 MB/.test(await page.textContent('.vrow')) && /estragado\.mp4: .*MP4/.test(await page.textContent('#v-bad')), await page.textContent('#lib'));
+    await page.setInputFiles('#v-in', mp('Festa da vovó.mp4')); await page.waitForSelector('#v-bad:has-text("Já está na lista")');
+    ok('Meus vídeos: o mesmo arquivo não entra duas vezes', (await page.locator('.vrow').count()) === 1 && (await files()) === 1);
+    await page.click('[data-ren]'); await page.fill('#v-name', 'Festa <b>2026</b>'); await page.click('.modal .btn.gold'); await page.waitForSelector('.vrow:has-text("Festa <b>2026</b>")');
+    ok('Meus vídeos: muda o nome', true);
+    await page.reload(); await page.waitForSelector('.vrow'); await page.click('[data-v]'); await playing(page);
+    ok('Meus vídeos: toca depois de fechar e abrir o app, sem oferecer envio para a TV', (await srcOf(page)).startsWith('blob:') && !(await page.locator('.player [data-a=tv]').count()));
+    await page.click('.player [data-a=source]'); ok('Meus vídeos: o player diz que o arquivo não sai do aparelho', /Meus vídeos.*nunca enviado/s.test(await page.textContent('.pl-menu'))); await page.click('.pl-menu [data-pick=x]');
+    await page.evaluate(() => { document.querySelector('.player video').currentTime = 10; }); await page.waitForTimeout(400); await page.click('.player [data-a=back]');
+    await page.reload(); await open('#/minha-lista/continuar', '.hplay'); await page.click('.hplay'); await playing(page);
+    ok('Meus vídeos: "Continuar assistindo" volta ao ponto depois de reabrir o app', (await vt(page)) > 9, await vt(page));
+    await page.click('.player [data-a=back]');
+    // Perfil infantil e outro perfil
+    const id = await page.evaluate(() => JSON.parse(localStorage.getItem('np:historico'))[0].id.slice(8));
+    const use = (p) => page.evaluate((x) => { localStorage.setItem('np:profile', JSON.stringify(x)); }, p);
+    await use('p2'); await open(my, '#lib .empty');
+    ok('Meus vídeos: perfil infantil não vê a aba, nem pelo endereço, nem toca', !(await page.locator('.tab:has-text("Meus vídeos")').count()) && /perfil infantil/.test(await page.textContent('#lib')) && !(await page.locator('#v-add, .vrow').count()) && await page.evaluate(async (v) => { await (await import('./js/meus-videos.js')).playVideo(v); return !document.querySelector('.player'); }, id));
+    await use('p3'); await open(my, '#v-add');
+    ok('Meus vídeos: cada perfil tem os seus', !(await page.locator('.vrow').count()));
+    await page.setInputFiles('#v-in', mp('Da Ana.mp4')); await page.waitForSelector('.vrow'); const two = await files();
+    await go(page, '#/perfil'); await page.waitForSelector('#p-del'); await page.click('#p-del'); await page.click('#p-del'); await page.waitForFunction(() => !document.querySelector('.prof[data-p=p3]')); await page.waitForTimeout(300);
+    ok('Meus vídeos: excluir o perfil apaga só os vídeos dele', two === 2 && (await files()) === 1, await files());
+    await open(my, '.vrow'); await page.click('[data-del]'); const kept = await files(); await page.click('[data-del]'); await page.waitForSelector('#lib .empty');
+    ok('Meus vídeos: tirar pede confirmação, apaga a cópia e limpa o histórico', kept === 1 && (await files()) === 0 && !(await resumeOf(page)).length && !(await page.evaluate(() => JSON.parse(localStorage.getItem('np:historico')).length)));
+    ok('Meus vídeos: nada foi enviado para fora do aparelho', !sent.length, sent.join());
+    await page.addInitScript(() => { window.NexusAndroid = { isApp: () => true }; }); await page.reload(); await page.waitForSelector('#lib .notice');
+    ok('Meus vídeos: app Android antigo avisa para atualizar', /versão mais nova/.test(await page.textContent('#lib')) && !(await page.locator('#v-add').count()));
+  }),
   scene('Campeonatos', {}, async (page) => {
     await page.goto(base + '#/esportes/campeonatos'); await page.locator('[data-lg="uefa.champions"]').click();
     await page.waitForSelector('.ggrid');

@@ -4,6 +4,7 @@
 import { $, $$, esc, storage, toast, setSetting, getSetting, empty, mine, ageCap, ageSignal, CERTS as CERT_LIST } from './core.js';
 import { resume } from './player.js';
 import { resumePlay } from './pages.js';
+import { dropVideos } from './meus-videos.js';
 
 const CERTS = ['L', '10', '12', '14', '16', '18'];
 async function hash(pin) {
@@ -89,7 +90,7 @@ export const profiles = {
     $('#p-del', el)?.addEventListener('click', (e) => {
       // Excluir apaga a biblioteca do perfil: o primeiro toque só avisa
       if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = `Apagar ${cur.name} e a biblioteca dele? Toque de novo`; return; }
-      this.save(this.list().filter((p) => p.id !== cur.id)); mine.drop(cur.id); this.use(this.list()[0].id); this.page(el);
+      this.save(this.list().filter((p) => p.id !== cur.id)); mine.drop(cur.id); dropVideos(cur.id).catch(() => {}); this.use(this.list()[0].id); this.page(el);
     });
     $$('[data-r]', el).forEach((b) => b.onclick = () => { const r = resume.get(b.dataset.r); if (r) resumePlay(r); });
   },

@@ -62,7 +62,7 @@ tv.on((ev) => {
  */
 export async function openPlayer(source, meta = {}) {
   const live = !!source.youtubeChannel, audio = !!source.audio, onAir = live || !!source.live;
-  const canTV = showButton() && !audio && !source.embed; // áudio e player de emissora tocam só neste aparelho
+  const canTV = showButton() && !audio && !source.embed && !source.local; // áudio, player de emissora e vídeo guardado aqui tocam só neste aparelho
   const say = (t) => (audio ? t.replace(/vídeo/g, 'áudio').replace(/Vídeo/g, 'Áudio') : t);
   $('.player.mini')?.dispatchEvent(new CustomEvent('np:close')); // um som de cada vez
   const id = live ? 'live:' + source.youtubeChannel : source.youtube ? 'yt:' + (source.key || source.youtube) : source.embed ? 'emb:' + source.embed : 'src:' + (source.key || source.src);
@@ -322,7 +322,7 @@ export async function openPlayer(source, meta = {}) {
           if (onAir) return fail({ kind: 'interrompida' }); // rádio não acaba: a conexão caiu
           msg.hidden = false; watched(true);
           if (audio && meta.next) return act('next');
-          if (meta.next) { msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else msg.innerHTML = `<p>${audio ? 'Fim do áudio.' : 'Fim do filme.'}</p>`;
+          if (meta.next) { msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else msg.innerHTML = `<p>${audio ? 'Fim do áudio.' : source.local ? 'Fim do vídeo.' : 'Fim do filme.'}</p>`;
         };
         const waitStart = () => { clearTimeout(noStart); noStart = setTimeout(() => { if (live2() && !started) fail({ kind: 'lento' }); }, 30000); };
         // play() chamado já no clique do usuário: navegadores de celular (Android e iPhone) bloqueiam autoplay com som fora do clique
@@ -390,7 +390,7 @@ export async function openPlayer(source, meta = {}) {
         clearTimeout(noStart); persist(); pos = here(); api = null; v?.pause();
         const why = PROBLEMS[kind];
         log(`Falha em ${name(s)}: ${why[0]}${code ? ' (código ' + code + ')' : ''}${raw.detail ? ' · ' + raw.detail : ''}`);
-        const ownFile = providerOf(s).id === 'nexus';
+        const ownFile = ['nexus', 'aparelho'].includes(providerOf(s).id);
         if (kind === 'offline' && !ownFile) {
           showMsg('Sem conexão com a internet. O vídeo volta sozinho quando a rede voltar.', true);
           window.addEventListener('online', () => { if (my === gen && !closed) open(s, 'A internet voltou. Continuando…'); }, { once: true });

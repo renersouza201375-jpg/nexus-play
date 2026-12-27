@@ -5,6 +5,7 @@ import { MOVIE_SHELVES, MOVIE_GENRES, movieShelf, genresOf, picksByGenre, simila
 import { resume } from './player.js';
 import { myTeams } from './avisos.js';
 import { myGames } from './esportes.js';
+import { myVideos, videosAllowed } from './meus-videos.js';
 import { pageHead, bindQuickFilter, after, resumePlay, gameCard } from './pages.js';
 
 /* ---------- Gostos ---------- */
@@ -30,7 +31,7 @@ function known() {
 export const forYou = () => picksByGenre(weights(), known());
 
 /* ---------- Páginas ---------- */
-const TABS = [['', 'Assistir depois'], ['para-voce', 'Para você'], ['favoritos', 'Favoritos'], ['assistidos', 'Assistidos'], ['continuar', 'Continuar assistindo'], ['historico', 'Histórico'], ['gostos', 'Meus gostos']];
+const TABS = [['', 'Assistir depois'], ['para-voce', 'Para você'], ['favoritos', 'Favoritos'], ['assistidos', 'Assistidos'], ['continuar', 'Continuar assistindo'], ['historico', 'Histórico'], ['meus-videos', 'Meus vídeos'], ['gostos', 'Meus gostos']];
 const KINDS = [['', 'Tudo'], ['movie', 'Filmes'], ['tv', 'Séries'], ['audio', 'Áudio']];
 const EMPTY = {
   '': 'Nada salvo ainda. Use “+ Salvar para depois” na página de um filme ou série.',
@@ -43,10 +44,10 @@ const free = '<a class="btn gold" href="#/gratis">Ver filmes grátis</a>';
 export function library(el, sub) {
   const tab = TABS.some(([t]) => t === sub) ? sub || '' : '';
   el.innerHTML = pageHead('Minha biblioteca', 'O que este perfil salvou, viu e gosta, neste aparelho') + `
-    <div class="tabs">${TABS.map(([t, n]) => `<a class="tab${t === tab ? ' on' : ''}" href="#/minha-lista${t ? '/' + t : ''}" data-nav>${n}</a>`).join('')}</div><div id="lib"></div>`;
+    <div class="tabs">${TABS.filter(([t]) => t !== 'meus-videos' || videosAllowed()).map(([t, n]) => `<a class="tab${t === tab ? ' on' : ''}" href="#/minha-lista${t ? '/' + t : ''}" data-nav>${n}</a>`).join('')}</div><div id="lib"></div>`;
   $('.tab.on', el)?.scrollIntoView({ block: 'nearest', inline: 'center' });
   const box = $('#lib', el);
-  return ({ 'para-voce': recommendations, continuar: ongoing, historico: past, gostos: likes }[tab] || ((b) => titles(b, tab)))(box);
+  return ({ 'para-voce': recommendations, continuar: ongoing, historico: past, 'meus-videos': (b) => myVideos(b), gostos: likes }[tab] || ((b) => titles(b, tab)))(box);
 }
 
 function titles(box, tab, kind = '') {
