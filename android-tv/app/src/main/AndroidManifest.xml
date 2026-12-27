@@ -17,6 +17,11 @@
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.NexusPlay.Splash">
 
+        <!-- Enviar para a TV (Google Cast) -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.nexusplay.tv.CastOptionsProvider" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

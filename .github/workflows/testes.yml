@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { teste: [e2e, regressoes, player-test] }
+      matrix: { teste: [e2e, regressoes, player-test, tv-test] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

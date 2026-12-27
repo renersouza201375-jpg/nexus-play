@@ -5,6 +5,7 @@ export const CONFIG = {
   // Deixe vazia: a chave fica no segredo TMDB_KEY do GitHub e o site publica só os dados prontos (scripts/build-catalog.mjs).
   // Tudo o que estiver neste arquivo é público.
   tmdbKey: '',            // chave v3 (32 caracteres) ou token de leitura v4 (começa com "eyJ")
+  siteUrl: 'https://renersouza201375-jpg.github.io/nexus-play/', // endereço público: usado quando a TV precisa abrir um arquivo do próprio app
   region: 'BR',
   language: 'pt-BR',
   timezone: 'America/Sao_Paulo',
