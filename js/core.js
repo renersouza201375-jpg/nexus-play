@@ -17,7 +17,7 @@ export const storage = ls;
 /* ---------- Dados de cada perfil ----------
    Biblioteca, histórico, gostos e times são de cada perfil. O perfil original (p1) usa as chaves de sempre,
    então nada do que já estava salvo muda de lugar; os outros usam a mesma chave com o id do perfil. */
-export const PROFILE_KEYS = ['np:mylist', 'np:favoritos', 'np:historico', 'np:assistidos', 'np:generos', 'np:resume', 'np:times', 'np:avisos', 'np:buscas'];
+export const PROFILE_KEYS = ['np:mylist', 'np:favoritos', 'np:historico', 'np:assistidos', 'np:generos', 'np:resume', 'np:times', 'np:avisos', 'np:buscas', 'np:legenda'];
 const keyFor = (k, id) => (id === 'p1' ? k : `${k}@${id}`);
 const profileId = () => { const id = ls.get('np:profile', 'p1'), l = ls.get('np:profiles', null); return !l?.length || l.some((p) => p.id === id) ? id : l[0].id; };
 export const mine = {

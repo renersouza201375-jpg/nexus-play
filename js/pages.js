@@ -168,17 +168,19 @@ function playSerial(s, i) {
   return openPlayer(e.source, { title: `${s.title}: cap. ${e.n}, ${e.title}`, poster: s.poster, itemHref: s.href, cert: s.cert, plan: s.plano, fallback: 'https://archive.org/details/' + e.id,
     next: next ? { label: `Próximo: capítulo ${next.n}`, run: () => playSerial(s, ni) } : null });
 }
-const playClassic = (it) => openPlayer(it.source, { title: it.title, poster: it.poster, itemHref: it.href, cert: it.cert, plan: it.plano, fallback: it.fallback });
+const playClassic = (it) => openPlayer(it.source, { title: it.title, poster: it.poster, itemHref: it.href, cert: it.cert, plan: it.plano, fallback: it.fallback, fala: it.fala });
+/** Dá para acompanhar em português: falado ou com legenda. */
+const inPt = (c) => c.fala === 'pt' || !!c.source?.tracks?.some((t) => t.lang === 'pt');
 // Vitrine: só longas, alternando falados em português (os mais novos antes), licença livre e clássicos. Quando não há longas (perfil infantil), mostra os curtas
 function highlights(all) {
   const long = all.filter((c) => !isShort(c)), list = long.some((c) => c.source) ? long : all;
-  const g = [list.filter((c) => c.fala === 'pt').sort((a, b) => b.year - a.year), list.filter((c) => c.licenca === 'cc'), list.filter((c) => c.licenca !== 'cc' && +c.year >= 1935 && c.fala === 'en')].map((x) => x.filter((c) => c.source));
+  const g = [list.filter(inPt).sort((a, b) => b.year - a.year), list.filter((c) => c.licenca === 'cc'), list.filter((c) => c.licenca !== 'cc' && +c.year >= 1935 && c.fala === 'en')].map((x) => x.filter((c) => c.source));
   const out = []; for (let i = 0; out.length < 24 && g.some((x) => x[i]); i++) g.forEach((x) => x[i] && out.push(x[i]));
   return out;
 }
 /** Longas primeiro: os destaques, depois os falados em português, os outros falados e os mudos. Curtas no fim. */
 function freeOrder(films) {
-  const order = (c) => (isShort(c) ? 4 : c.fala === 'pt' ? 1 : c.fala === 'mudo' ? 3 : 2);
+  const order = (c) => (isShort(c) ? 4 : inPt(c) ? 1 : c.fala === 'mudo' ? 3 : 2);
   return [...new Set([...highlights(films).filter((c) => !isShort(c)), ...[...films].sort((a, b) => order(a) - order(b))])];
 }
 /** Nos cartazes de box, um toque já toca o filme. O nome, embaixo do cartaz, continua abrindo a ficha. */
@@ -265,7 +267,8 @@ export async function classic(el, id) {
       <p class="syn">${esc(it.overview)}</p>
       <div class="acts">${it.source ? '<button class="btn gold" id="play">▶ Assistir agora</button>' : ''}
       ${saveBtns(it)}</div>
-      <p class="muted small">${it.source ? esc(it.source.auth) + '. ' : ''}${it.credit ? `Crédito: ${esc(it.credit)}. ` : ''}${/archive\.org/.test(it.fallback || '') ? `Exibido a partir do <a href="${esc(it.fallback)}" target="_blank" rel="noopener">acervo do Internet Archive</a>.` : ''}${it.fala === 'en' && it.source?.tracks?.length ? ' Tem legenda automática em inglês.' : ''}</p>
+      <p class="muted small">${it.source ? esc(it.source.auth) + '. ' : ''}${it.credit ? `Crédito: ${esc(it.credit)}. ` : ''}${/archive\.org/.test(it.fallback || '') ? `Exibido a partir do <a href="${esc(it.fallback)}" target="_blank" rel="noopener">acervo do Internet Archive</a>.` : ''}</p>
+      ${it.source && ['en', 'pt'].includes(it.fala) ? `<p class="langs"><b>Áudio:</b> ${it.fala === 'en' ? 'inglês (original)' : 'português'} · <b>Legendas:</b> ${it.source.tracks?.length ? it.source.tracks.map((t) => esc(t.label.toLowerCase())).join(', ') : 'não tem'}</p>` : ''}
     </div></div></div>
     ${shelf('Mais filmes grátis para assistir aqui', highlights((await classics()).filter((c) => c.id !== it.id)), { more: '#/gratis' })}`;
   after(el);
