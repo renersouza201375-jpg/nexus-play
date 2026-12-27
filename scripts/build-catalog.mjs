@@ -132,7 +132,7 @@ async function saveTv(t, imdb) {
   if (t && imdb && tv[t.id]) tvByImdb[imdb] = t.id;
   if (!t || tv[t.id] || t.adult || (t.genres || []).some((g) => CONFIG.blockedTvGenres.includes(g.name))) return;
   const offers = offersOf(t['watch/providers']?.results?.BR || {});
-  tv[t.id] = { id: t.id, name: t.name, original_name: t.original_name, poster_path: t.poster_path, first_air_date: t.first_air_date, popularity: t.popularity, cert: S.tvCert(t), offers, state: offers[0] || 'unknown' };
+  tv[t.id] = { id: t.id, name: t.name, original_name: t.original_name, poster_path: t.poster_path, first_air_date: t.first_air_date, popularity: t.popularity, vote_average: t.vote_average, genre_ids: (t.genres || []).map((g) => g.id), cert: S.tvCert(t), offers, state: offers[0] || 'unknown' };
   if (imdb) tvByImdb[imdb] = t.id;
   (t.credits?.cast || []).slice(0, 18).forEach((c, i) => credit(c, 's', t.id, i < 6)); (t.created_by || []).forEach((c) => credit(c, 'c', t.id));
   await write(`tv/${t.id}.json`, {

@@ -255,7 +255,7 @@ await Promise.all([
   scene('Navegação', { settings: { tmdbKey: 'x'.repeat(32) }, slow: '/movie/' }, async (page) => {
     await page.goto(base + '#/filme/1203'); await page.waitForTimeout(300);
     await go(page, '#/minha-lista'); await page.waitForTimeout(2500);
-    ok('Navegação: ficha lenta não toma o lugar da página atual', (await page.locator('h1').first().textContent()) === 'Minha lista', await page.locator('h1').first().textContent());
+    ok('Navegação: ficha lenta não toma o lugar da página atual', (await page.locator('h1').first().textContent()) === 'Minha biblioteca', await page.locator('h1').first().textContent());
   }),
   scene('Esportes', { slow: 'espn.com' }, async (page, st) => {
     await page.clock.install(); await page.goto(base + '#/esportes/hoje'); await page.clock.runFor(300);
@@ -285,7 +285,7 @@ await Promise.all([
     ok('Ficha: só em serviço externo mostra ABRIR, sem PLAY falso', /^Abrir HBO Max \(canal no Prime Video\)/.test(await main('open').textContent()) && !/Assistir/.test(await page.locator('.dinfo .acts').textContent()));
     await go(page, '#/filme/1000'); await page.waitForSelector('.dinfo .acts');
     ok('Ficha: sem serviço confirmado não oferece ABRIR nem ASSISTIR', !/Abrir|Assistir/.test(await page.locator('.dinfo .acts').textContent()));
-    await page.click('[data-fav]'); await go(page, '#/minha-lista/favoritos'); await page.waitForSelector('.grid .card');
+    await page.click('[data-save=fav]'); await go(page, '#/minha-lista/favoritos'); await page.waitForSelector('.grid .card');
     ok('Favoritos: título favoritado aparece na aba', (await page.locator('.grid .card').count()) === 1);
     await go(page, '#/minha-lista/historico'); await page.waitForSelector('.hrow');
     ok('Histórico: guarda o filme que tocou', /Sintel/.test(await page.locator('.hrow').textContent()));
@@ -363,7 +363,7 @@ await Promise.all([
     await page.waitForFunction(() => /Capítulos XI/.test(document.querySelector('.pl-art b')?.textContent));
     ok('Música: no fim, a próxima faixa começa sozinha', true); await hears();
     await page.evaluate(() => { document.querySelector('.player audio').currentTime = 12; }); await page.waitForTimeout(300); await page.click('[data-a=back]');
-    await go(page, '#/minha-lista/continuar'); await page.locator('[data-resume]').first().click(); await hears();
+    await go(page, '#/minha-lista/continuar'); await page.locator('.hplay').first().click(); await hears();
     ok('Música: "Continuar" volta na faixa e no ponto certos', (await page.evaluate(() => document.querySelector('.player audio').currentTime)) > 11 && (await page.locator('.pl-art b').textContent()).includes('XI'));
     await page.click('[data-a=back]'); await go(page, '#/audio/samba-da-minha-terra'); await page.locator('.track').first().click(); await hears();
     ok('Música: podcast toca no app', (await page.locator('.pl-art small').textContent()).includes('Rádio Câmara')); await page.click('[data-a=back]');
@@ -405,6 +405,50 @@ await Promise.all([
     ok('Busca: guarda as últimas buscas', (await page.locator('.acts a').allTextContents()).join() === 'serie do dia 2,avila'); await page.click('#q-clear');
     ok('Busca: apaga as últimas buscas', (await page.evaluate(() => localStorage.getItem('np:buscas'))) === '[]');
     ok('Pessoas: nenhuma chamada direta ao TMDB sai do aparelho', st.tmdb === 0, st.tmdb);
+  }),
+  scene('Biblioteca', {}, async (page, st) => {
+    // Aparelho que já tinha dois perfis dividindo a mesma lista, antes desta versão
+    const old = { id: 'movie-' + Object.keys(idx.movies)[0], title: 'Salvo antes', kind: 'movie', href: '#/filme/' + Object.keys(idx.movies)[0] };
+    await page.addInitScript((o) => { if (localStorage.getItem('np:profiles')) return; localStorage.setItem('np:profiles', JSON.stringify([{ id: 'p1', name: 'Família', cert: '14' }, { id: 'p2', name: 'Ana', cert: '14' }])); localStorage.setItem('np:mylist', JSON.stringify([o])); }, old);
+    const tab = (t, sel) => go(page, '#/minha-lista/' + t).then(() => page.waitForSelector(sel)), text = (s) => page.locator(s).allTextContents();
+    await page.goto(base + '#/minha-lista'); await page.waitForSelector('.grid .card');
+    ok('Biblioteca: o que já estava salvo continua lá', /Salvo antes/.test(await page.locator('.grid').textContent()));
+    await tab('para-voce', 'text=Escolher meus gostos'); await page.waitForSelector('.shelf .card');
+    ok('Para você: sem gostos, mostra populares e convida a escolher', (await text('.shelf h2')).includes('Populares agora') && !(await text('.shelf h2')).includes('Sugestões para você'));
+    await tab('gostos', '#g-pick'); await page.click('.tchip:has-text("Aventura")');
+    ok('Gostos: gênero fica marcado e guardado', (await page.getAttribute('.tchip:has-text("Aventura")', 'aria-pressed')) === 'true' && (await page.evaluate(() => localStorage.getItem('np:generos'))) === '[12]');
+    // Filme com onde assistir: entra nas sugestões e sai delas depois de marcado como assistido
+    await tab('para-voce', 'section:has-text("Sugestões para você") .card');
+    const box = page.locator('.shelf:has(h2:text-is("Sugestões para você"))'), first = await box.locator('.card').first().getAttribute('data-id'), all = await box.locator('.card').evaluateAll((l) => l.map((c) => c.dataset.id));
+    ok('Para você: só sugere títulos do gênero e com onde assistir', /Aventura/.test(await box.locator('.note').textContent()) && all.every((id) => idx.movies[id.slice(6)]?.genre_ids.includes(12) && idx.movies[id.slice(6)].offers.length), all.length);
+    await go(page, '#/filme/' + first.slice(6)); await page.waitForSelector('.dinfo h1'); await page.click('.dinfo [data-save=seen]'); await page.click('.dinfo [data-save=fav]');
+    ok('Assistidos: botão muda na hora', (await page.textContent('.dinfo [data-save=seen]')) === '✓ Já assisti');
+    await tab('assistidos', '.grid .card'); await tab('para-voce', '.shelf:has(h2:text-is("Sugestões para você")) .card');
+    ok('Para você: não repete o que já foi visto', !(await box.locator('.card').evaluateAll((l) => l.map((c) => c.dataset.id))).includes(first));
+    await go(page, '#/serie/tvm-42'); await page.waitForSelector('.dinfo h1'); await page.click('.dinfo [data-save=fav]');
+    await page.evaluate(() => localStorage.setItem('np:times', JSON.stringify([{ id: '12', name: 'Time A2', league: 'bra.1' }])));
+    await tab('para-voce', '.shelf:has-text("Novos episódios") .card'); await page.waitForSelector('.shelf .game');
+    ok('Para você: novos episódios e próximos jogos dos times', /T2E1 saiu em/.test(await page.locator('.shelf:has-text("Novos episódios")').textContent()) && /Próximos jogos/.test((await text('.shelf h2')).join()));
+    await go(page, '#/'); await page.waitForSelector('#h-rows .shelf h2:text-is("Para você")'); ok('Início: mostra a fila Para você', true);
+    // Filme do acervo visto até o fim
+    const cid = JSON.parse(fs.readFileSync(path.join(root, 'data/classics.json'), 'utf8')).films.find((f) => f.id !== 'oliver_twist').id;
+    await go(page, '#/classico/' + cid); await page.waitForSelector('.dinfo .btn.gold'); await page.click('.dinfo .btn.gold'); await playing(page);
+    await page.evaluate(() => { const v = document.querySelector('.player video'); v.currentTime = v.duration - 0.3; });
+    await page.waitForFunction(() => /classic-/.test(localStorage.getItem('np:assistidos') || '')); ok('Assistidos: filme visto até o fim entra sozinho', true);
+    await page.click('.player [data-a=back]');
+    // Outro perfil
+    await go(page, '#/perfil'); await page.click('.prof[data-p=p2]'); await tab('', '.grid .card');
+    ok('Perfis: quem já existia leva uma cópia da lista antiga', (await page.locator('.grid .card').count()) === 1);
+    await tab('assistidos', '.empty'); await tab('gostos', '#g-pick');
+    ok('Perfis: assistidos e gostos não se misturam', (await page.locator('.tchip.on').count()) === 0);
+    await go(page, '#/perfil'); await page.waitForSelector('#p-del'); await page.click('#p-del');
+    ok('Perfis: excluir pede confirmação', (await page.locator('.prof[data-p=p2]').count()) === 1 && /Toque de novo/.test(await page.textContent('#p-del')));
+    await page.click('#p-del'); await page.waitForFunction(() => !document.querySelector('.prof[data-p=p2]'));
+    ok('Perfis: excluir apaga só a biblioteca daquele perfil', await page.evaluate(() => !localStorage.getItem('np:mylist@p2') && !!localStorage.getItem('np:mylist') && !!localStorage.getItem('np:assistidos')));
+    // Classificação do perfil vale para as sugestões
+    await page.evaluate(() => localStorage.setItem('np:settings', JSON.stringify({ maxCertification: '10' }))); await tab('para-voce', '.shelf:has-text("Novos episódios") .card'); await page.waitForTimeout(500);
+    ok('Para você: perfil infantil não recebe título acima da idade', (await box.count()) === 0 && (await page.locator('.card[data-id^=movie-]').count()) === 0);
+    ok('Para você: nenhuma chamada direta ao TMDB sai do aparelho', st.tmdb === 0, st.tmdb);
   }),
   scene('Avisos', {}, async (page) => {
     await page.addInitScript(() => { if (!localStorage.getItem('np:avisos')) localStorage.setItem('np:avisos', JSON.stringify([{ id: 'bra.1:1', title: 'Casa x Fora', league: 'Brasileirão', at: new Date(Date.now() + 10 * 60e3).toISOString() }, { id: 'bra.1:2', title: 'Longe', at: new Date(Date.now() + 5 * 3600e3).toISOString() }])); });

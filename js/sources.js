@@ -317,6 +317,52 @@ export async function peopleByName(names) {
   return out;
 }
 
+/* ======================= Recomendações ======================= */
+// Gêneros de filme que o TMDB junta em séries (Ação e Aventura, Ficção e Fantasia, Guerra e Política)
+const TV_GENRE = { 28: 10759, 12: 10759, 878: 10765, 14: 10765, 10752: 10768, 53: 9648 };
+const GENRES_OF_TV = { 10759: [28, 12], 10765: [878, 14], 10768: [10752], 10762: [10751] };
+/** Gêneros (números de filme) de um título salvo, mesmo salvo antes de o gênero ser guardado junto. */
+export function genresOf(x) {
+  const [kind, id] = String(x.id).split('-');
+  const ids = x.g || (kind === 'movie' ? cat?.movies?.[id] : kind === 'tmdbtv' ? cat?.tv?.[id] : null)?.genre_ids || [];
+  return [...new Set(ids.flatMap((g) => GENRES_OF_TV[g] || [g]))];
+}
+/** Títulos dos gêneros preferidos (weights: gênero -> peso), só os que têm onde assistir no Brasil. */
+export async function picksByGenre(weights, skip = () => false) {
+  const genres = Object.keys(weights).sort((a, b) => weights[b] - weights[a]);
+  if (!genres.length || !tmdb.enabled()) return [];
+  if (tmdb.key()) {
+    const top = genres.slice(0, 3), tv = [...new Set(top.map((g) => TV_GENRE[g] || g))].join('|');
+    const [m, t] = await Promise.all([movieShelf(MOVIE_SHELVES.find((d) => d.id === 'populares'), { extra: { with_genres: top.join('|'), watch_region: CONFIG.region, with_watch_monetization_types: 'flatrate|free|ads|rent|buy' } }).then((r) => r.items), tmdbTvDiscover({ with_genres: tv, without_genres: '10763,10764,10767', with_watch_monetization_types: 'flatrate|free|ads' }).catch(() => [])]);
+    return Array.from({ length: 20 }, (_, i) => [m[i], t[i]]).flat().filter((x) => x && !skip(x)).slice(0, 24);
+  }
+  const score = (m) => { const g = genresOf({ g: m.genre_ids || [] }); return g.reduce((n, x) => n + (weights[x] || 0), 0) / Math.sqrt(g.length || 1) * 2 + (m.vote_average || 0) / 5 + Math.log10(1 + (m.popularity || 0)); };
+  const fits = (m) => certAllowed(m.cert) && m.offers?.length && genresOf({ g: m.genre_ids || [] }).some((g) => weights[g]);
+  return [...Object.values(cat.movies).filter(fits).map((m) => [score(m), movieItem(m)]), ...Object.values(cat.tv || {}).filter(fits).map((t) => [score(t), tmdbTvItem(t)])]
+    .sort((a, b) => b[0] - a[0]).map(([, x]) => x).filter((x) => !skip(x)).slice(0, 24);
+}
+/** Filmes semelhantes, segundo o TMDB, liberados para o perfil. */
+export async function similarTo(id) {
+  const list = (await movieDetails(id))?.similar?.results || [];
+  return list.filter((m) => okMovie(m) && certAllowed(cat?.movies?.[m.id]?.cert)).map((m) => movieItem(cat?.movies?.[m.id] || m));
+}
+/** Episódios das séries salvas: o que saiu nos últimos 14 dias e o próximo marcado. */
+export async function savedEpisodes(shows) {
+  const from = ymdBR(-14), today = todayBR();
+  const one = async (x) => {
+    const [kind, raw] = x.id.split('-'); let id = kind === 'tvm' ? raw : '';
+    if (kind === 'tmdbtv') { const t = await tmdbTvDetails(raw), imdb = t?.imdb || t?.external_ids?.imdb_id; id = imdb && (await tvmaze.get('lookup/shows?imdb=' + imdb, 7 * 1440, 3))?.id; }
+    if (!id) return null;
+    const e = (await tvmShowFull(id))?._embedded || {}, last = e.previousepisode, next = e.nextepisode;
+    const out = last?.airdate >= from && last.airdate <= today ? last : null;
+    return out || next?.airdate ? { show: x, out, next: next?.airdate ? next : null } : null;
+  };
+  const list = await Promise.all(shows.map((x) => one(x).catch(() => undefined)));
+  if (list.length && list.every((x) => x === undefined)) throw new Error('Fonte de séries indisponível');
+  // Primeiro o que já saiu (mais novo antes), depois o que ainda vai sair (mais perto antes)
+  return list.filter(Boolean).sort((a, b) => !!b.out - !!a.out || (a.out ? b.out.airdate.localeCompare(a.out.airdate) : a.next.airdate.localeCompare(b.next.airdate)));
+}
+
 /* ======================= ESPN (placares) ======================= */
 export const LEAGUE_GROUPS = [
   { id: 'brasil', name: 'Futebol brasileiro', leagues: [

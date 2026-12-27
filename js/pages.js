@@ -1,8 +1,8 @@
 // Páginas do Nexus Play. Cada rota do menu é uma página independente.
 import { CONFIG } from './config.js';
 import {
-  $, $$, esc, shelf, grid, card, dedupe, empty, loading, errorBox, toast, myList, AVAIL, certAllowed, certBadge, statusRow,
-  fmtDate, fmtTime, fmtRuntime, todayBR, ymdBR, yearOf, getSetting, setSetting, storage, stripHtml, ageCap, favs, history as watchedList, saveBtns,
+  $, $$, esc, shelf, grid, card, dedupe, empty, loading, errorBox, toast, AVAIL, certAllowed, certBadge, statusRow,
+  fmtDate, fmtTime, fmtRuntime, todayBR, ymdBR, yearOf, getSetting, setSetting, storage, mine, stripHtml, ageCap, saveBtns,
 } from './core.js';
 import {
   tmdb, MOVIE_SHELVES, MOVIE_GENRES, movieShelf, featuredMovies, movieDetails, movieCore, movieAvailability, movieItem,
@@ -13,6 +13,7 @@ import { openPlayer, resume, liveCheck } from './player.js';
 import { audioLib, resumeAudio, searchAudio, radioTile } from './musica.js';
 import { SPORT_PAGES, snapshotNote } from './esportes.js';
 import { alerts, gameHref } from './avisos.js';
+import { forYou } from './biblioteca.js';
 import { externalOptions, primary, whereBox, searchLinks } from './conectores.js';
 
 let liveTimer = null;
@@ -22,7 +23,7 @@ export function setLiveTimer(fn) { stopTimers(); liveTimer = setInterval(fn, 600
 // Aviso técnico só aparece para o responsável (Configurações); o público não vê nada sobre chaves ou APIs
 const keyBox = () => '';
 
-const pageHead = (title, sub, extra = '') => `<div class="phead"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${extra}</div>`;
+export const pageHead = (title, sub, extra = '') => `<div class="phead"><div><h1>${esc(title)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${extra}</div>`;
 
 /* ----- Selo de disponibilidade carregado sob demanda (TMDB + JustWatch) ----- */
 let io;
@@ -50,7 +51,7 @@ export function enrichCards(root) {
 }
 
 /* ----- Filtro rápido dentro da página ----- */
-function bindQuickFilter(root) {
+export function bindQuickFilter(root) {
   const inp = $('.qf', root);
   if (!inp) return;
   inp.addEventListener('input', () => {
@@ -126,8 +127,9 @@ export async function home(el) {
     rows.push(shelf('Séries Marvel', marvel, { more: '#/series/marvel' }));
     if (!hasKey) rows.push(keyBox('filmes'));
     if (!rowsBox.isConnected) return;
-    const cont = resumeShelf();
-    rowsBox.innerHTML = cont + rows.join('') + `<div id="h-trend"><div class="sect"><h2 class="big">Em alta nas plataformas</h2></div>${loading(1)}</div>`;
+    const cont = resumeShelf(), own = await forYou().catch(() => []);
+    if (!rowsBox.isConnected) return;
+    rowsBox.innerHTML = cont + shelf('Para você', own, { note: 'Pelos seus gostos e favoritos', more: '#/minha-lista/para-voce' }) + rows.join('') + `<div id="h-trend"><div class="sect"><h2 class="big">Em alta nas plataformas</h2></div>${loading(1)}</div>`;
     after(rowsBox);
     trendingPlatforms().then((h) => { const t = $('#h-trend', rowsBox); if (t) { t.innerHTML = `<div class="sect"><h2 class="big">Em alta nas plataformas</h2></div>` + h; after(t); } });
   } catch (e) { rowsBox.innerHTML = errorBox('Não foi possível carregar o catálogo agora. Verifique a conexão.'); }
@@ -136,7 +138,7 @@ export async function home(el) {
 function resumeShelf() {
   const r = resume.all();
   if (!r.length) return '';
-  return `<section class="shelf"><header><h2>Continuar assistindo</h2><span class="sp"></span><a class="more" href="#/perfil">Ver tudo</a></header><div class="row">${r.slice(0, 12).map((x) => `<button class="card resume" data-resume="${esc(x.id)}"><div class="poster">${x.poster ? `<img src="${esc(x.poster)}" alt="">` : ''}<span class="ph">${esc(x.title)}</span><span class="prog"><i style="width:${Math.min(100, x.t / x.d * 100)}%"></i></span></div><div class="meta"><b>${esc(x.title)}</b><small>Continuar</small></div></button>`).join('')}</div></section>`;
+  return `<section class="shelf"><header><h2>Continuar assistindo</h2><span class="sp"></span><a class="more" href="#/minha-lista/continuar">Ver tudo</a></header><div class="row">${r.slice(0, 12).map((x) => `<button class="card resume" data-resume="${esc(x.id)}"><div class="poster">${x.poster ? `<img src="${esc(x.poster)}" alt="">` : ''}<span class="ph">${esc(x.title)}</span><span class="prog"><i style="width:${Math.min(100, x.t / x.d * 100)}%"></i></span></div><div class="meta"><b>${esc(x.title)}</b><small>Continuar</small></div></button>`).join('')}</div></section>`;
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-resume]'); if (b) { const r = resume.get(b.dataset.resume); if (r) resumePlay(r); } });
 // Retoma o vídeo com tudo o que a ficha oferece: próximo capítulo, link oficial e ficha de origem
@@ -255,7 +257,7 @@ function renderHero(box, items) {
         <h2>${esc(it.title)}</h2>
         <p>${esc((it.overview || '').slice(0, 220))}${(it.overview || '').length > 220 ? '…' : ''}</p>
         <div class="acts"><a class="btn gold" href="${esc(it.href)}">Ver detalhes</a>
-        <button class="btn ghost" data-list='${esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: it.kind, year: it.year, href: it.href }))}'>${myList.has(it.id) ? '✓ Na minha lista' : '+ Minha lista'}</button></div>
+        ${saveBtns(it, ['list'])}</div>
       </div></article>`).join('')}</div>
     ${items.length > 1 ? `<div class="dots">${items.map((_, i) => `<button aria-label="Destaque ${i + 1}" class="${i ? '' : 'on'}" data-i="${i}"></button>`).join('')}</div>` : ''}`;
   let i = 0;
@@ -552,7 +554,7 @@ export async function serie(el, id) {
       if (!t) { el.innerHTML = empty('Série não encontrada.'); return; }
       d = {
         id: 'tmdbtv-' + t.id, title: t.name, poster: tmdb.img(t.poster_path, 'w500'), backdrop: tmdb.img(t.backdrop_path, 'w1280'),
-        overview: t.overview, year: yearOf(t.first_air_date), runtime: t.episode_run_time?.[0], genres: (t.genres || []).map((g) => g.name),
+        overview: t.overview, year: yearOf(t.first_air_date), runtime: t.episode_run_time?.[0], genres: (t.genres || []).map((g) => g.name), genreIds: (t.genres || []).map((g) => g.id),
         status: t.in_production ? 'Em exibição' : 'Encerrada', platform: t.networks?.[0]?.name, official: t.homepage, cert: tvCert(t),
         providers: t['watch/providers']?.results?.BR, regions: t['watch/providers']?.results,
         cast: (t.credits?.cast || []).map((c) => ({ name: c.name, role: c.character, img: c.profile_path ? tmdb.img(c.profile_path, 'w185') : '' })),
@@ -567,7 +569,7 @@ export async function serie(el, id) {
   if (blocked) d.trailer = null; // título acima da classificação permitida: nem o trailer é oferecido
   const options = blocked ? [] : externalOptions(d.title, d.providers, { official: d.official, platform: d.platform });
   const main = primary(null, options);
-  const item = { id: d.id, title: d.title, poster: d.poster, kind: 'tv', year: d.year, href: '#/serie/' + d.id };
+  const item = { id: d.id, title: d.title, poster: d.poster, kind: 'tv', year: d.year, href: '#/serie/' + d.id, genres: d.genreIds || d.genres };
   el.innerHTML = `
   <div class="detail" style="--bg:url('${esc(d.backdrop || '')}')">
     <div class="shade"></div>
@@ -820,49 +822,18 @@ export async function trending(el) {
   after(el);
 }
 
-/* ===================== MINHA LISTA, FAVORITOS E HISTÓRICO ===================== */
-const TABS = [['', 'Minha lista'], ['favoritos', 'Favoritos'], ['continuar', 'Continuar assistindo'], ['historico', 'Histórico']];
-export function mylist(el, sub) {
-  const tab = TABS.some(([t]) => t === sub) ? sub || '' : '';
-  const st = { kind: '' };
-  const link = (x) => ({ ...x, href: x.href || (x.kind === 'movie' ? '#/filme/' + x.id.replace('movie-', '') : '#/serie/' + x.id) });
-  const kindOk = (x) => !st.kind || x.kind === st.kind || (st.kind === 'movie' && x.kind === 'classic') || (st.kind === 'tv' && x.kind === 'serial');
-  const draw = () => {
-    let body, filter = true;
-    if (tab === 'historico') {
-      const h = watchedList.all(); filter = false;
-      body = h.length ? `<div class="acts"><button class="btn ghost sm" id="h-clear">Apagar todo o histórico</button></div><div class="hist">${h.map((x, i) => `<div class="hrow"><button class="hplay" data-h="${i}">${x.poster ? `<img src="${esc(x.poster)}" alt="" onerror="this.remove()">` : ''}<span><b>${esc(x.title)}</b><small>${esc(fmtDate(new Date(x.at).toISOString()))} às ${esc(fmtTime(x.at))}${x.live ? ' · ao vivo' : x.done ? ' · assistido até o fim' : ''}</small></span></button><button class="btn ghost sm" data-hx="${esc(x.id)}" aria-label="Tirar do histórico">Tirar</button></div>`).join('')}</div>` : empty('Nada assistido ainda. O que tocar aqui no Nexus Play aparece nesta lista.', '<a class="btn gold" href="#/gratis">Ver filmes grátis</a>');
-    } else if (tab === 'continuar') {
-      filter = false; body = resumeShelf() || empty('Nada em andamento agora.', '<a class="btn gold" href="#/gratis">Ver filmes grátis</a>');
-    } else {
-      const list = (tab ? favs : myList).all().filter(kindOk).map(link);
-      body = list.length ? grid(list) : empty(tab ? 'Nenhum favorito ainda. Use “♡ Favoritar” na página de um filme ou série.' : 'Sua lista está vazia. Use “+ Minha lista” na página de um filme ou série.', '<a class="btn gold" href="#/filmes">Explorar filmes</a> <a class="btn" href="#/series">Explorar séries</a>');
-    }
-    el.innerHTML = pageHead('Minha lista', 'O que você salvou e assistiu neste aparelho') + `
-      <div class="tabs">${TABS.map(([t, n]) => `<a class="tab${t === tab ? ' on' : ''}" href="#/minha-lista${t ? '/' + t : ''}" data-nav>${n}</a>`).join('')}</div>
-      ${filter ? `<div class="filters"><div class="chips">${[['', 'Tudo'], ['movie', 'Filmes'], ['tv', 'Séries'], ['audio', 'Áudio']].map(([k, t]) => `<button class="chip${st.kind === k ? ' on' : ''}" data-k="${k}">${t}</button>`).join('')}</div>
-      <button type="button" class="ftoggle" aria-expanded="false">Filtros e busca</button><div class="selects"><label class="grow">Buscar na lista<input class="qf" type="search" placeholder="Título" autocomplete="off"></label></div></div>` : ''}` + body;
-    $$('.chip', el).forEach((c) => c.onclick = () => { st.kind = c.dataset.k; draw(); });
-    $$('[data-h]', el).forEach((b) => b.onclick = () => resumePlay(watchedList.all()[b.dataset.h]));
-    $$('[data-hx]', el).forEach((b) => b.onclick = () => { watchedList.remove(b.dataset.hx); draw(); });
-    const cl = $('#h-clear', el); if (cl) cl.onclick = () => { watchedList.remove(); draw(); toast('Histórico apagado'); };
-    bindQuickFilter(el); after(el);
-  };
-  draw();
-}
-
 /* ===================== PESQUISA UNIVERSAL ===================== */
 // Últimas buscas, guardadas só neste aparelho
 const recent = {
-  all: () => storage.get('np:buscas', []),
-  add(q) { storage.set('np:buscas', [q, ...this.all().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 10)); },
+  all: () => mine.get('np:buscas', []),
+  add(q) { mine.set('np:buscas', [q, ...this.all().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 10)); },
 };
 function recentBox(box) {
   const l = recent.all();
   box.innerHTML = `<section class="sect"><form class="sform" role="search"><input type="search" placeholder="Filme, série, ator, diretor, canal, programa ou time" aria-label="Pesquisar" autocomplete="off" enterkeyhint="search"><button class="btn gold">Pesquisar</button></form>
     ${l.length ? `<h2>Últimas buscas</h2><div class="acts">${l.map((q) => `<a class="btn sm" href="#/busca/${encodeURIComponent(q)}" data-nav>${esc(q)}</a>`).join('')}<button class="btn sm ghost" id="q-clear">Apagar buscas</button></div>` : '<p class="muted">Pesquise por título, ator, diretor, canal, programa de TV, rádio, podcast ou time.</p>'}</section>`;
   $('form', box).onsubmit = (e) => { e.preventDefault(); const q = $('input', box).value.trim(); if (q) location.hash = '#/busca/' + encodeURIComponent(q); };
-  const c = $('#q-clear', box); if (c) c.onclick = () => { storage.set('np:buscas', []); recentBox(box); };
+  const c = $('#q-clear', box); if (c) c.onclick = () => { mine.set('np:buscas', []); recentBox(box); };
 }
 const FILTERS = [['', 'Tudo'], ['here', 'Toca aqui'], ['free', 'Grátis'], ['sub', 'Assinatura'], ['rent', 'Aluguel ou compra']];
 export async function search(el, q) {

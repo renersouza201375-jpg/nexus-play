@@ -1,5 +1,5 @@
 // Nexus Play: roteador, menus, busca global, modo TV (controle remoto) e perfis.
-import { $, $$, esc, myList, favs, LIKE, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap } from './core.js';
+import { $, $$, esc, SAVE, toast, storage, getSetting, setSetting, applyAgeSignal, ageCap } from './core.js';
 import * as P from './pages.js';
 import { openPlayer } from './player.js';
 import { profiles } from './profile.js';
@@ -9,6 +9,7 @@ import * as E from './esportes.js';
 import { sourcesPage } from './painel.js';
 import { alerts } from './avisos.js';
 import { music, audioItem } from './musica.js';
+import { library } from './biblioteca.js';
 import { startTV } from './transmitir.js';
 
 const NAV = [
@@ -19,7 +20,7 @@ const NAV = [
   ['esportes', 'Esportes', '#/esportes', 'M12 2a10 10 0 100 20 10 10 0 000-20zM12 7l4 3-1.5 5h-5L8 10z'],
   ['musica', 'Música', '#/musica', 'M9 18a3 3 0 11-3-3c1 0 2 .3 3 1V4l11-2v13a3 3 0 11-3-3c1 0 2 .3 3 1'],
   ['lancamentos', 'Lançamentos', '#/lancamentos', 'M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z'],
-  ['minha-lista', 'Minha lista', '#/minha-lista', 'M12 5v14M5 12h14'],
+  ['minha-lista', 'Minha biblioteca', '#/minha-lista', 'M12 5v14M5 12h14'],
 ];
 const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -61,7 +62,7 @@ function shell() {
 const ROUTES = {
   '': ['inicio', P.home], filmes: ['filmes', P.movies], filme: ['filmes', P.movie], series: ['series', P.series], serie: ['series', P.serie],
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases], musica: ['musica', music], audio: ['musica', audioItem],
-  'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], pessoa: ['', P.person], config: ['', P.settings], 'em-alta': ['', P.trending],
+  'minha-lista': ['minha-lista', library], biblioteca: ['minha-lista', library], busca: ['', P.search], pessoa: ['', P.person], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
   classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], gratis: ['filmes', P.publicDomain], fontes: ['', sourcesPage], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
 };
@@ -93,19 +94,11 @@ window.addEventListener('hashchange', route);
 document.addEventListener('click', (e) => {
   const ft = e.target.closest('.ftoggle');
   if (ft) { const f = ft.closest('.filters'); f.classList.toggle('open'); ft.setAttribute('aria-expanded', f.classList.contains('open')); return; }
-  const fv = e.target.closest('[data-fav]');
-  if (fv) {
-    const on = favs.toggle(JSON.parse(fv.dataset.fav));
-    fv.textContent = LIKE(on); fv.setAttribute('aria-pressed', on);
-    toast(on ? 'Adicionado aos favoritos' : 'Removido dos favoritos');
-    return;
-  }
-  const b = e.target.closest('[data-list]');
+  const b = e.target.closest('[data-save]');
   if (b) {
-    const it = JSON.parse(b.dataset.list);
-    const added = myList.toggle(it);
-    b.textContent = added ? '✓ Na minha lista' : '+ Minha lista';
-    toast(added ? 'Adicionado à Minha lista' : 'Removido da Minha lista');
+    const [list, on, off, added, removed] = SAVE[b.dataset.save], has = list.toggle(JSON.parse(b.dataset.item));
+    b.textContent = has ? on : off; b.setAttribute('aria-pressed', has);
+    toast(has ? added : removed);
   }
 });
 
