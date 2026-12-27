@@ -105,15 +105,14 @@ document.addEventListener('click', (e) => {
 /* ---------- Navegação por controle remoto (setas, OK, voltar) ---------- */
 const FOCUSABLE = 'a[href], button:not([disabled]), select, input, [data-nav], [tabindex="0"]';
 const visible = (el) => { if (el.closest('[hidden]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
-function candidates() {
-  const modal = $('.pl-menu') || $('.modal, .player:not(.mini)');
-  const root = modal || document;
-  return $$(FOCUSABLE, root).filter((el) => visible(el) && !el.closest('.bottomnav, .skip, #sheet[hidden]'));
+const SKIP = '.bottomnav, .skip, #sheet[hidden]';
+const focusRoot = () => $('.pl-menu') || $('.modal, .player:not(.mini)') || document;
+/** near: deixa de fora as fileiras a mais de uma tela e meia. Medir centenas de cartazes a cada tecla trava a TV. */
+function candidates(near) {
+  const far = new Set(near ? $$('.shelf').filter((s) => { const r = s.getBoundingClientRect(); return r.bottom < -1.5 * innerHeight || r.top > 2.5 * innerHeight; }) : []);
+  return $$(FOCUSABLE, focusRoot()).filter((el) => !el.closest(SKIP) && !(far.size && far.has(el.closest('.shelf'))));
 }
-function move(dir) {
-  const cur = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
-  const list = candidates();
-  if (!cur || !list.includes(cur)) { list[0]?.focus(); return true; }
+function nearest(dir, cur, list) {
   const r = cur.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   let best = null, bestScore = Infinity;
@@ -128,8 +127,16 @@ function move(dir) {
     else if (dir === 'down') { if (o.top < r.bottom - 4) continue; primary = o.top - r.bottom; secondary = Math.abs(dx); }
     else { if (o.bottom > r.top + 4) continue; primary = r.top - o.bottom; secondary = Math.abs(dx); }
     const score = primary + secondary * (dir === 'left' || dir === 'right' ? 3 : 0.6);
-    if (score < bestScore) { bestScore = score; best = el; }
+    if (score < bestScore && visible(el)) { bestScore = score; best = el; }
   }
+  return best;
+}
+function move(dir) {
+  const cur = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+  if (!cur || !focusRoot().contains(cur) || !cur.matches(FOCUSABLE) || cur.closest(SKIP) || !visible(cur)) { if (isTV && focusRoot() === document) tvFocusFirst(); else candidates().find(visible)?.focus(); return true; }
+  // Na TV o menu fica na lateral: para cima e para baixo não trocam de lado, só esquerda e direita
+  const side = !!cur.closest('.top'), same = (l) => (isTV && (dir === 'up' || dir === 'down') ? l.filter((el) => !!el.closest('.top') === side) : l);
+  const best = nearest(dir, cur, same(candidates(true))) || nearest(dir, cur, same(candidates()));
   if (best) {
     best.focus({ preventScroll: true });
     best.scrollIntoView({ block: dir === 'up' || dir === 'down' ? 'center' : 'nearest', inline: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -138,7 +145,8 @@ function move(dir) {
   return false;
 }
 function tvFocusFirst() {
-  const t = $('#main .dinfo .acts .btn') || $('#main .acts .btn, #main .chip, #main .card, #main .channel, #main .game, #main a, #main button') || $('.mainnav a.on');
+  // Só o que recebe foco de verdade: as setas das fileiras ficam escondidas na TV e os cartazes de carregamento não são links
+  const t = [...$$('#main .dinfo .acts .btn'), ...$$('#main .acts .btn, #main .chip, #main .card, #main .channel, #main .game, #main a, #main button')].find((el) => el.matches(FOCUSABLE) && visible(el)) || $('.mainnav a.on') || $('.mainnav a');
   t?.focus({ preventScroll: true });
 }
 export function goBack() {

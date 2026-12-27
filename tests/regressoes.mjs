@@ -406,6 +406,15 @@ await Promise.all([
     ok('Busca: apaga as últimas buscas', (await page.evaluate(() => localStorage.getItem('np:buscas'))) === '[]');
     ok('Pessoas: nenhuma chamada direta ao TMDB sai do aparelho', st.tmdb === 0, st.tmdb);
   }),
+  scene('Controle remoto', {}, async (page) => {
+    // Para baixo percorre a página até o rodapé, sem pular para o menu lateral
+    for (const h of ['minha-lista/historico', 'minha-lista/continuar', 'esportes/tabelas', 'filmes/comedia', 'em-alta']) {
+      await page.goto(base + '?tv=1#/' + h); await page.waitForFunction(() => document.activeElement.closest('#main')); await page.waitForTimeout(600);
+      let where = ''; for (let i = 0; i < 60 && !where; i++) { await page.keyboard.press('ArrowDown'); where = await page.evaluate(() => (document.activeElement.closest('.foot') ? 'rodapé' : document.activeElement.closest('.top') ? 'menu' : '')); }
+      let menu = false; for (let i = 0; i < 12 && !menu; i++) { await page.keyboard.press('ArrowLeft'); menu = await page.evaluate(() => !!document.activeElement.closest('.top')); }
+      ok(`Controle remoto: ${h} vai até o fim e volta ao menu`, where === 'rodapé' && menu, where);
+    }
+  }),
   scene('Biblioteca', {}, async (page, st) => {
     // Aparelho que já tinha dois perfis dividindo a mesma lista, antes desta versão
     const old = { id: 'movie-' + Object.keys(idx.movies)[0], title: 'Salvo antes', kind: 'movie', href: '#/filme/' + Object.keys(idx.movies)[0] };
