@@ -1,0 +1,54 @@
+{
+ "_sobre": "Legendas guardadas no projeto (data/legendas/), por id do Internet Archive. auto: tradução automática, avisada no player. Só entram legendas de licença livre ou traduções de filmes de direito livre.",
+ "items": {
+  "Coachfor1936": [
+   {
+    "file": "Coachfor1936.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   }
+  ],
+  "CosmosLaundromatFirstCycle": [
+   {
+    "file": "CosmosLaundromatFirstCycle.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "CosmosLaundromatFirstCycle.en.vtt",
+    "lang": "en"
+   }
+  ],
+  "ElephantsDream": [
+   {
+    "file": "ElephantsDream.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   }
+  ],
+  "RideforC1937": [
+   {
+    "file": "RideforC1937.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   }
+  ],
+  "Sintel": [
+   {
+    "file": "Sintel.pt.vtt",
+    "lang": "pt"
+   },
+   {
+    "file": "Sintel.en.vtt",
+    "lang": "en"
+   }
+  ],
+  "Tears-of-Steel": [
+   {
+    "file": "Tears-of-Steel.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   }
+  ]
+ }
+}
