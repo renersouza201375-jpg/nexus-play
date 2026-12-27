@@ -15,6 +15,7 @@ Plataforma de streaming com curadoria familiar, identidade preta e dourada, que 
 | Lançamentos | Estreias da semana, próximas estreias, novidades em casa, novas temporadas, Em alta nas plataformas |
 | Minha biblioteca | Assistir depois, Para você (sugestões), Favoritos, Assistidos, Continuar assistindo, Histórico e Meus gostos (gêneros, favoritos e clubes). Cada perfil tem a sua, guardada no aparelho (`js/biblioteca.js`) |
 | Meus vídeos | Aba da Minha biblioteca que toca vídeos que a pessoa gravou ou tem autorização para usar. Ficam só no aparelho (IndexedDB), por perfil, e nunca vão para o site nem para o repositório. Não aparecem no perfil infantil (`js/meus-videos.js`) |
+| Baixar o app | Passo a passo por aparelho, com o do visitante primeiro (`js/baixar.js`). Os botões Compartilhar e Baixar o app ficam no topo de todas as páginas, menos na TV e no perfil infantil; dentro do app instalado só aparece Compartilhar |
 
 Também: busca global (filmes, séries, canais e jogos), página Em alta nas plataformas (Top 10 Netflix Brasil oficial), perfis com controle parental por PIN, Configurações.
 

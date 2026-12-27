@@ -6,6 +6,7 @@ export const CONFIG = {
   // Tudo o que estiver neste arquivo é público.
   tmdbKey: '',            // chave v3 (32 caracteres) ou token de leitura v4 (começa com "eyJ")
   siteUrl: 'https://renersouza201375-jpg.github.io/nexus-play/', // endereço público: usado quando a TV precisa abrir um arquivo do próprio app
+  apkUrl: 'https://github.com/renersouza201375-jpg/nexus-play/releases/download/tv-teste/nexus-play-tv.apk', // refeito a cada atualização (.github/workflows/android-tv.yml)
   region: 'BR',
   language: 'pt-BR',
   timezone: 'America/Sao_Paulo',

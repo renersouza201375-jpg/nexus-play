@@ -681,6 +681,41 @@ await Promise.all([
     await ctx.setOffline(false); await page.goto(base + '?tv=1#/'); await page.waitForSelector('.mainnav', { state: 'attached' });
     ok('Puxar: na TV o gesto não existe', !(await page.locator('#puxar').count()));
   }),
+  scene('Compartilhar', { device: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36' } }, async (page) => {
+    const shot = (n) => process.env.SHOTS && page.screenshot({ path: path.join(process.env.SHOTS, n + '.png') });
+    await page.addInitScript(() => { navigator.share = async (d) => { window.enviado = d; if (window.desistir) throw new DOMException('', 'AbortError'); if (window.semMenu) throw new Error('x'); }; });
+    await page.goto(base); await page.waitForSelector('#main .card'); await shot('inicio-celular');
+    await page.click('#ab-share');
+    ok('Compartilhar: no celular abre o menu do aparelho com o link do app', (await page.evaluate(() => window.enviado?.url)) === 'https://renersouza201375-jpg.github.io/nexus-play/' && !(await page.locator('.modal').count()));
+    await page.evaluate(() => { window.desistir = 1; }); await page.click('#ab-share'); await page.waitForTimeout(100);
+    ok('Compartilhar: desistir não abre outra janela', !(await page.locator('.modal').count()));
+    await page.evaluate(() => { window.desistir = 0; window.semMenu = 1; }); await page.click('#ab-share'); await page.waitForSelector('#sh-copy');
+    ok('Compartilhar: sem o menu do aparelho, oferece copiar e WhatsApp', (await page.inputValue('#sh-link')).endsWith('/nexus-play/') && (await page.locator('.mbox a').getAttribute('href')).startsWith('https://wa.me/?text='));
+    await shot('compartilhar'); await page.click('#sh-copy'); await page.waitForSelector('#toast.on');
+    ok('Compartilhar: Copiar link avisa', (await page.locator('#toast').innerText()) === 'Link copiado', await page.locator('#toast').innerText());
+    await page.click('.modal .x');
+    await page.click('.appbar a'); await page.waitForSelector('.dl details[open]'); await shot('baixar-celular');
+    ok('Baixar: no Android mostra primeiro o arquivo do Android', (await page.locator('.dl details').first().getAttribute('data-way')) === 'android' && (await page.locator('.dl details[open] .btn').getAttribute('href')).endsWith('/nexus-play-tv.apk'));
+    ok('Baixar: a página cabe na tela do celular', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.evaluate(() => localStorage.setItem('np:profiles', JSON.stringify([{ id: 'p1', name: 'Ana', cert: 'L', kids: true }]))); await page.reload(); await page.waitForSelector('.empty');
+    ok('Perfil infantil: sem compartilhar e sem baixar', !(await page.locator('.appbar').isVisible()) && !(await page.locator('.dl').count()));
+    await page.evaluate(() => localStorage.clear()); await page.goto(base + '?tv=1#/'); await page.waitForSelector('.mainnav', { state: 'attached' });
+    ok('TV: sem os botões de compartilhar e baixar', !(await page.locator('.appbar').count()));
+  }),
+  scene('No app', {}, async (page) => {
+    await page.addInitScript(() => { window.NexusAndroid = { isApp: () => true }; });
+    await page.goto(base + '#/filmes'); await page.waitForSelector('#ab-share');
+    ok('Baixar: quem já está no aplicativo só vê Compartilhar', !(await page.locator('.appbar a').count()));
+  }),
+  scene('Baixar iPhone', { device: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile/15E148 Safari/604.1' } }, async (page) => {
+    await page.goto(base + '#/baixar'); await page.waitForSelector('.dl details[open]');
+    ok('Baixar: no iPhone ensina pelo Safari, sem oferecer o arquivo do Android', (await page.locator('.dl details[open]').innerText()).includes('Adicionar à Tela de Início') && !(await page.locator('.dl details[open] a').count()));
+  }),
+  scene('Baixar computador', {}, async (page) => {
+    await page.goto(base + '#/baixar'); await page.waitForSelector('.dl details[open]');
+    ok('Baixar: no computador começa pelo passo a passo do computador', (await page.locator('.dl details[open]').getAttribute('data-way')) === 'pc');
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'baixar-pc.png') });
+  }),
   scene('Offline', { sw: true }, async (page, st, ctx) => {
     await page.goto(base); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); await page.waitForSelector('.mainnav');
     await page.evaluate(() => fetch('data/nao-existe.json')); await page.waitForTimeout(500);
