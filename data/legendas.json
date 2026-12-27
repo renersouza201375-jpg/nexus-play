@@ -13,6 +13,30 @@
     "auto": true
    }
   ],
+  "Algiers_": [
+   {
+    "file": "Algiers_.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Algiers_.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "AsYouLikeIt1936": [
+   {
+    "file": "AsYouLikeIt1936.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "AsYouLikeIt1936.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Coachfor1936": [
    {
     "file": "Coachfor1936.pt.vtt",
@@ -50,6 +74,42 @@
     "auto": true
    }
   ],
+  "Jamaica_Inn": [
+   {
+    "file": "Jamaica_Inn.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Jamaica_Inn.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "JungleBook": [
+   {
+    "file": "JungleBook.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "JungleBook.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Kilimanjaro": [
+   {
+    "file": "Kilimanjaro.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Kilimanjaro.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "LifeWithFather": [
    {
     "file": "LifeWithFather.pt.vtt",
@@ -58,6 +118,42 @@
    },
    {
     "file": "LifeWithFather.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "MyManGodfrey1936": [
+   {
+    "file": "MyManGodfrey1936.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "MyManGodfrey1936.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "OnlytheValaint": [
+   {
+    "file": "OnlytheValaint.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "OnlytheValaint.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Pygmalion": [
+   {
+    "file": "Pygmalion.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Pygmalion.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -81,6 +177,18 @@
     "auto": true
    }
   ],
+  "ScarletStreet": [
+   {
+    "file": "ScarletStreet.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "ScarletStreet.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Sintel": [
    {
     "file": "Sintel.pt.vtt",
@@ -95,6 +203,54 @@
    {
     "file": "Tears-of-Steel.pt.vtt",
     "lang": "pt",
+    "auto": true
+   }
+  ],
+  "TheInspectorGeneral": [
+   {
+    "file": "TheInspectorGeneral.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheInspectorGeneral.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "TheRedHouse": [
+   {
+    "file": "TheRedHouse.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheRedHouse.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "The_Son_of_Monte_Cristo": [
+   {
+    "file": "The_Son_of_Monte_Cristo.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "The_Son_of_Monte_Cristo.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "angel_and_the_badman": [
+   {
+    "file": "angel_and_the_badman.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "angel_and_the_badman.en.vtt",
+    "lang": "en",
     "auto": true
    }
   ],
@@ -122,6 +278,30 @@
     "auto": true
    }
   ],
+  "cco2_TheLastTimeISawParis": [
+   {
+    "file": "cco2_TheLastTimeISawParis.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "cco2_TheLastTimeISawParis.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "heartbeat": [
+   {
+    "file": "heartbeat.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "heartbeat.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "impact": [
    {
     "file": "impact.pt.vtt",
@@ -130,6 +310,18 @@
    },
    {
     "file": "impact.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "kansascityconfidencial": [
+   {
+    "file": "kansascityconfidencial.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "kansascityconfidencial.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -154,6 +346,42 @@
    },
    {
     "file": "meet_john_doe.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "penny_serenade": [
+   {
+    "file": "penny_serenade.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "penny_serenade.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "things_to_come_ipod": [
+   {
+    "file": "things_to_come_ipod.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "things_to_come_ipod.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "till_the_clouds_roll_by": [
+   {
+    "file": "till_the_clouds_roll_by.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "till_the_clouds_roll_by.en.vtt",
     "lang": "en",
     "auto": true
    }
