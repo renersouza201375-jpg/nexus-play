@@ -3,13 +3,14 @@
 import { storage, fetchTimeout, todayBR } from './core.js';
 import { CONFIG } from './config.js';
 
-const FORMATS = { mp4: 'MP4', webm: 'WebM', hls: 'HLS (.m3u8)', dash: 'DASH (.mpd)', youtube: 'Player oficial do YouTube' };
+const FORMATS = { mp4: 'MP4', webm: 'WebM', hls: 'HLS (.m3u8)', dash: 'DASH (.mpd)', youtube: 'Player oficial do YouTube', mp3: 'MP3', oficial: 'Player oficial da emissora' };
 export const formatName = (f) => FORMATS[f] || 'Formato desconhecido';
 export function formatOf(s) {
   if (s.youtube || s.youtubeChannel) return 'youtube';
+  if (s.embed) return 'oficial';
   if (s.format) return s.format;
   const p = String(s.src || '').split(/[?#]/)[0].toLowerCase();
-  return p.endsWith('.m3u8') ? 'hls' : p.endsWith('.mpd') ? 'dash' : p.endsWith('.webm') ? 'webm' : /\.(mp4|m4v|mov)$/.test(p) ? 'mp4' : '';
+  return p.endsWith('.m3u8') ? 'hls' : p.endsWith('.mpd') ? 'dash' : p.endsWith('.webm') ? 'webm' : p.endsWith('.mp3') ? 'mp3' : /\.(mp4|m4v|mov)$/.test(p) ? 'mp4' : '';
 }
 const urlOf = (s) => { try { return new URL(s.src, document.baseURI); } catch { return null; } };
 const own = (u) => u.origin === location.origin;
@@ -24,7 +25,7 @@ const archiveMeta = async (id) => { const r = await fetchTimeout('https://archiv
  */
 export const PROVIDERS = [
   {
-    id: 'archive', name: 'Internet Archive', content: 'Filmes e séries em domínio público ou com licença livre', formats: ['mp4'], region: 'Todos os países',
+    id: 'archive', name: 'Internet Archive', content: 'Filmes, séries, audiolivros e músicas em domínio público ou com licença livre', formats: ['mp4', 'mp3'], region: 'Todos os países',
     origin: 'archive.org', auth: 'Obras com a marca de domínio público ou licença Creative Commons na ficha do acervo',
     sample: { src: 'https://archive.org/download/superman_1941/superman_1941_512kb.mp4' },
     match: (s) => { const u = urlOf(s); return !!u && u.protocol === 'https:' && /(^|\.)archive\.org$/.test(u.hostname) && !!archivePath(s); },
@@ -47,6 +48,25 @@ export const PROVIDERS = [
     async check() { await fetchTimeout('https://www.youtube.com/iframe_api', { mode: 'no-cors' }, 10000); return { ok: true }; },
   },
   {
+    id: 'radios', name: 'Rádios públicas', content: 'Rádio Câmara e Rádio Senado ao vivo', formats: ['mp3'], region: 'Todos os países',
+    origin: 'Servidor oficial de cada emissora', auth: 'As próprias emissoras liberam a retransmissão com citação da fonte',
+    sample: { src: 'https://radioaovivo.senado.leg.br/fm.mp3' },
+    match: (s) => radios.has(s.src),
+    check: (s) => answers(s.src), // o som ao vivo não termina: confere só o começo da resposta
+  },
+  {
+    id: 'ebc', name: 'EBC (TV Brasil, Rádio Nacional e Rádio MEC)', content: 'TV e rádios públicas ao vivo', formats: ['oficial'], region: 'Todos os países',
+    origin: 'aovivo.ebc.com.br', auth: 'Player oficial da EBC, com reprodução autorizada mediante indicação da fonte',
+    sample: { embed: 'https://aovivo.ebc.com.br/embed-tvbrasil.html' },
+    match: (s) => /^https:\/\/aovivo\.ebc\.com\.br\/embed-(tvbrasil|audio)\.html(\?|$)/.test(s.embed || ''),
+    check: (s) => answers(s.embed),
+  },
+  {
+    id: 'podcasts', name: 'Podcasts', content: 'Programas de emissoras públicas, universidades e institutos de ciência', formats: ['mp3'], region: 'Todos os países',
+    origin: 'Servidor de cada programa', auth: 'Episódios que o próprio programa distribui publicamente (RSS)',
+    match: (s) => episodes.has(s.src),
+  },
+  {
     id: 'nexus', name: 'Nexus Play', content: 'Vídeos de teste do player', formats: ['mp4', 'hls', 'dash'], region: 'Todos os países',
     origin: 'Arquivos do próprio aplicativo', auth: 'Vídeos criados pelo projeto',
     sample: { src: 'media/teste-player.mp4' },
@@ -65,12 +85,19 @@ export function registerLicensed(t) {
   if (ok) licensed.add(t.src);
   return ok;
 }
+/* Rádios e podcasts: só os endereços exatos de data/audio.json e data/audio-itens.json */
+const radios = new Set(['https://radioaovivo.senado.leg.br/fm.mp3']), episodes = new Set();
+export function registerAudio(r, e) { r.forEach((s) => s.src && radios.add(s.src)); e.forEach((s) => /^https:/.test(s.src) && episodes.add(s.src)); }
+async function answers(url) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
+  try { const r = await fetch(url, { signal: ac.signal, cache: 'no-store' }); return r.ok ? { ok: true } : { kind: byStatus(r.status) || 'indisponivel', detail: `O servidor respondeu com o código ${r.status}.` }; } finally { clearTimeout(t); ac.abort(); }
+}
 export const licensedCount = () => licensed.size;
 export const providerOf = (s) => (s && PROVIDERS.find((p) => p.match(s))) || null;
 
 /* ---------- Funcionamento de cada fonte neste aparelho ---------- */
 const HKEY = 'np:fontes', RECENT = 6 * 3600e3;
-const keyOf = (s) => (s.youtube ? 'yt:' + s.youtube : s.youtubeChannel ? 'live:' + s.youtubeChannel : s.src);
+const keyOf = (s) => (s.youtube ? 'yt:' + s.youtube : s.youtubeChannel ? 'live:' + s.youtubeChannel : s.embed ? 'emb:' + s.embed : s.src);
 export const health = {
   get: (s) => storage.get(HKEY, {})[keyOf(s)],
   set(s, ok, kind) {
@@ -79,7 +106,7 @@ export const health = {
   },
   failedRecently(s) { const h = this.get(s); return !!h && !h.ok && Date.now() - h.at < RECENT; },
   // Situação de um fornecedor: a última notícia de qualquer vídeo dele
-  ofProvider(p) { return Object.entries(storage.get(HKEY, {})).filter(([k]) => p.match(k.startsWith('yt:') ? { youtube: 1 } : k.startsWith('live:') ? { youtubeChannel: 1 } : { src: k })).map(([, h]) => h).sort((a, b) => b.at - a.at)[0]; },
+  ofProvider(p) { return Object.entries(storage.get(HKEY, {})).filter(([k]) => p.match(k.startsWith('yt:') ? { youtube: 1 } : k.startsWith('live:') ? { youtubeChannel: 1 } : k.startsWith('emb:') ? { embed: k.slice(4) } : { src: k })).map(([, h]) => h).sort((a, b) => b.at - a.at)[0]; },
 };
 
 /** Fontes utilizáveis de um vídeo, na ordem de tentativa. As não autorizadas saem; as que falharam há pouco vão para o fim. */
@@ -126,6 +153,7 @@ export async function investigate(s, raw) {
       const c = await p.check(s);
       return c.ok ? { kind: 'indisponivel', detail: 'O vídeo existe no acervo, mas o servidor não entregou o arquivo.' } : c;
     }
+    if (p.id === 'radios') { const c = await p.check(s); return c.ok ? { kind: 'indisponivel', detail: 'O servidor da rádio respondeu, mas o som não chegou.' } : c; }
     const r = await fetchTimeout(urlOf(s), { headers: { Range: 'bytes=0-1' } }, 8000);
     if (!r.ok) return { kind: byStatus(r.status) || kind, detail: `O servidor respondeu com o código ${r.status}.` };
     return { kind: raw.code === 4 ? 'formato' : kind };

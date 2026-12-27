@@ -15,6 +15,7 @@ jobs:
         with: { node-version: 22 }
       - run: node scripts/update-data.mjs
       - run: node scripts/check-sources.mjs   # vídeos de domínio público continuam no ar?
+      - run: node scripts/build-audio.mjs     # faixas e episódios novos dos podcasts
       - name: Salvar dados novos e publicar
         env:
           GH_TOKEN: ${{ github.token }}

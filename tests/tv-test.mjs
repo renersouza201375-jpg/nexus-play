@@ -127,6 +127,16 @@ await scene('Fonte não autorizada', {}, async (p) => {
   const r = await p.evaluate(async () => { const m = await import('./js/transmitir.js'); return m.sendToTV({ src: 'https://exemplo-pirata.com/a.mp4' }, {}, 0).then(() => 'foi', (e) => e.message); });
   ok('Endereço fora do registro nunca vai para a TV', r === 'recusada', r);
 });
+await scene('Áudio com a TV ligada', {}, async (p) => {
+  await open(p); await playing(p); await p.click(cast); await msg(p, 'Tocando na TV'); await p.click('[data-a=back]'); await p.waitForSelector('#tvbar');
+  const n = (await TV(p, () => window.TV.loads)).length;
+  await p.evaluate((u) => { window.NexusPlayer({ src: u, format: 'mp3', audio: true }, { title: 'Faixa de teste' }); }, TESTE);
+  await p.waitForFunction(() => document.querySelector('.player audio')?.currentTime > 0.3);
+  ok('Áudio toca neste aparelho e não interrompe a TV', (await TV(p, () => window.TV.loads)).length === n && !(await p.locator(cast).count()));
+  await p.click('[data-a=min]'); await p.waitForSelector('#tvbar'); await shot(p, '6-audio-e-tv');
+  const y = await p.evaluate(() => ['#tvbar', '.player.mini', '.bottomnav'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.top, r.bottom]; }));
+  ok('Áudio minimizado e barra "Na TV" não ficam um sobre o outro', y[0][1] <= y[1][0] && y[1][1] <= y[2][0] + 1, JSON.stringify(y));
+});
 await scene('Na própria TV', { url: '?tv=1', size: { width: 1920, height: 1080 } }, async (p, st) => {
   await open(p); await playing(p); ok('Na TV o botão não aparece e o Google Cast não é carregado', !(await p.locator(cast).count()) && !st.sdk);
 });

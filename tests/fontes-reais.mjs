@@ -20,6 +20,13 @@ let list = [
   ...read('serials.json').serials.flatMap((s) => s.episodes.map((e, i) => ({ id: e.id, hash: '#/seriado/' + s.id, click: `.ep[data-ep="${i}"]` }))),
   { id: 'HLS', hash: '#/teste-player', click: '[data-stream="0"]' }, { id: 'DASH', hash: '#/teste-player', click: '[data-stream="1"]' },
 ];
+// Áudio: todas as rádios, a primeira faixa de cada livro ou álbum e o episódio mais novo de cada podcast
+const au = read('audio.json'), got = read('audio-itens.json');
+list.push(...au.radios.map((r) => ({ id: 'radio:' + r.id, hash: '#/musica/radios', click: `[data-radio="${r.id}"]`, som: true, embed: !!r.embed })),
+  { id: 'tv:tvbrasil', hash: '#/canal/tvbrasil', click: '.chhead [data-embed]', embed: true },
+  ...au.itens.filter((i) => got.itens[i.id]?.ok).map((i) => ({ id: i.id, hash: '#/audio/' + encodeURIComponent(i.id), click: '.track', som: true })),
+  ...au.podcasts.filter((p) => got.podcasts[p.id] && !got.podcasts[p.id].fora).map((p) => ({ id: 'podcast:' + p.id, hash: '#/audio/' + p.id, click: '.track', som: true })));
+if (process.env.PARTE) list = list.filter((x) => (/^(radio|tv|podcast):/.test(x.id) || got.itens[x.id] ? 'audio' : 'video') === process.env.PARTE);
 if (only.length) list = list.filter((x) => only.includes(x.id));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
@@ -29,6 +36,18 @@ async function play(x) {
   const page = await ctx.newPage(); page.setDefaultTimeout(60000);
   try {
     await page.goto(base + x.hash); await page.click(x.click);
+    if (x.embed) { // player da emissora: confere se a página oficial abre aqui dentro com algo para tocar
+      await page.waitForFunction(() => window.NexusPlayerLog.some((l) => /Player oficial aberto/.test(l)));
+      const f = page.frames().find((y) => y.url().startsWith('https://aovivo.ebc.com.br/')); if (!f) throw new Error('o player oficial não abriu');
+      await f.waitForSelector('video, audio, button, iframe', { state: 'attached', timeout: 30000 });
+      console.log('ABRIU  ', x.id, 'player oficial da emissora'); return true;
+    }
+    if (x.som) {
+      await page.waitForFunction(() => { const v = document.querySelector('.player audio'); return v && !v.paused && v.currentTime > 2; });
+      const s = await page.evaluate(() => { const v = document.querySelector('.player audio'); return { som: v.webkitAudioDecodedByteCount, d: v.duration, falhas: window.NexusPlayerLog.filter((l) => /Falha/.test(l)).length }; });
+      if (!s.som) throw new Error('tocou sem som');
+      console.log('OK     ', x.id, isFinite(s.d) ? Math.round(s.d / 60) + ' min' : 'ao vivo', 'com som' + (s.falhas ? `, ${s.falhas} troca(s) de fonte` : '')); return true;
+    }
     await page.waitForFunction(() => { const v = document.querySelector('.player video'); return v && !v.paused && v.currentTime > 2; });
     const i = await page.evaluate(() => { const v = document.querySelector('.player video'); return { w: v.videoWidth, h: v.videoHeight, s: Math.round(v.duration), som: v.webkitAudioDecodedByteCount, src: v.currentSrc.split('/').pop(), falhas: window.NexusPlayerLog.filter((l) => /Falha/.test(l)).length }; });
     if (!i.w || (!i.som && !x.mudo)) throw new Error(i.w ? 'tocou sem som' : 'tocou sem imagem');
@@ -46,6 +65,11 @@ async function round(items) {
 }
 bad.push(...await round(await round(list))); // o acervo às vezes demora: quem falhou ganha uma segunda chance
 await browser.close(); server.close();
+// Por que falhou: o que o servidor respondeu para o endereço exato
+await Promise.all(bad.map(async (x) => {
+  const url = au.radios.find((r) => 'radio:' + r.id === x.id)?.src || got.podcasts[x.id.replace('podcast:', '')]?.list[0].src; if (!url) return;
+  try { const r = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { range: 'bytes=0-', referer: 'http://localhost/' } }); await r.body?.cancel(); x.why += `\n         ${r.status} ${r.headers.get('content-type')} corp=${r.headers.get('cross-origin-resource-policy')} acao=${r.headers.get('access-control-allow-origin')} csp=${r.headers.get('content-security-policy')?.slice(0, 60)} nosniff=${r.headers.get('x-content-type-options')} ${url} => ${r.url}`; } catch (e) { x.why += `\n         ${e.cause?.code || e.message} ${url}`; }
+}));
 bad.forEach((x) => console.log('FALHOU ', x.id, x.why));
-console.log(`\n${list.length - bad.length}/${list.length} vídeos tocaram de verdade.`);
+console.log(`\n${list.length - bad.length}/${list.length} fontes funcionaram de verdade.`);
 process.exit(bad.length ? 1 : 0);

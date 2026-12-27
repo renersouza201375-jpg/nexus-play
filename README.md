@@ -68,6 +68,14 @@ Onde fica cada parte:
 - `js/planos.js`: base para planos, anúncios e comissões. Hoje só existe o plano gratuito: nada é cobrado e nenhum link é de afiliado.
 - `node tests/fontes-reais.mjs`: toca cada vídeo pela internet, sem simulação.
 
+## Música e áudio
+
+- `js/musica.js`: página Música (rádios, podcasts, audiolivros, música livre e busca nos serviços pagos). Tudo toca em `js/player.js` no modo áudio, que pode ser minimizado e continua com a tela apagada.
+- `data/audio.json`: escolha das fontes e o texto da autorização de cada uma. Só entram rádios que publicam a permissão para repetir o sinal, podcasts distribuídos em RSS pelo próprio programa e gravações em domínio público ou licença livre.
+- `data/audio-itens.json`: faixas e episódios, gerado por `scripts/build-audio.mjs`, que confere a licença no Internet Archive e se o servidor do podcast aceita tocar em outro site. Quando não aceita (Rádio Senado e Jornal da USP), o app mostra os episódios e abre a página oficial.
+- TV Brasil, Rádio Nacional e Rádio MEC abrem o player oficial da EBC dentro do app, com a fonte citada. Os botões de tocar são os da EBC.
+- Canal do YouTube que o robô não confirmou: a página do canal pergunta ao player oficial, sem som, e só mostra o PLAY se a imagem começar.
+
 ## Central esportiva
 - `js/esportes.js`: classificação, notícias, meus times, página do jogo (lances, estatísticas, escalações) e página do clube. Dados públicos da ESPN, sem chave. A ESPN não publica esse serviço oficialmente: se ele parar, o app avisa.
 - `js/avisos.js`: times seguidos e avisos de jogos, guardados no aparelho. O aviso aparece com o app aberto; para lembrar com ele fechado há o calendário.

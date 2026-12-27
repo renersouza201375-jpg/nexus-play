@@ -8,6 +8,7 @@ import { playerTest } from './diag.js';
 import * as E from './esportes.js';
 import { sourcesPage } from './painel.js';
 import { alerts } from './avisos.js';
+import { music, audioItem } from './musica.js';
 import { startTV } from './transmitir.js';
 
 const NAV = [
@@ -16,6 +17,7 @@ const NAV = [
   ['series', 'Séries', '#/series', 'M3 6h18v12H3zM8 21h8M12 18v3'],
   ['tv', 'TV ao vivo', '#/tv', 'M2 7h20v13H2zM7 2l5 5 5-5'],
   ['esportes', 'Esportes', '#/esportes', 'M12 2a10 10 0 100 20 10 10 0 000-20zM12 7l4 3-1.5 5h-5L8 10z'],
+  ['musica', 'Música', '#/musica', 'M9 18a3 3 0 11-3-3c1 0 2 .3 3 1V4l11-2v13a3 3 0 11-3-3c1 0 2 .3 3 1'],
   ['lancamentos', 'Lançamentos', '#/lancamentos', 'M12 2l3 7h7l-5.5 4.5 2 7L12 16l-6.5 4.5 2-7L2 9h7z'],
   ['minha-lista', 'Minha lista', '#/minha-lista', 'M12 5v14M5 12h14'],
 ];
@@ -44,7 +46,7 @@ function shell() {
     <button id="more">${icon('M4 6h16M4 12h16M4 18h16')}<span>Mais</span></button>
   </nav>
   <div class="sheet" id="sheet" hidden><div class="sbox">
-    ${NAV.filter(([id]) => ['tv', 'lancamentos', 'minha-lista'].includes(id)).map(([id, t, h, d]) => `<a href="${h}" data-route="${id}">${icon(d)}<span>${t}</span></a>`).join('')}
+    ${NAV.filter(([id]) => ['tv', 'musica', 'lancamentos', 'minha-lista'].includes(id)).map(([id, t, h, d]) => `<a href="${h}" data-route="${id}">${icon(d)}<span>${t}</span></a>`).join('')}
     <a href="#/busca">${icon('M10 3a7 7 0 105 12l5 5 1.5-1.5-5-5A7 7 0 0010 3z')}<span>Buscar</span></a>
     <a href="#/gratis">${icon('M8 5v14l11-7z')}<span>Filmes grátis</span></a>
     <a href="#/em-alta">${icon('M3 17l6-6 4 4 8-8')}<span>Em alta</span></a>
@@ -58,7 +60,7 @@ function shell() {
 /* ---------- Roteador ---------- */
 const ROUTES = {
   '': ['inicio', P.home], filmes: ['filmes', P.movies], filme: ['filmes', P.movie], series: ['series', P.series], serie: ['series', P.serie],
-  tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases],
+  tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases], musica: ['musica', music], audio: ['musica', audioItem],
   'minha-lista': ['minha-lista', P.mylist], busca: ['', P.search], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],
   classico: ['filmes', P.classic], 'dominio-publico': ['filmes', P.publicDomain], gratis: ['filmes', P.publicDomain], fontes: ['', sourcesPage], seriado: ['series', P.serial], 'teste-player': ['', playerTest],
@@ -111,7 +113,7 @@ document.addEventListener('click', (e) => {
 const FOCUSABLE = 'a[href], button:not([disabled]), select, input, [data-nav], [tabindex="0"]';
 const visible = (el) => { if (el.closest('[hidden]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
 function candidates() {
-  const modal = $('.pl-menu') || $('.modal, .player');
+  const modal = $('.pl-menu') || $('.modal, .player:not(.mini)');
   const root = modal || document;
   return $$(FOCUSABLE, root).filter((el) => visible(el) && !el.closest('.bottomnav, .skip, #sheet[hidden]'));
 }
@@ -149,7 +151,7 @@ function tvFocusFirst() {
 export function goBack() {
   const menu = $('.pl-menu');
   if (menu) { menu.dispatchEvent(new CustomEvent('np:menuclose')); return true; }
-  const open = $('.player, .modal');
+  const open = $('.player:not(.mini), .modal');
   if (open) { open.dispatchEvent(new CustomEvent('np:close')); open.remove(); return true; }
   if (!$('#sheet').hidden) { $('#sheet').hidden = true; return true; }
   if (location.hash && location.hash !== '#/' && location.hash !== '') { history.length > 1 ? history.back() : (location.hash = '#/'); return true; }

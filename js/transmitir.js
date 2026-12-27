@@ -176,7 +176,7 @@ export const tvControl = {
 let openControls = () => {};
 function bar() {
   let b = $('#tvbar');
-  const show = tv.connected && tv.now && !$('.player');
+  const show = tv.connected && tv.now && !$('.player:not(.mini)');
   if (!show) { b?.remove(); return; }
   if (!b) {
     b = document.createElement('div'); b.id = 'tvbar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Tocando na TV');

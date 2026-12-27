@@ -9,7 +9,8 @@ import {
   seedShelf, tvmTrendingPool, tvmShowFull, tvmEpisodes, tvmItem, tmdbTvDiscover, tmdbTvFromTvm, tmdbTvDetails, tmdbSeason, tvCert, TV_GENRES,
   netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, classics, CAZETV, liveNow, liveOk, serials, officialTrailer, playableHere, clearSnapshotUsed, hasTable,
 } from './sources.js';
-import { openPlayer, resume } from './player.js';
+import { openPlayer, resume, liveCheck } from './player.js';
+import { audioLib, resumeAudio, searchAudio, radioTile } from './musica.js';
 import { SPORT_PAGES, snapshotNote } from './esportes.js';
 import { alerts, gameHref } from './avisos.js';
 import { externalOptions, primary, whereBox, searchLinks } from './conectores.js';
@@ -117,7 +118,9 @@ export async function home(el) {
       rows.unshift(shelf('Filmes novos nos serviços de streaming', news, { note: 'Abrem no serviço oficial', more: '#/filmes/streaming' }), shelf('Grátis em serviços oficiais', free, { note: 'Abrem fora do app, sem pagar', more: '#/filmes/gratis' }));
     }
     const [pool, chicago, marvel, cls, chs] = await Promise.all([tvmTrendingPool().catch(() => []), seedShelf('chicago'), seedShelf('marvel'), classics(), channels().catch(() => ({ channels: [] })), liveNow()]);
-    rows.unshift(shelf('Assista agora, grátis e completo', highlights(cls), { note: `${cls.length} filmes que tocam aqui no app`, more: '#/gratis' }), liveChannelsRow(chs.channels.filter((c) => liveOk(c.youtube))));
+    rows.unshift(shelf('Assista agora, grátis e completo', highlights(cls), { note: `${cls.length} filmes que tocam aqui no app`, more: '#/gratis' }), liveChannelsRow(chs.channels.filter(inApp)));
+    const aud = await audioLib().catch(() => null);
+    if (aud) rows.push(shelf('Para ouvir: podcasts, audiolivros e música', [0, 1, 2, 3, 4, 5].flatMap((i) => [aud.podcasts[i], aud.livros[i], aud.musica[i]]).filter((x) => x && !x.off && !x.fora), { note: 'Tocam aqui no app', more: '#/musica' }));
     rows.push(shelf('Séries em alta hoje', pool.slice(0, 20), { more: '#/series/alta' }));
     rows.push(shelf('Universo Chicago', chicago, { more: '#/series/chicago' }));
     rows.push(shelf('Séries Marvel', marvel, { more: '#/series/marvel' }));
@@ -138,6 +141,7 @@ function resumeShelf() {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-resume]'); if (b) { const r = resume.get(b.dataset.resume); if (r) resumePlay(r); } });
 // Retoma o vídeo com tudo o que a ficha oferece: próximo capítulo, link oficial e ficha de origem
 export async function resumePlay(r) {
+  if (await resumeAudio(r)) return;
   const src = r.id?.startsWith('src:') ? r.id.slice(4) : '';
   if (src) {
     for (const s of await serials()) { const i = s.episodes.findIndex((e) => e.src === src && e.source); if (i >= 0) return playSerial(s, i); }
@@ -165,12 +169,15 @@ const FALA = { pt: 'Em português', en: 'Em inglês', mudo: 'Filme mudo', sem: '
 function liveChannelsRow(list) {
   if (!list.length) return '';
   return `<section class="shelf"><header><h2><span class="dot-live"></span> TV ao vivo grátis no app</h2><span class="sp"></span><a class="more" href="#/tv">Ver canais</a></header>
-    <div class="row">${list.map((ch) => `<button class="channel live-tile" data-live="${esc(ch.youtube)}" data-title="${esc(ch.name)}" data-url="${esc(ch.url)}" style="--c:${esc(ch.color)}"><span class="clogo">${esc(ch.name)}</span><span class="cinfo"><b>${esc(ch.name)}</b><small>Assistir ao vivo</small></span></button>`).join('')}</div></section>`;
+    <div class="row">${list.map((ch) => `<button class="channel live-tile" ${liveAttr(ch)} data-title="${esc(ch.name)}" data-url="${esc(ch.url)}" style="--c:${esc(ch.color)}"><span class="clogo">${esc(ch.name)}</span><span class="cinfo"><b>${esc(ch.name)}</b><small>Assistir ao vivo</small></span></button>`).join('')}</div></section>`;
 }
+// Canal toca no app quando está ao vivo no YouTube oficial ou tem player oficial próprio
+const inApp = (ch) => !!ch.embed || liveOk(ch.youtube);
+const liveAttr = (ch) => `data-live="${esc(liveOk(ch.youtube) || !ch.embed ? ch.youtube : '')}"${liveOk(ch.youtube) || !ch.embed ? '' : ` data-embed="${esc(ch.embed)}"`} data-href="#/canal/${esc(ch.id)}"`;
 // Qualquer botão com data-live abre o sinal ao vivo oficial (YouTube da emissora) dentro do app
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-live]');
-  if (b) { e.preventDefault(); openPlayer({ youtubeChannel: b.dataset.live }, { title: b.dataset.title || 'Ao vivo', fallback: b.dataset.url }); }
+  if (b) { e.preventDefault(); openPlayer(b.dataset.embed ? { embed: b.dataset.embed, live: true } : { youtubeChannel: b.dataset.live }, { itemHref: b.dataset.href, title: b.dataset.title || 'Ao vivo', fallback: b.dataset.url }); }
 });
 
 export async function publicDomain(el, sub) {
@@ -612,7 +619,7 @@ export async function tv(el, sub) {
         return `<a class="channel" href="#/canal/${esc(ch.id)}" data-nav style="--c:${esc(ch.color)}">
           <span class="clogo">${esc(ch.name)}</span>
           <span class="cinfo"><b>${esc(ch.name)}</b><small>${now ? 'Agora: ' + esc(now.show.name) : esc(ch.via)}</small></span>
-          <span class="tag ${liveOk(ch.youtube) ? 'live' : ch.free ? 'free' : 'sub'}">${liveOk(ch.youtube) ? 'No app' : ch.free ? 'Grátis' : 'Assinatura'}</span></a>`;
+          <span class="tag ${inApp(ch) ? 'live' : ch.free ? 'free' : 'sub'}">${inApp(ch) ? 'No app' : ch.free ? 'Grátis' : 'Assinatura'}</span></a>`;
       }).join('')}</div></section>`;
     }).join('') || empty('Nenhum canal com esses filtros.');
     if (qInput.value) qInput.dispatchEvent(new Event('input'));
@@ -632,8 +639,18 @@ export async function channel(el, id) {
   el.innerHTML = `<div class="chhead" style="--c:${esc(ch.color)}"><span class="clogo big">${esc(ch.name)}</span>
     <div><h1>${esc(ch.name)}</h1><p class="facts">${esc(data.categories.find((c) => c.id === ch.cat)?.name || '')} · ${ch.free ? 'Sinal gratuito' : 'Requer assinatura'}</p>
     <p>Transmissão oficial: ${esc(ch.via)}</p>
-    <div class="acts">${liveOk(ch.youtube) ? `<button class="btn gold" data-live="${esc(ch.youtube)}" data-title="${esc(ch.name)}" data-url="${esc(ch.url)}">▶ Assistir ao vivo aqui</button><a class="btn ghost" href="${esc(ch.url)}" target="_blank" rel="noopener">Site oficial</a>` : `<a class="btn gold" href="${esc(ch.url)}" target="_blank" rel="noopener">↗ Ver no site oficial (abre fora do app)</a>`}<a class="btn ghost" href="#/tv">Voltar à grade</a></div></div></div>
+    <div class="acts">${inApp(ch) ? `<button class="btn gold" ${liveAttr(ch)} data-title="${esc(ch.name)}" data-url="${esc(ch.url)}">▶ Assistir ao vivo aqui</button><a class="btn ghost" href="${esc(ch.url)}" target="_blank" rel="noopener">Site oficial</a>` : `<a class="btn gold" href="${esc(ch.url)}" target="_blank" rel="noopener">↗ Ver no site oficial (abre fora do app)</a>`}<a class="btn ghost" href="#/tv">Voltar à grade</a></div><div id="yt-now"></div></div></div>
     <section class="sect"><h2>Programação de hoje</h2><div id="prog"><p class="muted">Carregando programação…</p></div></section>`;
+  // O robô não achou transmissão no YouTube: pergunta ao player oficial neste aparelho e só então mostra o PLAY
+  const yt = $('#yt-now', el);
+  if (ch.youtube && !inApp(ch) && navigator.onLine) {
+    yt.innerHTML = '<p class="muted small" role="status">Verificando se o canal está ao vivo no YouTube…</p><div class="ytprev"></div>';
+    liveCheck($('.ytprev', yt), ch.youtube).then((on) => {
+      if (!yt.isConnected) return;
+      yt.innerHTML = on ? '' : '<p class="muted small">O canal não está ao vivo no YouTube agora.</p>';
+      if (on) $('.acts', el).insertAdjacentHTML('afterbegin', `<button class="btn gold" ${liveAttr(ch)} data-title="${esc(ch.name)}" data-url="${esc(ch.url)}">▶ Assistir ao vivo aqui</button>`);
+    });
+  }
   const [today, tomorrow] = await Promise.all([brSchedule(todayBR()), brSchedule(ymdBR(1))]).catch(() => [[], []]);
   const list = [...(today || []), ...(tomorrow || [])].filter((ep) => ch.tvmaze.some((n) => (ep.show?.network?.name || '').toLowerCase() === n.toLowerCase())).sort((a, b) => a.airstamp.localeCompare(b.airstamp));
   const now = new Date().toISOString();
@@ -799,7 +816,7 @@ export function mylist(el, sub) {
     }
     el.innerHTML = pageHead('Minha lista', 'O que você salvou e assistiu neste aparelho') + `
       <div class="tabs">${TABS.map(([t, n]) => `<a class="tab${t === tab ? ' on' : ''}" href="#/minha-lista${t ? '/' + t : ''}" data-nav>${n}</a>`).join('')}</div>
-      ${filter ? `<div class="filters"><div class="chips">${[['', 'Tudo'], ['movie', 'Filmes'], ['tv', 'Séries']].map(([k, t]) => `<button class="chip${st.kind === k ? ' on' : ''}" data-k="${k}">${t}</button>`).join('')}</div>
+      ${filter ? `<div class="filters"><div class="chips">${[['', 'Tudo'], ['movie', 'Filmes'], ['tv', 'Séries'], ['audio', 'Áudio']].map(([k, t]) => `<button class="chip${st.kind === k ? ' on' : ''}" data-k="${k}">${t}</button>`).join('')}</div>
       <button type="button" class="ftoggle" aria-expanded="false">Filtros e busca</button><div class="selects"><label class="grow">Buscar na lista<input class="qf" type="search" placeholder="Título" autocomplete="off"></label></div></div>` : ''}` + body;
     $$('.chip', el).forEach((c) => c.onclick = () => { st.kind = c.dataset.k; draw(); });
     $$('[data-h]', el).forEach((b) => b.onclick = () => resumePlay(watchedList.all()[b.dataset.h]));
@@ -814,12 +831,13 @@ export function mylist(el, sub) {
 const FILTERS = [['', 'Tudo'], ['here', 'Toca aqui'], ['free', 'Grátis'], ['sub', 'Assinatura'], ['rent', 'Aluguel ou compra']];
 export async function search(el, q) {
   q = decodeURIComponent(q || '').trim();
-  el.innerHTML = pageHead(q ? `Resultados para “${q}”` : 'Buscar', 'Filmes, séries, canais, times e jogos, com o lugar oficial para assistir') + `<div id="q-body">${q ? loading(2) : empty('Digite na busca acima para pesquisar em todo o Nexus Play.')}</div>`;
+  el.innerHTML = pageHead(q ? `Resultados para “${q}”` : 'Buscar', 'Filmes, séries, canais, rádios, podcasts, times e jogos, com o lugar oficial para assistir ou ouvir') + `<div id="q-body">${q ? loading(2) : empty('Digite na busca acima para pesquisar em todo o Nexus Play.')}</div>`;
   if (!q) return;
   const qBody = $('#q-body', el);
   const nq = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), lq = nq(q);
   const hit = (x) => nq(x.title + ' ' + x.original + ' ' + x.genre + ' ' + x.overview).includes(lq);
   const here = [...(await classics()).filter(hit), ...(await serials()).filter(hit)];
+  const aud = await searchAudio(q).catch(() => ({ radios: [], items: [] }));
   if (!qBody.isConnected) return;
   const data = { titles: null, chs: [], evs: [] };
   let filter = '';
@@ -829,6 +847,7 @@ export async function search(el, q) {
     const inn = !filter || filter === 'here' || filter === 'free' ? here : [], mv = t.filter((x) => x.kind === 'movie'), sr = t.filter((x) => x.kind === 'tv');
     const html = [
       inn.length ? `<h2 class="gtitle">Para assistir aqui, grátis</h2>` + grid(inn) : '',
+      (!filter || filter === 'here' || filter === 'free') && (aud.items.length || aud.radios.length) ? '<h2 class="gtitle">Para ouvir, grátis</h2>' + (aud.radios.length ? `<div class="chgrid">${aud.radios.map(radioTile).join('')}</div>` : '') + (aud.items.length ? grid(aud.items.filter((x) => filter !== 'here' || !x.fora)) : '') : '',
       mv.length ? `<h2 class="gtitle">Filmes</h2>` + grid(mv) : '',
       sr.length ? `<h2 class="gtitle">Séries</h2>` + grid(sr) : '',
       !filter && data.chs.length ? `<h2 class="gtitle">Canais</h2><div class="chgrid">${data.chs.map((ch) => `<a class="channel" href="#/canal/${esc(ch.id)}" data-nav style="--c:${esc(ch.color)}"><span class="clogo">${esc(ch.name)}</span><span class="cinfo"><b>${esc(ch.name)}</b><small>${esc(ch.via)}</small></span></a>`).join('')}</div>` : '',
