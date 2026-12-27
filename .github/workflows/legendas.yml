@@ -1,6 +1,6 @@
 name: Criar legendas em português
 # Ouve cada filme em inglês que ainda não tem legenda em português, transcreve, traduz, salva em data/legendas/ e publica.
-# Só faz os que faltam: rodar de novo continua de onde parou.
+# Só faz os que faltam, em rodadas: rodar de novo continua de onde parou.
 on:
   schedule:
     - cron: '41 5 * * 1'   # toda segunda, para os filmes novos
@@ -57,3 +57,5 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Legendas em português para mais filmes" && git pull --rebase && git push
           gh workflow run pages.yml --ref main
+          # Ainda há filmes sem legenda? Chama a próxima rodada. Se esta não criou nada novo, já saiu acima e para aqui.
+          [ "$(python3 scripts/legendas.py lista)" = '[]' ] || gh workflow run legendas.yml --ref main

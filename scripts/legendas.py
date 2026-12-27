@@ -6,11 +6,12 @@ Só trabalha com o que está em data/classics.json e data/serials.json, que são
   python scripts/legendas.py indice                 refaz data/legendas.json com os arquivos novos
   python scripts/legendas.py arquivo a.wav SAIDA    teste com um arquivo de som local (16 kHz, mono)
 """
-import json, os, re, subprocess, sys, tempfile, time, urllib.parse, wave
+import json, os, re, subprocess, sys, tempfile, time, urllib.parse, urllib.request, wave
 
 PASTA, INDICE = 'data/legendas', 'data/legendas.json'
 OUVIR, TRADUZIR = 'deepdml/faster-whisper-large-v3-turbo-ct2', 'Helsinki-NLP/opus-mt-tc-big-en-pt'
 GRUPO_MIN = 200   # minutos de filme por máquina
+GRUPOS = 14       # máquinas por rodada: cada rodada publica o que fez e chama a próxima
 LARGURA, MAX_S = 42, 6.0
 ler = lambda f: json.load(open(f, encoding='utf8'))
 
@@ -35,7 +36,32 @@ def lista():
         if soma + t['min'] > GRUPO_MIN:
             grupos.append([]); soma = 0
         grupos[-1].append(t['id']); soma += t['min']
-    print(json.dumps([' '.join(g) for g in grupos]))
+    print(json.dumps([' '.join(g) for g in grupos[:GRUPOS]]))
+
+
+def so_som(i, video):
+    """O acervo costuma ter só o som do mesmo filme (MP3), umas 6 vezes menor. Vale se a duração for a mesma do vídeo."""
+    def seg(x):
+        n = 0.0
+        for p in str(x or 0).split(':'):
+            n = n * 60 + float(p)
+        return n
+    try:
+        with urllib.request.urlopen(f'https://archive.org/metadata/{urllib.parse.quote(i)}/files', timeout=60) as r:
+            fs = json.load(r)['result']
+        dur = seg(next(f for f in fs if f['name'] == video).get('length'))
+        return next((f['name'] for f in fs if f['name'].lower().endswith('.mp3') and dur and abs(seg(f.get('length')) - dur) <= 2), video)
+    except Exception:
+        return video
+
+
+def baixar(url, saida):
+    # O acervo às vezes é lento ou corta a conexão: continua de onde parou
+    for _ in range(8):
+        if subprocess.run(['curl', '-sfL', '-C', '-', '--speed-limit', '20000', '--speed-time', '60', '-m', '3000', '-o', saida, url]).returncode == 0:
+            return
+        time.sleep(10)
+    raise RuntimeError('o acervo não entregou o arquivo')
 
 
 def som(entrada, saida):
@@ -140,8 +166,9 @@ def fazer(ids):
             continue
         try:
             with tempfile.TemporaryDirectory() as d:
-                url = f"https://archive.org/download/{urllib.parse.quote(i)}/{urllib.parse.quote(alvo[i]['file'])}"
-                subprocess.run(['curl', '-sfL', '--retry', '4', '--retry-all-errors', '-m', '1800', '-o', d + '/v.mp4', url], check=True)
+                t0, nome = time.time(), so_som(i, alvo[i]['file'])
+                baixar(f"https://archive.org/download/{urllib.parse.quote(i)}/{urllib.parse.quote(nome)}", d + '/v.mp4')
+                print(f'{i}: {nome} baixado em {time.time() - t0:.0f} s', flush=True)
                 som(d + '/v.mp4', d + '/a.wav'); os.remove(d + '/v.mp4')
                 criar(modelo, traduzir, d + '/a.wav', f'{PASTA}/{i}')
         except Exception as e:  # um filme com defeito não derruba os outros
