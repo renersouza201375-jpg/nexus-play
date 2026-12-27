@@ -3,7 +3,7 @@
 // Netflix Top 10 oficial (via arquivo gerado pelo processo automático).
 import { CONFIG } from './config.js';
 import { CONNECTORS } from './conectores.js';
-import { registerLicensed } from './fontes.js';
+import { registerLicensed, lightFirst } from './fontes.js';
 import { setPartners } from './planos.js';
 import { CERTS, cachedJson, fetchTimeout, rateLimited, getSetting, todayBR, ymdBR, yearOf, certAllowed, kids, kidsOk, stripHtml } from './core.js';
 
@@ -595,9 +595,10 @@ export const archiveChecked = () => archiveFile().then((d) => d.updated || '');
 /** Fonte para o player: a melhor qualidade primeiro e as outras como alternativa. Em conexão lenta ou com economia de dados, a menor primeiro. */
 export function archiveSource(id, file, info) {
   const tracks = (info?.subs || []).map((t) => ({ src: `https://archive.org/cors/${encodeURIComponent(id)}/${encodeURIComponent(t.file)}`, lang: t.lang, label: 'Inglês (automática)' }));
-  const list = (info?.versions || [{ file }]).map((v) => ({ src: download(id, v.file), quality: v.h || undefined, tracks, auth: authText(info) }));
+  let list = (info?.versions || [{ file }]).map((v) => ({ src: download(id, v.file), quality: v.h || undefined, rate: v.s ? +(v.mb * 8.39 / v.s).toFixed(2) : undefined, tracks, auth: authText(info) }));
   const net = navigator.connection;
-  if (net?.saveData || (net?.downlink && net.downlink < 2)) list.reverse();
+  // Folga de 2,5 vezes: o servidor do acervo costuma entregar bem menos do que a internet da pessoa aguenta
+  if (net?.saveData || (net?.downlink && net.downlink < Math.max(2, 2.5 * (list[0].rate || 0)))) list = lightFirst(list);
   return { key: download(id, file), ...list[0], alternatives: list.slice(1) };
 }
 // Sem vídeo no acervo: a ficha continua, mas sem PLAY

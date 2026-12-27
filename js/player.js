@@ -1,7 +1,7 @@
 // Player em tela cheia com controles próprios (funciona com controle remoto).
 // Fontes: YouTube oficial (API IFrame) ou vídeos diretos autorizados (MP4, HLS, DASH). Registro e diagnóstico em fontes.js, motores em motores.js.
 import { $, $$, esc, storage, mine, toast, history, kids, kidsOk, certAllowed } from './core.js';
-import { usableSources, providerOf, formatOf, formatName, health, classify, investigate, PROBLEMS } from './fontes.js';
+import { usableSources, providerOf, formatOf, formatName, health, classify, investigate, weight, light, PROBLEMS } from './fontes.js';
 import { attach, toVtt } from './motores.js';
 import { CONFIG } from './config.js';
 import { canWatch } from './planos.js';
@@ -295,11 +295,59 @@ export async function openPlayer(source, meta = {}) {
       const here = () => { return v?.currentTime > 1 ? v.currentTime : pos; };
       const files = [...new Map(list.filter((x) => x.quality && !x.mirror).map((x) => [x.quality, x])).values()].sort((a, b) => b.quality - a.quality);
 
+      /* ---- Contra travamentos (vídeo em arquivo único; HLS e DASH já ajustam a qualidade sozinhos) ----
+         Parou por falta de dados: espera juntar um bom trecho antes de continuar, em vez de tocar 1 s e parar de novo.
+         Se continua parando, passa para a versão mais leve no mesmo ponto; sem versão mais leve, tenta outro servidor. */
+      let hold = null, stalls = [], sought = 0, manual = false, frames = null, heavy = 0;
+      // A escolha da pessoa no menu Qualidade vale mais do que a troca automática, neste filme e nos próximos
+      const picked = (o) => { manual = true; light.set(weight(o) < weight(cur)); };
+      const direct = () => !audio && !onAir && !source.local && ['mp4', 'webm'].includes(formatOf(cur));
+      const ahead = () => { const b = v.buffered, t = v.currentTime; for (let i = 0; i < b.length; i++) if (b.start(i) <= t + 0.3 && b.end(i) >= t) return b.end(i) - t; return 0; };
+      const toEnd = () => v.duration > 0 && v.currentTime + ahead() >= v.duration - 1;
+      const lighter = (used) => (manual ? null : list.filter((x) => !x.mirror && !used.has(x.src) && weight(x) && weight(x) < weight(cur) * 0.8).sort((a, b) => weight(b) - weight(a))[0]);
+      const goLighter = (o, why) => { log(`${why}: mudando para ${name(o)}`); persist(); pos = here(); open(o, `${why}. Mudando para ${o.quality ? o.quality + 'p' : 'uma versão mais leve'}, no mesmo ponto…`); };
+      const slowNet = (o) => { light.set(true); goLighter(o, 'O servidor do filme está lento'); };
+      const otherServer = async () => {
+        askedMirrors = true;
+        const my = gen;
+        try { list.push(...((await providerOf(cur).mirrors?.(cur)) || [])); } catch {}
+        const o = list.find((x) => x.mirror && !tried.has(x.src));
+        if (o && my === gen && !closed) { log('Servidor lento: tentando ' + o.src); persist(); pos = here(); open(o, 'Servidor lento. Tentando outro servidor…'); }
+      };
+      const stalled = () => {
+        stalls = [...stalls.filter((t) => Date.now() - t < 5 * 60e3), Date.now()];
+        log(`Travou em ${v.currentTime.toFixed(1)} s (${stalls.length}ª vez), ${name(cur)}`);
+        const o = lighter(tried);
+        if (o && stalls.length >= 2) return slowNet(o);
+        hold = { want: [10, 20, 30][Math.min(stalls.length, 3) - 1], at: Date.now(), max: 0, still: 0 };
+        v.pause(); holding();
+        if (!o && stalls.length >= 3 && !askedMirrors) otherServer();
+      };
+      const release = () => { hold = null; tapPlay(); };
+      const holding = () => {
+        const a = ahead(), o = lighter(tried);
+        if (a > hold.max + 0.1) { hold.max = a; hold.still = 0; } else hold.still++;
+        // Alguns aparelhos param de baixar com o vídeo pausado: segue com o que já tem
+        if (a >= hold.want || toEnd() || (a > 2 && (v.networkState === 1 || hold.still >= 12))) return release();
+        if (o && Date.now() - hold.at > 12000) return slowNet(o);
+        if (hold.still >= 40) return fail({ kind: 'interrompida' });
+        msg.hidden = false; msg.innerHTML = `<p>O servidor do filme está lento. Carregando um trecho para não travar… ${Math.floor(a / hold.want * 100)}%</p>`;
+      };
+      // Imagem maior do que o aparelho consegue mostrar: quadros perdidos em duas medições seguidas de 10 s
+      const checkFrames = () => {
+        if (!direct() || !(cur.quality > 480) || document.hidden || ticks % 20) return;
+        const q = v.getVideoPlaybackQuality?.(); if (!q) return;
+        const total = q.totalVideoFrames - (frames?.total ?? q.totalVideoFrames), lost = q.droppedVideoFrames - (frames?.lost ?? 0);
+        frames = { total: q.totalVideoFrames, lost: q.droppedVideoFrames };
+        heavy = total >= 100 && lost / total > 0.3 ? heavy + 1 : 0;
+        const o = heavy >= 2 && lighter(tried); if (o) goLighter(o, 'Imagem pesada para este aparelho');
+      };
+
       // Troca de fonte: guarda o ponto, desliga a anterior e recomeça de onde estava
       const open = (s, note) => {
         const my = ++gen, live2 = () => my === gen && !closed;
         clearTimeout(noStart); eng?.destroy(); v?.remove(); api = null;
-        cur = s; tried.add(s.src); started = false; stall = 0; last = -1; sub = -1;
+        cur = s; tried.add(s.src); started = false; stall = 0; last = -1; sub = -1; hold = null; stalls = []; frames = null; heavy = 0;
         v = document.createElement(audio ? 'audio' : 'video');
         v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
         if (meta.poster && !audio) v.poster = meta.poster;
@@ -315,7 +363,13 @@ export async function openPlayer(source, meta = {}) {
           else if (pos > 0 && pos < vid.duration - 5) vid.currentTime = pos;
           refresh();
         }, { once: true });
-        v.onwaiting = () => { if (live2()) { msg.hidden = false; msg.innerHTML = '<p>Carregando…</p>'; } };
+        v.onseeking = () => { sought = Date.now(); };
+        v.onwaiting = () => {
+          if (!live2() || hold) return;
+          msg.hidden = false; msg.innerHTML = '<p>Carregando…</p>';
+          // Esperar logo depois de pular para outro ponto é normal, não é travamento
+          if (direct() && started && !vid.paused && !vid.seeking && Date.now() - sought > 1500 && ahead() < 3 && !toEnd()) stalled();
+        };
         v.onplaying = () => {
           if (!live2()) return;
           clearTimeout(noStart); msg.hidden = true; log('Reproduzindo em ' + vid.currentTime.toFixed(1) + ' s');
@@ -348,12 +402,12 @@ export async function openPlayer(source, meta = {}) {
         const side = s.tracks || [];
         api = {
           source: () => cur,
-          play: () => vid.play()?.catch(() => {}), pause: () => vid.pause(), paused: () => vid.paused, time: () => vid.currentTime, duration: () => (isFinite(vid.duration) ? vid.duration : 0),
-          seek: (t) => { vid.currentTime = t; }, buffered: () => (vid.buffered.length && vid.duration ? vid.buffered.end(vid.buffered.length - 1) / vid.duration : 0),
+          play: () => { hold = null; vid.play()?.catch(() => {}); }, pause: () => { if (hold) { hold = null; msg.hidden = true; } vid.pause(); }, paused: () => vid.paused && !hold, time: () => vid.currentTime, duration: () => (isFinite(vid.duration) ? vid.duration : 0),
+          seek: (t) => { vid.currentTime = t; if (hold) release(); }, buffered: () => (vid.buffered.length && vid.duration ? vid.buffered.end(vid.buffered.length - 1) / vid.duration : 0),
           vol: (x) => { if (x == null) return vid.volume * 100; vol = vid.volume = Math.max(0, Math.min(1, x / 100)); }, mute: () => { muted = vid.muted = !vid.muted; }, muted: () => vid.muted,
           qualityItems: () => {
             const q = eng?.qualities?.() || [];
-            if (q.length < 2) return files.length > 1 ? files.map((o) => ({ label: o.quality + 'p', on: o.quality === cur.quality, run: useSource(o) })) : [];
+            if (q.length < 2) return files.length > 1 ? files.map((o) => ({ label: o.quality + 'p', on: o.quality === cur.quality, run: () => { picked(o); useSource(o)(); } })) : [];
             const now = eng.quality(), playing = q.find((x) => x.id === eng.playing());
             return [{ label: 'Automática' + (now < 0 && playing ? ` (${playing.label})` : ''), on: now < 0, run: () => eng.setQuality(-1) }, ...q.sort((a, b) => b.h - a.h).map((x) => ({ label: x.label, on: now === x.id, run: () => { eng.setQuality(x.id); toast('Qualidade ' + x.label); } }))];
           },
@@ -397,7 +451,7 @@ export async function openPlayer(source, meta = {}) {
       const fail = async (raw) => {
         raw = { ...raw, started };
         const s = cur, my = ++gen, kind = classify(raw), code = v?.error?.code;
-        clearTimeout(noStart); persist(); pos = here(); api = null; v?.pause();
+        clearTimeout(noStart); persist(); pos = here(); api = null; hold = null; v?.pause();
         const why = PROBLEMS[kind];
         log(`Falha em ${name(s)}: ${why[0]}${code ? ' (código ' + code + ')' : ''}${raw.detail ? ' · ' + raw.detail : ''}`);
         const ownFile = ['nexus', 'aparelho'].includes(providerOf(s).id);
@@ -427,21 +481,33 @@ export async function openPlayer(source, meta = {}) {
       box.addEventListener('np:tapplay', () => tapPlay());
       // Vigia: vídeo tocando mas parado no mesmo ponto por 20 s = transmissão interrompida
       watch = () => {
+        if (box.classList.contains('on-tv')) return watchTV();
+        if (hold) return holding();
         if (!api || !started || v.paused || v.ended || v.seeking) { stall = 0; return; }
-        if (v.currentTime !== last) { last = v.currentTime; stall = 0; if (++good > 240) { good = 0; retried = false; } } else if (++stall >= 40) fail({ kind: 'interrompida' });
+        if (v.currentTime !== last) { last = v.currentTime; stall = 0; if (++good > 240) { good = 0; retried = false; } checkFrames(); } else if (++stall >= 40) fail({ kind: 'interrompida' });
       };
 
       // Na TV: o vídeo daqui para, a TV baixa direto da fonte e estes botões viram o controle remoto
       const tvTried = new Set();
+      // A TV baixa o vídeo sozinha e não avisa que travou: o sinal é o tempo parado depois de ter andado
+      let tvLast = -1, tvStill = 0, tvStalls = 0, tvMoving = false;
+      const watchTV = () => {
+        if (!tv.playing || tv.paused) { tvStill = 0; return; }
+        const d = tv.time - tvLast; tvLast = tv.time;
+        if (d) { tvMoving = d > 0 && d < 5; tvStill = 0; return; } // um pulo grande é a pessoa avançando o filme
+        if (!tvMoving) return;
+        if (++tvStill === 8) { tvStalls++; log(`A TV travou (${tvStalls}ª vez), ${name(cur)}`); }
+        if ((tvStill === 8 && tvStalls >= 2) || tvStill === 24) { const o = lighter(tvTried); if (o) { light.set(true); toast(`Servidor do filme lento: mudando para ${o.quality ? o.quality + 'p' : 'uma versão mais leve'} na TV`); playOnTV(o, tv.time); } }
+      };
       const tvText = (t, again) => { msg.hidden = false; msg.innerHTML = `<p>${esc(t)}</p>${again ? '<button class="pbtn main" data-a="next"></button>' : ''}`; if (again) { const b = $('[data-a=next]', msg); b.textContent = '▶ ' + meta.next.label; b.focus(); } };
       const attachTV = () => {
-        ++gen; clearTimeout(noStart); pos = here(); eng?.destroy(); eng = null; v?.remove(); v = null; started = false;
+        ++gen; hold = null; clearTimeout(noStart); pos = here(); eng?.destroy(); eng = null; v?.remove(); v = null; started = false;
         box.classList.add('on-tv'); $('[data-a=tv] span', box).textContent = 'Na TV: ' + tvName();
         $('#pl-stage', box).style.backgroundImage = meta.poster ? `url("${encodeURI(meta.poster)}")` : '';
         api = {
           source: () => cur, play: tvControl.play, pause: tvControl.pause, paused: () => !tv.playing || tv.paused, time: () => tv.time, duration: () => tv.duration, buffered: () => 0,
           seek: tvControl.seek, vol: (x) => { if (x == null) return tv.volume * 100; tvControl.vol(x / 100); }, mute: tvControl.mute, muted: () => tv.muted,
-          qualityItems: () => (files.length > 1 ? files.map((o) => ({ label: o.quality + 'p', on: o.src === cur.src, run: () => { if (o.src !== cur.src) { tvTried.clear(); playOnTV(o, tv.time); } } })) : []),
+          qualityItems: () => (files.length > 1 ? files.map((o) => ({ label: o.quality + 'p', on: o.src === cur.src, run: () => { if (o.src !== cur.src) { picked(o); tvTried.clear(); playOnTV(o, tv.time); } } })) : []),
           audioItems: () => [], textItems: () => [], sourceItems: () => [], destroy: () => {},
         };
         refresh();
@@ -454,7 +520,7 @@ export async function openPlayer(source, meta = {}) {
         });
       };
       const playOnTV = async (s, at) => {
-        cur = s; tvTried.add(s.src); if (!api || !box.classList.contains('on-tv')) attachTV();
+        cur = s; tvTried.add(s.src); tvLast = -1; tvStill = tvStalls = 0; tvMoving = false; if (!api || !box.classList.contains('on-tv')) attachTV();
         tvText(`Enviando para a TV: ${tvName()}…`); log(`Enviando para a TV: ${name(s)}, ${formatName(formatOf(s))}`);
         try { await sendToTV(s, { id, title: meta.title, poster: meta.poster, href: meta.itemHref, source, cert: meta.cert }, at); if (!closed) { watched(); log('Tocando na TV'); } } catch (e) { log('A TV recusou o vídeo: ' + e.message); if (!closed && box.classList.contains('on-tv')) tvFailed(); }
       };

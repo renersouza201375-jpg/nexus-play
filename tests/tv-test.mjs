@@ -114,6 +114,13 @@ await scene('Fim e falha', {}, async (p) => {
   await TV(p, () => window.TV.idle('ERROR')); await toast(p, 'não conseguiu tocar'); await playing(p);
   ok('Nenhuma fonte tocou na TV: volta ao celular e solta a TV', (await TV(p, () => window.TV.cmds)).at(-1) === 'stop');
 });
+await scene('TV travando', {}, async (p) => {
+  await open(p, TESTE, { quality: 480, alternatives: [{ src: 'media/teste-player.mp4?b', quality: 240 }] }); await playing(p); await p.click(cast); await msg(p, 'Tocando na TV');
+  for (const s of [100, 101, 102]) { await TV(p, `window.TV.at(${s})`); await p.waitForTimeout(700); }
+  await p.waitForTimeout(5000); ok('TV parou uma vez: ainda não troca', (await TV(p, () => window.TV.loads)).length === 1);
+  await TV(p, () => window.TV.at(103)); await p.waitForFunction(() => window.TV.loads.length === 2);
+  const l = (await TV(p, () => window.TV.loads)).at(-1); ok('TV travou de novo: manda a versão mais leve no mesmo ponto', l.src.endsWith('?b') && l.at === 103, JSON.stringify(l));
+});
 await scene('Sem TV', {}, async (p) => {
   await open(p); await playing(p); await TV(p, () => { window.TV.pick = 'cancel'; }); await p.click(cast); await p.waitForTimeout(300);
   ok('Cancelar a escolha não atrapalha o vídeo', (await p.evaluate(() => !document.querySelector('.player video').paused)) && !(await p.locator('#toast.on').count()));

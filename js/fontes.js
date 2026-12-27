@@ -119,10 +119,19 @@ export const health = {
   ofProvider(p) { return Object.entries(storage.get(HKEY, {})).filter(([k]) => p.match(k.startsWith('yt:') ? { youtube: 1 } : k.startsWith('live:') ? { youtubeChannel: 1 } : k.startsWith('emb:') ? { embed: k.slice(4) } : { src: k })).map(([, h]) => h).sort((a, b) => b.at - a.at)[0]; },
 };
 
+/* ---------- Internet lenta ---------- */
+// Peso de uma versão do vídeo: Mbps quando se sabe, senão a altura da imagem. Só serve para comparar versões do mesmo vídeo.
+export const weight = (s) => s.rate || s.quality || 0;
+const LKEY = 'np:leve', LIGHT_FOR = 3 * 24 * 3600e3;
+/** Depois de um filme travar aqui, os próximos começam pela versão mais leve por 3 dias, ou até a pessoa escolher uma maior. */
+export const light = { on: () => Date.now() - storage.get(LKEY, 0) < LIGHT_FOR, set: (on) => storage.set(LKEY, on ? Date.now() : 0) };
+export const lightFirst = (list) => [...list].sort((a, b) => weight(a) - weight(b));
+
 /** Fontes utilizáveis de um vídeo, na ordem de tentativa. As não autorizadas saem; as que falharam há pouco vão para o fim. */
 export function usableSources(source) {
   const { alternatives = [], ...first } = source || {};
-  const list = [first, ...alternatives].filter(providerOf);
+  let list = [first, ...alternatives].filter(providerOf);
+  if (light.on()) list = lightFirst(list);
   return [...list.filter((s) => !health.failedRecently(s)), ...list.filter((s) => health.failedRecently(s))];
 }
 export const playable = (source) => usableSources(source).length > 0;

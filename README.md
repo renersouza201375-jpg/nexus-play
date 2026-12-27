@@ -51,7 +51,7 @@ Calculados com dados oficiais do TMDB e da JustWatch para o Brasil: **Grátis**,
 ## Nexus Player e sistema de fontes
 - `js/fontes.js`: registro das fontes autorizadas (conteúdo, formatos, origem, autorização), funcionamento de cada uma no aparelho e diagnóstico de falhas. Endereço que não é de uma fonte registrada é recusado.
 - `js/motores.js`: MP4 e WebM tocam direto; HLS usa hls.js e DASH usa dash.js, guardados em `js/vendor/` (com as licenças) e carregados só quando um vídeo precisa. Vídeo com DRM não é contornado: o app avisa que só toca no aplicativo oficial.
-- `js/player.js`: controles, qualidade, legendas, áudio, retomada e troca automática para outra fonte autorizada do mesmo vídeo.
+- `js/player.js`: controles, qualidade, legendas, áudio, retomada e troca automática para outra fonte autorizada do mesmo vídeo. Contra travamentos: junta um trecho antes de continuar, passa para a versão mais leve no mesmo ponto (aqui ou na TV) e começa os próximos filmes por ela durante 3 dias.
 - `data/sources.json`: situação dos vídeos do Internet Archive (existe, licença, qualidades, legendas), refeita a cada 6 h por `scripts/check-sources.mjs`. Vídeo retirado do acervo perde o botão PLAY.
 - `media/teste-stream/`: transmissão HLS e DASH do próprio projeto, usada em Perfil > Teste do player. Hoje nenhum título do catálogo é HLS ou DASH.
 

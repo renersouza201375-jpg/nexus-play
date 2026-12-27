@@ -33,6 +33,17 @@ if (only.length) list = list.filter((x) => only.includes(x.id));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const bad = [];
+// Velocidade do servidor (até 6 MB ou 15 s do meio do arquivo) comparada com o que o filme gasta para não travar
+async function speed({ url, s }) {
+  if (!/archive\.org/.test(url)) return '';
+  try {
+    const h = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(15000) }), size = +h.headers.get('content-length'), from = Math.floor(size / 2);
+    const t = Date.now(), r = await fetch(url, { headers: { range: `bytes=${from}-${Math.min(size - 1, from + 6e6)}` }, signal: AbortSignal.timeout(20000) }); let n = 0, first = 0;
+    for await (const c of r.body) { first ||= Date.now(); n += c.length; if (Date.now() - t > 15000) break; }
+    const got = n * 8 / 1e6 / ((Date.now() - t) / 1000), need = size * 8 / 1e6 / s;
+    return `, servidor ${got.toFixed(1)} Mbps (resposta em ${first - t} ms), filme pede ${need.toFixed(1)}${got < need * 1.5 ? ' LENTO' : ''}`;
+  } catch (e) { return ', velocidade não medida: ' + e.message; }
+}
 async function play(x) {
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, serviceWorkers: 'block' });
   const page = await ctx.newPage(); page.setDefaultTimeout(60000);
@@ -51,9 +62,9 @@ async function play(x) {
       console.log('OK     ', x.id, isFinite(s.d) ? Math.round(s.d / 60) + ' min' : 'ao vivo', 'com som' + (s.falhas ? `, ${s.falhas} troca(s) de fonte` : '')); return true;
     }
     await page.waitForFunction(() => { const v = document.querySelector('.player video'); return v && !v.paused && v.currentTime > 2; });
-    const i = await page.evaluate(() => { const v = document.querySelector('.player video'); return { w: v.videoWidth, h: v.videoHeight, s: Math.round(v.duration), som: v.webkitAudioDecodedByteCount, src: v.currentSrc.split('/').pop(), falhas: window.NexusPlayerLog.filter((l) => /Falha/.test(l)).length }; });
+    const i = await page.evaluate(() => { const v = document.querySelector('.player video'); return { w: v.videoWidth, h: v.videoHeight, s: Math.round(v.duration), som: v.webkitAudioDecodedByteCount, src: v.currentSrc.split('/').pop(), url: v.currentSrc, falhas: window.NexusPlayerLog.filter((l) => /Falha/.test(l)).length }; });
     if (!i.w || (!i.som && !x.mudo)) throw new Error(i.w ? 'tocou sem som' : 'tocou sem imagem');
-    console.log('OK     ', x.id, `${i.w}x${i.h}, ${Math.round(i.s / 60)} min, ${i.som ? 'com som' : 'sem som'}${i.falhas ? `, ${i.falhas} troca(s) de fonte` : ''}`);
+    console.log('OK     ', x.id, `${i.w}x${i.h}, ${Math.round(i.s / 60)} min, ${i.som ? 'com som' : 'sem som'}${i.falhas ? `, ${i.falhas} troca(s) de fonte` : ''}${await speed(i)}`);
     return true;
   } catch (e) {
     x.why = e.message.split('\n')[0] + ' | ' + (await page.evaluate(() => window.NexusPlayerLog?.slice(-2).join(' / ')).catch(() => ''));
