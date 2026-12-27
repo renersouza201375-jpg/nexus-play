@@ -61,7 +61,8 @@ Cada título mostra um botão principal, só com o que existe de verdade:
 - **Indisponível**: nenhum serviço confirmado no Brasil.
 
 Onde fica cada parte:
-- `js/conectores.js`: serviços externos. Cada conector tem nome, página oficial e, quando existe, a busca do próprio serviço. Disponibilidade: JustWatch, via TMDB (crédito obrigatório).
+- `js/conectores.js`: serviços externos. Cada conector tem nome, página oficial e, quando existe, a busca do próprio serviço. Disponibilidade: JustWatch, via TMDB (crédito obrigatório). O botão abre a página do próprio título quando o código dele é conhecido; senão, a busca do serviço; senão, a página inicial.
+- `scripts/links-diretos.mjs`: na publicação, pega no Wikidata (dados livres, CC0) o código de cada título em Netflix, Disney+, HBO Max, Prime Video, Apple TV, Globoplay, Crunchyroll e MUBI, e confere se a página abre. O resultado fica em `data/tmdb/links.json` e cada página é conferida de novo a cada 15 a 24 dias. Sem código conhecido: Paramount+, Mercado Play, Pluto TV, NetMovies, Plex, Claro tv+, Looke, Oldflix e Belas Artes.
 - `js/fontes.js`: fontes que tocam no app. O painel fica em `#/fontes` (`js/painel.js`).
 - `data/classics.json` e `data/serials.json`: filmes e séries grátis. Para somar um título, é preciso a marca de domínio público (lançado até 1955) ou licença Creative Commons sem "NC" na ficha do Internet Archive. Depois rode `node scripts/check-sources.mjs`.
 - `data/parceiros.json`: conteúdo próprio ou licenciado, com autorização, regiões e prazo. Vazio até existir um contrato. Fora do prazo ou da região, o título some sozinho.
