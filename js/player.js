@@ -81,16 +81,32 @@ export async function openPlayer(source, meta = {}) {
 
   // Adaptador comum
   let api = null;
-  let timer;
+  let timer, noStart, closed = false, ticks = 0;
+  // Guarda o ponto do vídeo. Se o vídeo nem chegou a tocar (erro, fechou antes), o ponto salvo antes continua valendo.
+  const persist = () => {
+    try {
+      if (!api || live) return;
+      const t = api.time(), d = api.duration();
+      if (!(d > 0) || !(t > 5)) return;
+      resume.save({ id, t, d, title: meta.title, poster: meta.poster, href: meta.itemHref, source, at: Date.now() });
+    } catch {}
+  };
+  const onHide = () => { if (document.visibilityState === 'hidden') persist(); };
+  document.addEventListener('visibilitychange', onHide);
+  window.addEventListener('pagehide', persist);
   const close = () => {
-    clearInterval(timer);
-    try { if (api && !live) resume.save({ id, t: api.time(), d: api.duration(), title: meta.title, poster: meta.poster, href: meta.itemHref, source, at: Date.now() }); } catch {}
+    if (closed) return;
+    closed = true;
+    clearInterval(timer); clearTimeout(noStart); clearTimeout(hideT);
+    document.removeEventListener('visibilitychange', onHide);
+    window.removeEventListener('pagehide', persist);
+    persist();
     try { api?.destroy(); } catch {}
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.body.classList.remove('noscroll');
     box.remove(); prevFocus?.focus?.();
   };
-  box.addEventListener('np:close', () => { box.remove = HTMLElement.prototype.remove; close(); });
+  box.addEventListener('np:close', close);
 
   const tick = () => {
     if (!api) return;
@@ -100,82 +116,10 @@ export async function openPlayer(source, meta = {}) {
     $('b', bar).style.width = (api.buffered() * 100) + '%';
     bar.setAttribute('aria-valuenow', d ? Math.round(t / d * 100) : 0);
     playBtn.textContent = api.paused() ? '▶' : '❚❚';
+    if (++ticks % 20 === 0 && !api.paused()) persist(); // a cada 10 s: não perde o ponto se a TV desligar
   };
 
-  try {
-    if (source.youtube || live) {
-      if (!navigator.onLine) throw new Error('offline');
-      let liveVideo = null;
-      if (live) {
-        try {
-          const lj = await fetch(new URL('../data/live.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json());
-          const info = lj.channels?.[source.youtubeChannel];
-          if (info && info.embed === false) throw new Error('noembed');
-          if (info?.video) liveVideo = info.video;
-        } catch (e) { if (e.message === 'noembed') throw e; }
-      }
-      const YT = await loadYT();
-      const el = document.createElement('div'); $('#pl-stage', box).append(el);
-      let ccOn = false;
-      await new Promise((res, rej) => {
-        const readyT = setTimeout(() => rej(new Error('timeout')), 25000);
-        const p = new YT.Player(el, {
-          videoId: liveVideo || (live ? 'live_stream' : source.youtube), host: live ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com',
-          playerVars: { ...(live && !liveVideo ? { channel: source.youtubeChannel } : {}), autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, start: Math.floor(start), cc_lang_pref: 'pt', hl: 'pt-BR', fs: 0, iv_load_policy: 3 },
-          events: {
-            onReady: () => { clearTimeout(readyT); log('YouTube pronto'); api = {
-              play: () => p.playVideo(), pause: () => p.pauseVideo(), paused: () => p.getPlayerState() !== 1,
-              time: () => p.getCurrentTime() || 0, duration: () => p.getDuration() || 0, seek: (s) => p.seekTo(s, true),
-              buffered: () => p.getVideoLoadedFraction() || 0, vol: (v) => { if (v == null) return p.getVolume(); p.setVolume(Math.max(0, Math.min(100, v))); },
-              mute: () => (p.isMuted() ? p.unMute() : p.mute()), muted: () => p.isMuted(),
-              cc: () => { ccOn = !ccOn; try { if (ccOn) { p.loadModule('captions'); p.setOption('captions', 'track', { languageCode: 'pt' }); } else p.unloadModule('captions'); } catch {} return ccOn; },
-              destroy: () => p.destroy(),
-            }; res(); },
-            onError: (e) => showMsg(live ? 'Este canal não está transmitindo ao vivo agora. Tente mais tarde ou abra o canal oficial.' : { 2: 'Vídeo inválido.', 5: 'Este vídeo não pode ser reproduzido aqui.', 100: 'Vídeo removido ou privado.', 101: 'O dono do vídeo não permite reprodução incorporada.', 150: 'O dono do vídeo não permite reprodução incorporada.' }[e.data] || 'Erro ao reproduzir o vídeo.', false),
-            onStateChange: (e) => { if (e.data === 0) showMsg('Fim do vídeo.'); if (e.data === 1) msg.hidden = true; },
-          },
-        });
-      });
-    } else {
-      const v = document.createElement('video');
-      v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-      if (source.tracks?.length) v.crossOrigin = 'anonymous'; if (meta.poster) v.poster = meta.poster;
-      const isHls = /\.m3u8($|\?)/i.test(source.src);
-      if (isHls && !v.canPlayType('application/vnd.apple.mpegurl')) throw new Error('hls');
-      v.src = source.src;
-      (source.tracks || []).forEach((t, i) => { const tr = document.createElement('track'); Object.assign(tr, { kind: 'subtitles', src: t.src, srclang: t.lang, label: t.label, default: i === 0 }); v.append(tr); });
-      $('#pl-stage', box).append(v);
-      log('Abrindo ' + source.src);
-      v.addEventListener('loadedmetadata', () => { log(`Metadados ok: ${Math.round(v.duration)} s, ${v.videoWidth}x${v.videoHeight}`); if (start > 0 && start < v.duration - 5) v.currentTime = start; }, { once: true });
-      let started = false;
-      const noStart = setTimeout(() => { if (!started && !v.error) { log('Sem resposta em 30 s'); showMsg('O vídeo não começou em 30 segundos. A fonte pode estar lenta ou fora do ar.', true); } }, 30000);
-      v.onerror = () => { clearTimeout(noStart); log('Erro do vídeo: código ' + v.error?.code); showMsg(mediaError(v.error), true); };
-      v.onwaiting = () => { msg.hidden = false; msg.innerHTML = '<p>Carregando…</p>'; };
-      v.onplaying = () => { started = true; clearTimeout(noStart); msg.hidden = true; log('Reproduzindo em ' + v.currentTime.toFixed(1) + ' s'); };
-      v.onended = () => { if (meta.next) { msg.hidden = false; msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else { msg.hidden = false; msg.innerHTML = '<p>Fim do filme.</p>'; } };
-      // play() chamado já no clique do usuário: navegadores de celular (Android e iPhone) bloqueiam autoplay com som fora do clique
-      const tryPlay = () => v.play().then(() => { msg.hidden = true; }).catch((err) => {
-        log('play() recusado: ' + err.name);
-        if (err.name === 'NotAllowedError') { msg.hidden = false; msg.innerHTML = '<p>O aparelho pediu um toque para começar.</p><button class="pbtn main" data-a="tapplay">▶ Toque para assistir</button>'; $('[data-a=tapplay]', msg).focus(); }
-      });
-      tryPlay();
-      box.addEventListener('np:tapplay', tryPlay);
-      let ccIdx = 0;
-      if (v.audioTracks && v.audioTracks.length > 1) $('[data-a=audio]', box).hidden = false;
-      api = {
-        play: () => v.play(), pause: () => v.pause(), paused: () => v.paused, time: () => v.currentTime, duration: () => v.duration || 0,
-        seek: (s) => { v.currentTime = s; }, buffered: () => (v.buffered.length && v.duration ? v.buffered.end(v.buffered.length - 1) / v.duration : 0),
-        vol: (x) => { if (x == null) return v.volume * 100; v.volume = Math.max(0, Math.min(1, x / 100)); }, mute: () => { v.muted = !v.muted; }, muted: () => v.muted,
-        cc: () => { const tt = [...v.textTracks]; if (!tt.length) { toast('Sem legendas para este vídeo'); return false; } ccIdx = (ccIdx + 1) % (tt.length + 1); tt.forEach((t, i) => t.mode = i === ccIdx - 1 ? 'showing' : 'disabled'); return ccIdx > 0; },
-        audio: () => { const at = [...v.audioTracks]; const cur = at.findIndex((a) => a.enabled); at.forEach((a, i) => a.enabled = i === (cur + 1) % at.length); toast('Áudio: ' + (at[(cur + 1) % at.length].label || at[(cur + 1) % at.length].language)); },
-        destroy: () => { v.pause(); v.removeAttribute('src'); v.load(); },
-      };
-    }
-  } catch (e) {
-    log('Falha ao iniciar: ' + e.message);
-    showMsg(e.message === 'hls' ? 'Este aparelho não toca transmissões HLS (.m3u8) diretamente.' : e.message === 'timeout' ? 'O YouTube não respondeu. Tente de novo ou abra no YouTube.' : e.message === 'noembed' ? 'Este canal só permite assistir no YouTube ou no site oficial.' : e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', true);
-  }
-  timer = setInterval(tick, 500);
+  // Botões e teclas ligados antes de carregar a fonte: Voltar funciona mesmo se o YouTube demorar
   const act = (a) => {
     if (a === 'back') return close();
     if (a === 'retry') { close(); return openPlayer(source, meta); }
@@ -203,9 +147,88 @@ export async function openPlayer(source, meta = {}) {
   box.addEventListener('keydown', (e) => {
     if (document.activeElement === bar && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation(); act(e.key === 'ArrowLeft' ? 'rew' : 'fwd'); }
     if (e.key === 'MediaPlayPause' || e.key === ' ' && document.activeElement === box) { e.preventDefault(); act('play'); }
+    if (e.key === 'MediaPlay') api?.play(); if (e.key === 'MediaPause' || e.key === 'MediaStop') api?.pause();
     if (e.key === 'MediaRewind') act('rew'); if (e.key === 'MediaFastForward') act('fwd');
   }, true);
   playBtn.focus();
   try { if (document.documentElement.classList.contains('tv') && !window.NexusAndroid) box.requestFullscreen?.().catch(() => {}); } catch {}
+
+  try {
+    if (source.youtube || live) {
+      if (!navigator.onLine) throw new Error('offline');
+      let liveVideo = null;
+      if (live) {
+        try {
+          const lj = await fetch(new URL('../data/live.json', import.meta.url), { cache: 'no-store' }).then((r) => r.json());
+          const info = lj.channels?.[source.youtubeChannel];
+          if (info && info.embed === false) throw new Error('noembed');
+          if (info?.video) liveVideo = info.video;
+        } catch (e) { if (e.message === 'noembed') throw e; }
+      }
+      const YT = await loadYT();
+      if (closed) return close;
+      const el = document.createElement('div'); $('#pl-stage', box).append(el);
+      let ccOn = false;
+      await new Promise((res, rej) => {
+        const readyT = setTimeout(() => rej(new Error('timeout')), 25000);
+        const p = new YT.Player(el, {
+          videoId: liveVideo || (live ? 'live_stream' : source.youtube), host: live ? 'https://www.youtube.com' : 'https://www.youtube-nocookie.com',
+          playerVars: { ...(live && !liveVideo ? { channel: source.youtubeChannel } : {}), autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1, start: Math.floor(start), cc_lang_pref: 'pt', hl: 'pt-BR', fs: 0, iv_load_policy: 3 },
+          events: {
+            onReady: () => { clearTimeout(readyT); if (closed) { try { p.destroy(); } catch {} return res(); } log('YouTube pronto'); api = {
+              play: () => p.playVideo(), pause: () => p.pauseVideo(), paused: () => p.getPlayerState() !== 1,
+              time: () => p.getCurrentTime() || 0, duration: () => p.getDuration() || 0, seek: (s) => p.seekTo(s, true),
+              buffered: () => p.getVideoLoadedFraction() || 0, vol: (v) => { if (v == null) return p.getVolume(); p.setVolume(Math.max(0, Math.min(100, v))); },
+              mute: () => (p.isMuted() ? p.unMute() : p.mute()), muted: () => p.isMuted(),
+              cc: () => { ccOn = !ccOn; try { if (ccOn) { p.loadModule('captions'); p.setOption('captions', 'track', { languageCode: 'pt' }); } else p.unloadModule('captions'); } catch {} return ccOn; },
+              destroy: () => p.destroy(),
+            }; res(); },
+            onError: (e) => showMsg(live ? 'Este canal não está transmitindo ao vivo agora. Tente mais tarde ou abra o canal oficial.' : { 2: 'Vídeo inválido.', 5: 'Este vídeo não pode ser reproduzido aqui.', 100: 'Vídeo removido ou privado.', 101: 'O dono do vídeo não permite reprodução incorporada.', 150: 'O dono do vídeo não permite reprodução incorporada.' }[e.data] || 'Erro ao reproduzir o vídeo.', false),
+            onStateChange: (e) => { if (e.data === 0) showMsg('Fim do vídeo.'); if (e.data === 1) msg.hidden = true; },
+          },
+        });
+      });
+    } else {
+      const v = document.createElement('video');
+      v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+      if (source.tracks?.length) v.crossOrigin = 'anonymous'; if (meta.poster) v.poster = meta.poster;
+      const isHls = /\.m3u8($|\?)/i.test(source.src);
+      if (isHls && !v.canPlayType('application/vnd.apple.mpegurl')) throw new Error('hls');
+      v.src = source.src;
+      (source.tracks || []).forEach((t, i) => { const tr = document.createElement('track'); Object.assign(tr, { kind: 'subtitles', src: t.src, srclang: t.lang, label: t.label, default: i === 0 }); v.append(tr); });
+      $('#pl-stage', box).append(v);
+      log('Abrindo ' + source.src);
+      v.addEventListener('loadedmetadata', () => { log(`Metadados ok: ${Math.round(v.duration)} s, ${v.videoWidth}x${v.videoHeight}`); if (start > 0 && start < v.duration - 5) v.currentTime = start; }, { once: true });
+      let started = false;
+      noStart = setTimeout(() => { if (!started && !v.error) { log('Sem resposta em 30 s'); showMsg('O vídeo não começou em 30 segundos. A fonte pode estar lenta ou fora do ar.', true); } }, 30000);
+      v.onerror = () => { clearTimeout(noStart); log('Erro do vídeo: código ' + v.error?.code); showMsg(mediaError(v.error), true); };
+      v.onwaiting = () => { msg.hidden = false; msg.innerHTML = '<p>Carregando…</p>'; };
+      v.onplaying = () => { started = true; clearTimeout(noStart); msg.hidden = true; log('Reproduzindo em ' + v.currentTime.toFixed(1) + ' s'); };
+      v.onended = () => { if (meta.next) { msg.hidden = false; msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else { msg.hidden = false; msg.innerHTML = '<p>Fim do filme.</p>'; } };
+      // play() chamado já no clique do usuário: navegadores de celular (Android e iPhone) bloqueiam autoplay com som fora do clique
+      const tryPlay = () => v.play().then(() => { msg.hidden = true; }).catch((err) => {
+        log('play() recusado: ' + err.name);
+        if (err.name === 'NotAllowedError') { msg.hidden = false; msg.innerHTML = '<p>O aparelho pediu um toque para começar.</p><button class="pbtn main" data-a="tapplay">▶ Toque para assistir</button>'; $('[data-a=tapplay]', msg).focus(); }
+      });
+      tryPlay();
+      box.addEventListener('np:tapplay', tryPlay);
+      let ccIdx = 0;
+      if (v.audioTracks && v.audioTracks.length > 1) $('[data-a=audio]', box).hidden = false;
+      api = {
+        play: () => v.play(), pause: () => v.pause(), paused: () => v.paused, time: () => v.currentTime, duration: () => v.duration || 0,
+        seek: (s) => { v.currentTime = s; }, buffered: () => (v.buffered.length && v.duration ? v.buffered.end(v.buffered.length - 1) / v.duration : 0),
+        vol: (x) => { if (x == null) return v.volume * 100; v.volume = Math.max(0, Math.min(1, x / 100)); }, mute: () => { v.muted = !v.muted; }, muted: () => v.muted,
+        cc: () => { const tt = [...v.textTracks]; if (!tt.length) { toast('Sem legendas para este vídeo'); return false; } ccIdx = (ccIdx + 1) % (tt.length + 1); tt.forEach((t, i) => t.mode = i === ccIdx - 1 ? 'showing' : 'disabled'); return ccIdx > 0; },
+        audio: () => { const at = [...v.audioTracks]; const cur = at.findIndex((a) => a.enabled); at.forEach((a, i) => a.enabled = i === (cur + 1) % at.length); toast('Áudio: ' + (at[(cur + 1) % at.length].label || at[(cur + 1) % at.length].language)); },
+        destroy: () => { v.pause(); v.removeAttribute('src'); v.load(); },
+      };
+    }
+  } catch (e) {
+    if (closed) return close;
+    log('Falha ao iniciar: ' + e.message);
+    showMsg(e.message === 'hls' ? 'Este aparelho não toca transmissões HLS (.m3u8) diretamente.' : e.message === 'timeout' ? 'O YouTube não respondeu. Tente de novo ou abra no YouTube.' : e.message === 'noembed' ? 'Este canal só permite assistir no YouTube ou no site oficial.' : e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', true);
+  }
+  if (closed) return close;
+  timer = setInterval(tick, 500);
   return close;
 }

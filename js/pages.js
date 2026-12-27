@@ -129,7 +129,24 @@ function resumeShelf() {
   if (!r.length) return '';
   return `<section class="shelf"><header><h2>Continuar assistindo</h2><span class="sp"></span><a class="more" href="#/perfil">Ver tudo</a></header><div class="row">${r.slice(0, 12).map((x) => `<button class="card resume" data-resume="${esc(x.id)}"><div class="poster">${x.poster ? `<img src="${esc(x.poster)}" alt="">` : ''}<span class="ph">${esc(x.title)}</span><span class="prog"><i style="width:${Math.min(100, x.t / x.d * 100)}%"></i></span></div><div class="meta"><b>${esc(x.title)}</b><small>Continuar</small></div></button>`).join('')}</div></section>`;
 }
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-resume]'); if (b) { const r = resume.get(b.dataset.resume); if (r) openPlayer(r.source, { title: r.title, poster: r.poster }); } });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-resume]'); if (b) { const r = resume.get(b.dataset.resume); if (r) resumePlay(r); } });
+// Retoma o vídeo com tudo o que a ficha oferece: próximo capítulo, link oficial e ficha de origem
+export async function resumePlay(r) {
+  const src = r.source?.src;
+  if (src) {
+    for (const s of await serials()) { const i = s.episodes.findIndex((e) => e.src === src); if (i >= 0) return playSerial(s, i); }
+    const c = (await classics()).find((x) => x.src === src);
+    if (c) return playClassic(c);
+  }
+  return openPlayer(r.source, { title: r.title, poster: r.poster, itemHref: r.href, fallback: r.source?.youtube ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(r.source.youtube) : undefined });
+}
+function playSerial(s, i) {
+  const e = s.episodes[i], next = s.episodes[i + 1];
+  storage.set('np:serial:' + s.serialId, i);
+  return openPlayer({ src: e.src }, { title: `${s.title}: cap. ${e.n}, ${e.title}`, poster: s.poster, itemHref: s.href, fallback: 'https://archive.org/details/' + e.id,
+    next: next ? { label: `Próximo: capítulo ${next.n}`, run: () => playSerial(s, i + 1) } : null });
+}
+const playClassic = (it) => openPlayer({ src: it.src }, { title: it.title, poster: it.poster, itemHref: it.href, fallback: 'https://archive.org/details/' + it.archiveId });
 
 function liveChannelsRow(list) {
   if (!list.length) return '';
@@ -179,14 +196,7 @@ export async function serial(el, id) {
     <section class="sect"><div class="eph"><h2>Capítulos</h2></div><div class="eps">${s.episodes.map((e, i) => `<button class="ep playable" data-ep="${i}">
       <div class="still"><span>${e.n}</span></div><div><h3>${e.n}. ${esc(e.title)}</h3><p class="facts">${e.minutes} min · ▶ Assistir aqui</p></div></button>`).join('')}</div></section>`;
   after(el);
-  const play = (i) => {
-    const e = s.episodes[i];
-    localStorage.setItem('np:serial:' + s.serialId, String(i));
-    const next = s.episodes[i + 1];
-    openPlayer({ src: e.src }, { title: `${s.title}: cap. ${e.n}, ${e.title}`, poster: s.poster, itemHref: s.href, fallback: 'https://archive.org/details/' + e.id,
-      next: next ? { label: `Próximo: capítulo ${next.n}`, run: () => play(i + 1) } : null });
-  };
-  el.querySelectorAll('[data-ep]').forEach((b) => b.onclick = () => play(+b.dataset.ep));
+  el.querySelectorAll('[data-ep]').forEach((b) => b.onclick = () => playSerial(s, +b.dataset.ep));
 }
 
 export async function classic(el, id) {
@@ -204,7 +214,7 @@ export async function classic(el, id) {
     </div></div></div>
     ${shelf('Mais filmes em domínio público', (await classics()).filter((c) => c.id !== it.id), { more: '#/dominio-publico' })}`;
   after(el);
-  $('#play', el).onclick = () => openPlayer({ src: it.src }, { title: it.title, poster: it.poster, itemHref: it.href, fallback: 'https://archive.org/details/' + it.archiveId });
+  $('#play', el).onclick = () => playClassic(it);
 }
 
 function renderHero(box, items) {
@@ -294,7 +304,7 @@ export async function movies(el, sub) {
     body.innerHTML = `<div id="m-feat"></div>` + loading(3);
     const feat = await featuredMovies().catch(() => []);
     const parts = await Promise.all(MOVIE_SHELVES.map((d) => movieShelf(d).then((r) => shelf(d.title, r.items, { id: 's-' + d.id, more: '#/filmes/' + d.id })).catch(() => '')));
-    body.innerHTML = shelf('Destaques: grandes lançamentos', feat, { note: 'Vingadores: Doutor Destino, Duna: Parte Três e mais' }) + shelf('Domínio público: assista aqui, grátis', await classics(), { note: 'Clássicos lançados até 1955', more: '#/dominio-publico' }) + parts.join('');
+    body.innerHTML = shelf('Destaques: grandes lançamentos', feat, { note: 'Vingadores: Doutor Destino, Duna: Parte Três e mais' }) + shelf('Domínio público: assista aqui, grátis', await classics(), { note: 'Clássicos lançados até 1955', more: '#/dominio-publico' }) + (parts.some(Boolean) ? parts.join('') : empty('Não foi possível consultar o catálogo de filmes agora. Tente de novo em alguns minutos.'));
     after(body);
   };
   $$('.chip', el).forEach((c) => c.onclick = () => { st.cat = c.dataset.cat; history.replaceState(null, '', '#/filmes' + (st.cat ? '/' + st.cat : '')); draw(); });
@@ -314,7 +324,7 @@ export async function movies(el, sub) {
 
 /* ===================== FICHA DO FILME ===================== */
 export async function movie(el, id) {
-  if (!tmdb.enabled()) { el.innerHTML = keyBox('filmes'); return; }
+  if (!tmdb.enabled()) { el.innerHTML = empty('O catálogo de filmes está temporariamente indisponível. Os clássicos em domínio público continuam funcionando.', '<a class="btn gold" href="#/dominio-publico">Ver filmes para assistir aqui</a>'); return; }
   el.innerHTML = `<div class="detail skel"></div>`;
   let m;
   try { m = await movieDetails(id); } catch { el.innerHTML = errorBox('Não foi possível carregar este filme.'); return; }
@@ -323,7 +333,8 @@ export async function movie(el, id) {
   const blocked = (a.cert && !certAllowed(a.cert)) || (m.genres || []).some((g) => CONFIG.blockedMovieGenres.includes(g.id));
   const item = movieItem({ ...m, genre_ids: (m.genres || []).map((g) => g.id) });
   const vids = (m.videos?.results || []).filter((v) => v.site === 'YouTube' && /Trailer|Teaser/.test(v.type));
-  const trailer = vids.find((v) => v.iso_639_1 === 'pt') || vids[0] || (await officialTrailer(m.title, m.original_title));
+  // Título acima da classificação permitida: nem o trailer é oferecido
+  const trailer = blocked ? null : vids.find((v) => v.iso_639_1 === 'pt') || vids[0] || (await officialTrailer(m.title, m.original_title));
   const wp = a.providers;
   const prov = (list, label) => list?.length ? `<div class="prov"><span>${label}</span>${list.map((p) => `<span class="pv" title="${esc(p.provider_name)}">${p.logo_path ? `<img src="${tmdb.img(p.logo_path, 'w92')}" alt="">` : ''}${esc(p.provider_name)}</span>`).join('')}</div>` : '';
   let actions = '';
@@ -501,6 +512,7 @@ export async function serie(el, id) {
   } catch { el.innerHTML = errorBox('Não foi possível carregar esta série.'); return; }
   if (!d.trailer) d.trailer = await officialTrailer(d.title).catch(() => null);
   const blocked = d.blockedGenre || (d.cert && !certAllowed(d.cert));
+  if (blocked) d.trailer = null; // título acima da classificação permitida: nem o trailer é oferecido
   const wp = d.providers || {};
   const firstProv = wp.free?.[0] || wp.ads?.[0] || wp.flatrate?.[0] || wp.rent?.[0] || wp.buy?.[0];
   const state = wp.free?.length || wp.ads?.length ? 'free' : wp.flatrate?.length ? 'sub' : wp.rent?.length || wp.buy?.length ? 'rent' : 'unknown';
@@ -602,7 +614,7 @@ export async function channel(el, id) {
   el.innerHTML = `<div class="chhead" style="--c:${esc(ch.color)}"><span class="clogo big">${esc(ch.name)}</span>
     <div><h1>${esc(ch.name)}</h1><p class="facts">${esc(data.categories.find((c) => c.id === ch.cat)?.name || '')} · ${ch.free ? 'Sinal gratuito' : 'Requer assinatura'}</p>
     <p>Transmissão oficial: ${esc(ch.via)}</p>
-    <div class="acts">${liveOk(ch.youtube) ? `<button class="btn gold" data-live="${esc(ch.youtube)}" data-title="${esc(ch.name)}" data-url="${esc(ch.url)}">▶ Assistir ao vivo aqui</button><a class="btn ghost" href="${esc(ch.url)}" target="_blank" rel="noopener">Site oficial</a>` : `<a class="btn gold" href="${esc(ch.url)}" target="_blank" rel="noopener">▶ Assistir na transmissão oficial</a>`}<a class="btn ghost" href="#/tv">Voltar à grade</a></div></div></div>
+    <div class="acts">${liveOk(ch.youtube) ? `<button class="btn gold" data-live="${esc(ch.youtube)}" data-title="${esc(ch.name)}" data-url="${esc(ch.url)}">▶ Assistir ao vivo aqui</button><a class="btn ghost" href="${esc(ch.url)}" target="_blank" rel="noopener">Site oficial</a>` : `<a class="btn gold" href="${esc(ch.url)}" target="_blank" rel="noopener">↗ Ver no site oficial (abre fora do app)</a>`}<a class="btn ghost" href="#/tv">Voltar à grade</a></div></div></div>
     <section class="sect"><h2>Programação de hoje</h2><div id="prog"><p class="muted">Carregando programação…</p></div></section>`;
   const [today, tomorrow] = await Promise.all([brSchedule(todayBR()), brSchedule(ymdBR(1))]).catch(() => [[], []]);
   const list = [...(today || []), ...(tomorrow || [])].filter((ep) => ch.tvmaze.some((n) => (ep.show?.network?.name || '').toLowerCase() === n.toLowerCase())).sort((a, b) => a.airstamp.localeCompare(b.airstamp));
@@ -634,9 +646,11 @@ export function gameCard(e) {
     </footer>
   </article>`;
 }
+let pendingLeague = ''; // campeonato escolhido na aba Campeonatos
 export async function sports(el, sub) {
   const tab = SPORT_TABS.some(([k]) => k === sub) ? sub : 'aovivo';
-  const st = { group: '', league: '' };
+  const st = { group: '', league: pendingLeague };
+  pendingLeague = '';
   el.innerHTML = pageHead('Esportes', 'Placares e agenda em horário de Brasília, atualizados automaticamente', `<span class="upd" id="sp-upd"></span>`) + `
     <nav class="tabs">${SPORT_TABS.map(([k, t]) => `<a class="tab${k === tab ? ' on' : ''}" href="#/esportes/${k}">${k === 'aovivo' ? '<span class="dot-live"></span>' : ''}${t}</a>`).join('')}</nav>
     <div class="filters"><div class="chips">${[{ id: '', name: 'Todos' }, ...LEAGUE_GROUPS].map((g) => `<button class="chip" data-g="${g.id}">${esc(g.name)}</button>`).join('')}</div>
@@ -646,7 +660,8 @@ export async function sports(el, sub) {
     <div id="sp-body">${loading(1)}</div>`;
   const body = $('#sp-body', el);
   let events = [];
-  const range = { aovivo: [0, 0], hoje: [0, 0], amanha: [1, 1], proximos: [1, 10], resultados: [-4, 0], campeonatos: [-4, 10] }[tab];
+  // De madrugada, um jogo que começou ontem às 23h ainda pode estar em andamento
+  const range = { aovivo: [+fmtDate(new Date(), { hour: 'numeric', hourCycle: 'h23' }).replace(/\D/g, '') < 6 ? -1 : 0, 0], hoje: [0, 0], amanha: [1, 1], proximos: [1, 10], resultados: [-4, 0], campeonatos: [-4, 10] }[tab];
   const fetchAll = async () => {
     const mins = tab === 'aovivo' || tab === 'hoje' ? CONFIG.cacheMinutes.sports : CONFIG.cacheMinutes.sportsLong;
     const all = LEAGUE_GROUPS.flatMap((g) => g.leagues.map((l) => ({ ...l, group: g.id })));
@@ -673,7 +688,7 @@ export async function sports(el, sub) {
         return `<div class="league"><b>${esc(l.name)}</b><small>${evs.length ? `${evs.length} jogos entre ${fmtDate(ymdBR(-4), { day: '2-digit', month: 'short' })} e ${fmtDate(ymdBR(10), { day: '2-digit', month: 'short' })}` : 'Sem jogos nos próximos dias'}${live ? ` · <span class="gold">${live} ao vivo</span>` : ''}</small>
         <div class="acts"><button class="btn sm" data-lg="${l.code}">Ver jogos</button><a class="btn sm ghost" href="${esc(l.official)}" target="_blank" rel="noopener">Site oficial</a></div></div>`;
       }).join('')}</div></section>`).join('');
-      $$('[data-lg]', body).forEach((b) => b.onclick = () => { location.hash = '#/esportes/proximos'; setTimeout(() => { const s = $('#sp-lg'); if (s) { s.value = b.dataset.lg; s.dispatchEvent(new Event('change')); } }, 400); });
+      $$('[data-lg]', body).forEach((b) => b.onclick = () => { pendingLeague = b.dataset.lg; location.hash = '#/esportes/proximos'; });
       return;
     }
     if (!list.length) {
@@ -687,9 +702,11 @@ export async function sports(el, sub) {
       + `<p class="src">Placares e agenda: ESPN. Transmissões listadas pela fonte podem variar por país; confirme no canal oficial do campeonato.</p>`;
   };
   $$('.chip', el).forEach((c) => c.onclick = () => { st.group = c.dataset.g; draw(); });
+  $('#sp-lg', el).value = st.league;
   $('#sp-lg', el).onchange = (e) => { st.league = e.target.value; draw(); };
   $('#sp-q', el).oninput = draw;
   try { await fetchAll(); draw(); } catch { body.innerHTML = errorBox('Não foi possível carregar os jogos.'); }
+  if (!body.isConnected) return; // já saiu da página: não deixar o relógio ligado
   if (['aovivo', 'hoje'].includes(tab)) liveTimer = setInterval(async () => { await fetchAll().catch(() => {}); draw(); }, 60000);
 }
 
@@ -772,18 +789,18 @@ export async function search(el, q) {
     evs.length ? `<h2 class="gtitle">Jogos</h2><div class="ggrid">${evs.slice(0, 24).map(gameCard).join('')}</div>` : '',
   ].join('');
   if (!qBody.isConnected) return;
-  qBody.innerHTML = html || empty('Nada encontrado para essa busca.' + (tmdb.enabled() ? '' : ' (Filmes só aparecem com a chave do TMDB configurada.)'));
+  qBody.innerHTML = html || empty('Nada encontrado para essa busca.' + (tmdb.enabled() ? '' : ' O catálogo de filmes está temporariamente indisponível.'));
   after(el);
 }
 
 /* ===================== CONFIGURAÇÕES ===================== */
 export function settings(el) {
-  const k = getSetting('tmdbKey') || '';
+  const k = storage.get('np:settings', {}).tmdbKey || '';
   el.innerHTML = pageHead('Configurações', 'Fontes de dados e curadoria familiar', '<a class="btn" href="#/teste-player">Teste do player</a>') + `
   <form class="form" id="cfg">
     <label>Chave da API do TMDB (v3 ou token de leitura v4)
       <input type="password" id="cfg-key" value="${esc(k)}" placeholder="Cole sua chave aqui" autocomplete="off"></label>
-    <p class="muted">${CONFIG.tmdbKey ? 'O site já tem uma chave configurada para todos os visitantes. Preencha aqui só para usar outra chave neste aparelho.' : 'Gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>. Fica salva só neste navegador. Para valer para todos os visitantes, cadastre a chave no GitHub (veja o README).'}</p>
+    <p class="muted">${tmdb.enabled() && !k ? 'O catálogo de filmes já está ativo para todos os visitantes, sem expor a chave. Preencha aqui só para usar outra chave neste aparelho.' : 'Gratuita em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>. Fica salva só neste navegador. Para valer para todos os visitantes, cadastre a chave no GitHub (veja o README).'}</p>
     <label>Classificação indicativa máxima (curadoria familiar)
       <select id="cfg-cert">${['L', '10', '12', '14', '16', '18'].map((c) => `<option${c === getSetting('maxCertification') ? ' selected' : ''}${ageCap() && ['L', '10', '12', '14', '16', '18'].indexOf(c) > ['L', '10', '12', '14', '16', '18'].indexOf(ageCap()) ? ' disabled' : ''}>${c}</option>`).join('')}</select></label>
     ${ageCap() ? `<p class="muted">Limitado pela faixa etária informada pela Google Play (até ${ageCap()}). Detalhes em Perfil.</p>` : ''}
@@ -803,7 +820,7 @@ export function settings(el) {
     setSetting('tmdbKey', $('#cfg-key', el).value.trim());
     setSetting('maxCertification', $('#cfg-cert', el).value);
     const s = $('#cfg-status', el);
-    if (!tmdb.enabled()) { s.innerHTML = '<p class="muted">Salvo. Sem chave do TMDB, filmes ficam desativados.</p>'; return; }
+    if (!tmdb.key()) { s.innerHTML = `<p class="muted">Salvo. ${tmdb.enabled() ? 'O catálogo de filmes do site continua ativo.' : 'Sem chave do TMDB, filmes ficam desativados.'}</p>`; return; }
     s.innerHTML = '<p class="muted">Testando a chave…</p>';
     try { await tmdb.get('configuration', {}, 0); s.innerHTML = '<p class="ok">Chave válida. Catálogo de filmes ativado.</p>'; toast('Configurações salvas'); }
     catch { s.innerHTML = '<p class="err">A chave não foi aceita pelo TMDB. Confira e tente de novo.</p>'; }

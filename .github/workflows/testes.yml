@@ -1,0 +1,19 @@
+name: Testes
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { teste: [e2e, regressoes, player-test] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock playwright
+      - run: node tests/${{ matrix.teste }}.mjs
+        env: { CHROME: /usr/bin/google-chrome }

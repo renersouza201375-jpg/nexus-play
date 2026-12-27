@@ -33,17 +33,22 @@ async function netflix() {
 async function seriesCache() {
   const seeds = JSON.parse(await fs.readFile(out('seeds.json'), 'utf8'));
   const titles = [...new Set(Object.values(seeds.series).flat())];
+  let old = {};
+  try { old = JSON.parse(await fs.readFile(out('series-cache.json'), 'utf8')).shows || {}; } catch {}
   const shows = {};
+  let ok = 0;
   for (const t of titles) {
     try {
       const r = await fetch('https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(t) + '&embed=nextepisode');
-      if (r.ok) shows[t] = await r.json();
+      if (r.ok) { shows[t] = await r.json(); ok++; }
       else console.warn('TVmaze sem resultado para', t, r.status);
     } catch (e) { console.warn('TVmaze falhou para', t, e.message); }
+    if (!shows[t] && old[t]) shows[t] = old[t]; // a fonte falhou: mantém o último dado bom
     await sleep(600); // respeita o limite de 20 chamadas a cada 10 s
   }
+  if (!ok) { console.warn('TVmaze não respondeu; mantendo o arquivo atual.'); return; }
   await fs.writeFile(out('series-cache.json'), JSON.stringify({ updated: new Date().toISOString(), source: 'TVmaze', shows }) + '\n');
-  console.log(`Séries da curadoria: ${Object.keys(shows).length}/${titles.length} atualizadas.`);
+  console.log(`Séries da curadoria: ${ok}/${titles.length} atualizadas.`);
 }
 
 await netflix();

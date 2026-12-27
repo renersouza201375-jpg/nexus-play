@@ -367,3 +367,9 @@ html.tv .row .live-tile{width:clamp(300px,20vw,420px)}
 .dlog{background:#0d0d10;border:1px solid #2a2a30;border-radius:8px;padding:10px;max-height:220px;overflow:auto;font-size:12px;white-space:pre-wrap}
 .dres li.skip b{color:#bdb7a6}
 .game .gfree{margin:6px 0 0}
+
+/* Correções da auditoria de 12/2026 */
+[hidden]{display:none!important}                 /* o botão "Áudio" aparecia mesmo sem outra faixa de áudio */
+.game header .lg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game header .tag{flex:none}
+.page>.stnote{padding-inline:var(--pad)}

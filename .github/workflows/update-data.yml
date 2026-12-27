@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write      # pedir a publicação do site
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -13,9 +14,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node scripts/update-data.mjs
-      - name: Salvar dados novos
+      - name: Salvar dados novos e publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "nexus-play-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data/
-          git diff --cached --quiet || (git commit -m "Atualiza dados (Top 10 Netflix, séries)" && git push)
+          git diff --cached --quiet || (git commit -m "Atualiza dados (Top 10 Netflix, séries)" && git pull --rebase && git push)
+          gh workflow run pages.yml --ref main   # também renova o catálogo de filmes

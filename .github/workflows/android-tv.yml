@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['android-tv/**', '.github/workflows/android-tv.yml', 'js/**', 'css/**', 'index.html', 'data/**', 'media/**']
+  pull_request:            # confere se o app compila antes de publicar (não gera link de download)
+    paths: ['android-tv/**', '.github/workflows/android-tv.yml']
 permissions:
   contents: write
 jobs:

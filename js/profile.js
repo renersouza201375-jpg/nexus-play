@@ -3,6 +3,7 @@
 // celular e TV exige um backend de contas (ver README, seção "Contas").
 import { $, $$, esc, storage, toast, setSetting, getSetting, empty, ageCap, ageSignal, CERTS as CERT_LIST } from './core.js';
 import { resume } from './player.js';
+import { resumePlay } from './pages.js';
 
 const CERTS = ['L', '10', '12', '14', '16', '18'];
 async function hash(pin) {
@@ -86,6 +87,6 @@ export const profiles = {
     };
     $('#p-nopin', el)?.addEventListener('click', () => this.gate(() => { storage.del('np:pin'); toast('PIN removido'); this.page(el); }));
     $('#p-del', el)?.addEventListener('click', () => { this.save(this.list().filter((p) => p.id !== cur.id)); this.use(this.list()[0].id); this.page(el); });
-    $$('[data-r]', el).forEach((b) => b.onclick = () => { const r = resume.get(b.dataset.r); if (r) import('./player.js').then((m) => m.openPlayer(r.source, { title: r.title, poster: r.poster })); });
+    $$('[data-r]', el).forEach((b) => b.onclick = () => { const r = resume.get(b.dataset.r); if (r) resumePlay(r); });
   },
 };
