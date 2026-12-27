@@ -146,8 +146,16 @@ await scene('Google Cast bloqueado', { noSdk: true }, async (p) => {
 await scene('Firefox', { ua: 'Mozilla/5.0 (Android 14; Mobile; rv:130.0) Gecko/130.0 Firefox/130.0' }, async (p, st) => {
   await open(p); await playing(p); await p.click(cast); await toast(p, 'Google Chrome'); ok('Outro navegador: orienta a usar o Chrome', !st.sdk);
 });
-await scene('App antigo', { init: () => { window.NexusAndroid = {}; } }, async (p) => {
-  await open(p); await playing(p); await p.click(cast); await toast(p, 'Atualize o app'); ok('App Android antigo: pede para atualizar', true);
+for (const [nome, ponte, texto, botao] of [['App antigo', () => { window.NexusAndroid = { isApp: () => true }; }, 'versão antiga', /nexus-play-tv\.apk$/], ['App novo sem WebView', () => { window.NexusAndroid = { isApp: () => true, canPickFiles: () => true }; }, 'WebView', /play\.google\.com/]]) await scene(nome, { init: ponte }, async (p) => {
+  await open(p, TESTE, {}, { itemHref: '#/classico/Sintel' }); await playing(p); await p.click(cast); await p.waitForSelector('.pl-menu'); await shot(p, '6-' + nome);
+  const t = await p.locator('.pl-menu').textContent(), l = await p.locator('.pl-menu a').evaluateAll((a) => a.map((x) => x.href));
+  ok(`${nome}: diz o motivo certo e oferece a solução`, t.includes(texto) && botao.test(l[1]), t);
+  // MainActivity.isInternal() prende no app tudo o que começa com o endereço do site: este link precisa escapar
+  ok(`${nome}: o vídeo pode ser aberto no navegador`, l[0].endsWith('/nexus-play?navegador=1#/classico/Sintel') && !l[0].startsWith('https://renersouza201375-jpg.github.io/nexus-play/'), l[0]);
+});
+await scene('App antigo, perfil infantil', { init: () => { window.NexusAndroid = {}; localStorage.setItem('np:profiles', JSON.stringify([{ id: 'p1', name: 'Bia', kids: true }])); } }, async (p) => {
+  await open(p, TESTE, {}, { cert: 'L' }); await playing(p); await p.click(cast); await p.waitForSelector('.pl-menu');
+  ok('Perfil infantil: não ganha atalho para sair do app', !(await p.locator('.pl-menu a').count()) && /adulto/.test(await p.locator('.pl-menu').textContent()));
 });
 await scene('App Android', { init: APP }, async (p, st) => {
   await open(p); await playing(p); await p.click(cast); await msg(p, 'Tocando na TV: TV do Quarto');

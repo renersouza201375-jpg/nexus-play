@@ -124,9 +124,18 @@ const PICK_ERRORS = {
   timeout: 'A TV não respondeu. Confira se ela está ligada e na mesma rede Wi-Fi.',
   other: 'Não foi possível conectar à TV. Tente de novo.',
 };
+/**
+ * Dentro do app Android sem a ponte de envio: diz por quê. null = não é o caso.
+ * 'antigo': o app instalado é anterior ao envio para a TV (canPickFiles existe da 1.0.5 em diante).
+ * 'webview': o app é novo, mas o WebView deste celular não oferece a ponte.
+ */
+export const appProblem = () => (!window.NexusAndroid || native ? null : typeof window.NexusAndroid.canPickFiles === 'function' ? 'webview' : 'antigo');
+/** Endereço que o app Android (de qualquer versão) abre no navegador: sem a barra final, ele não o reconhece como página interna. */
+export const browserUrl = (href) => CONFIG.siteUrl.replace(/\/$/, '') + '?navegador=1' + (/^#\//.test(href || '') ? href : '');
+
 /** Abre a lista de TVs. Devolve true se conectou; se não, explica o motivo (menos quando a pessoa só cancelou). */
 export async function pickTV() {
-  if (!way) { toast(window.NexusAndroid ? 'Atualize o app Nexus Play para enviar para a TV' : 'Para enviar para a TV, abra o Nexus Play no Google Chrome'); return false; }
+  if (!way) { toast('Para enviar para a TV, abra o Nexus Play no Google Chrome'); return false; }
   if (!(await way.ready())) { toast(native ? 'Este celular não tem os serviços do Google usados para enviar para a TV' : 'Este navegador não conseguiu ligar o envio para a TV. Use o Google Chrome'); return false; }
   if (tv.connected) return true;
   try { await way.pick(); } catch (e) { if (e.message !== 'cancel') toast(PICK_ERRORS[e.message] || PICK_ERRORS.other); return false; }

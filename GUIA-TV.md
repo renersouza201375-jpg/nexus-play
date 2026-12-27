@@ -25,6 +25,8 @@ No player, o botão **Enviar para a TV** manda o vídeo do celular ou do computa
 | App Android do Nexus Play no celular | Android TV, Google TV e Chromecast. O celular precisa dos serviços do Google |
 | iPhone e iPad | Só TVs com AirPlay |
 
+Se o app do celular disser que a versão é antiga: o app do celular e o da TV são instalações separadas. Baixe o APK de novo **no celular** e abra o arquivo mais recente dos Downloads (o Android dá nomes como `nexus-play-tv (1).apk` às cópias novas).
+
 Limites: trailers e canais do YouTube são enviados pelo app do YouTube; as legendas ainda não vão para a TV; a maioria dos Fire TV não recebe pelo Google Cast. Ainda não testado em aparelhos reais: os testes automáticos (`tests/tv-test.mjs`) usam uma TV simulada.
 
 ## Faixa etária da Google Play (ECA Digital)

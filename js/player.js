@@ -3,8 +3,9 @@
 import { $, $$, esc, storage, mine, toast, history, kids, kidsOk, certAllowed } from './core.js';
 import { usableSources, providerOf, formatOf, formatName, health, classify, investigate, PROBLEMS } from './fontes.js';
 import { attach, toVtt } from './motores.js';
+import { CONFIG } from './config.js';
 import { canWatch } from './planos.js';
-import { tv, tvControl, tvName, showButton, prepare, pickTV, sendToTV, airplay, publicUrl, refreshBar, castIcon } from './transmitir.js';
+import { tv, tvControl, tvName, showButton, prepare, pickTV, sendToTV, airplay, appProblem, browserUrl, publicUrl, refreshBar, castIcon } from './transmitir.js';
 
 let ytReady;
 function loadYT() {
@@ -168,6 +169,12 @@ export async function openPlayer(source, meta = {}) {
   const tvMenu = async () => {
     if (source.youtube || live) return pickMenu('Enviar para a TV', [], `<p>Este vídeo é do YouTube, que só pode ser enviado pelo aplicativo dele. Abra o vídeo lá e toque no ícone ${castIcon} de transmitir.</p>${fallback ? `<a class="pbtn" href="${esc(fallback)}" target="_blank" rel="noopener">${/youtube\.com|youtu\.be/.test(fallback) ? 'Abrir no YouTube' : 'Abrir no site oficial'}</a>` : ''}`);
     if (!castHere) return;
+    // No perfil infantil não há atalho para o navegador, onde os limites do perfil não valem.
+    // App Android sem envio: explica o motivo certo e oferece o caminho que funciona já, pelo navegador
+    const bad = appProblem(), link = (href, t) => `<a class="pbtn" href="${esc(href)}" target="_blank" rel="noopener">${t}</a>`;
+    if (bad) return pickMenu('Enviar para a TV', [], `<p>${bad === 'antigo'
+      ? 'O Nexus Play instalado <b>neste celular</b> ainda é uma versão antiga, sem o envio. Atualizar o app da TV não atualiza o do celular.'
+      : 'O app está atualizado, mas um componente do Android neste celular, o <b>WebView</b>, não liberou o envio.'}</p>${kids() ? '<p>Peça a um adulto para resolver isso no perfil dele.</p>' : `<p>Para enviar agora, abra este vídeo no Google Chrome e toque lá em <b>Enviar para a TV</b>.</p>${link(browserUrl(meta.itemHref), 'Abrir no navegador')}${bad === 'antigo' ? link(CONFIG.apkUrl, 'Baixar o app novo') : link('https://play.google.com/store/apps/details?id=com.google.android.webview', 'Atualizar o WebView')}`}`);
     if (box.classList.contains('on-tv')) return pickMenu('Na TV: ' + tvName(), [{ label: 'Continuar neste aparelho', run: () => castHere.back() }, { label: 'Parar na TV', run: () => { castHere.leave(); tvControl.stop(); close(); } }]);
     const vv = $('video', box);
     if (airplay(vv)) return vv.webkitShowPlaybackTargetPicker();
