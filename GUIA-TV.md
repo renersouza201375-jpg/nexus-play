@@ -10,6 +10,23 @@
 - Canais e títulos de plataformas pagas abrem o app ou site oficial (Globoplay, Netflix, Disney+…). Nada é retransmitido.
 - Minha lista, Continuar assistindo (para tudo o que toca dentro do Nexus Play), perfis e controle parental por PIN.
 
+## Enviar do celular para a TV
+
+No player, o botão **Enviar para a TV** manda o vídeo do celular ou do computador para a TV e transforma o aparelho em controle remoto. A TV baixa o vídeo direto da fonte autorizada e não precisa ter o Nexus Play instalado.
+
+1. Ligue a TV e deixe o celular na mesma rede Wi-Fi que ela.
+2. Abra o Nexus Play no Google Chrome ou no app Android (versão 1.0.4 ou mais nova) e comece um vídeo.
+3. Toque em **Enviar para a TV**, no alto da tela, e escolha a TV.
+4. Para voltar ao celular, toque em **Na TV: (nome)** e em **Continuar neste aparelho**.
+
+| Aparelho de origem | Funciona com |
+|---|---|
+| Chrome no Android e no computador | Android TV, Google TV e Chromecast (Google Cast) |
+| App Android do Nexus Play no celular | Android TV, Google TV e Chromecast. O celular precisa dos serviços do Google |
+| iPhone e iPad | Só TVs com AirPlay |
+
+Limites: trailers e canais do YouTube são enviados pelo app do YouTube; as legendas ainda não vão para a TV; a maioria dos Fire TV não recebe pelo Google Cast. Ainda não testado em aparelhos reais: os testes automáticos (`tests/tv-test.mjs`) usam uma TV simulada.
+
 ## Faixa etária da Google Play (ECA Digital)
 
 O app Android consulta a faixa etária da conta Google pela API oficial Play Age Signals (versão 0.0.6) sempre que abre. Com a resposta, o Nexus Play limita a classificação indicativa em todos os perfis do aparelho:
@@ -78,5 +95,6 @@ O build copia o app web para dentro do APK, então ele funciona mesmo sem hosped
 - [ ] Trailer abre em tela cheia; botões do player respondem ao controle; Voltar fecha.
 - [ ] Botão "Assistir" abre o app oficial instalado (Netflix, Globoplay, Disney+…).
 - [ ] Esportes atualiza placar ao vivo sozinho.
+- [ ] No celular, Enviar para a TV mostra a TV na lista, o filme toca nela e pausar, avançar e volume respondem.
 - [ ] Sem internet: aparece a tela "Sem conexão" e Tentar novamente funciona.
 - [ ] Instalado pela Google Play (teste interno) com uma conta supervisionada de menor: Perfil mostra a faixa etária e filmes acima do limite somem.
