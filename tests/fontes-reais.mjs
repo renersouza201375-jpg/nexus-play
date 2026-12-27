@@ -34,14 +34,23 @@ if (only.length) list = list.filter((x) => only.includes(x.id));
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 const bad = [];
 // Velocidade do servidor (até 6 MB ou 15 s do meio do arquivo) comparada com o que o filme gasta para não travar
+async function rate(url) {
+  const h = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(15000) }), size = +h.headers.get('content-length'), from = Math.floor(size / 2);
+  const t = Date.now(), r = await fetch(url, { headers: { range: `bytes=${from}-${Math.min(size - 1, from + 6e6)}`, origin: 'http://localhost' }, signal: AbortSignal.timeout(20000) }); let n = 0;
+  for await (const c of r.body) { n += c.length; if (Date.now() - t > 15000) break; }
+  return { size, mbps: n * 8 / 1e6 / ((Date.now() - t) / 1000), host: new URL(r.url).host, cors: r.headers.get('access-control-allow-origin') };
+}
 async function speed({ url, s }) {
   if (!/archive\.org/.test(url)) return '';
   try {
-    const h = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(15000) }), size = +h.headers.get('content-length'), from = Math.floor(size / 2);
-    const t = Date.now(), r = await fetch(url, { headers: { range: `bytes=${from}-${Math.min(size - 1, from + 6e6)}` }, signal: AbortSignal.timeout(20000) }); let n = 0, first = 0;
-    for await (const c of r.body) { first ||= Date.now(); n += c.length; if (Date.now() - t > 15000) break; }
-    const got = n * 8 / 1e6 / ((Date.now() - t) / 1000), need = size * 8 / 1e6 / s;
-    return `, servidor ${got.toFixed(1)} Mbps (resposta em ${first - t} ms), filme pede ${need.toFixed(1)}${got < need * 1.5 ? ' LENTO' : ''}`;
+    const a = await rate(url), need = a.size * 8 / 1e6 / s, slow = a.mbps < need * 2;
+    let out = `, ${a.host} ${a.mbps.toFixed(1)} Mbps, filme pede ${need.toFixed(1)}${slow ? ' LENTO' : ''}`;
+    if (slow) { // a cópia do acervo em outro servidor é mais rápida?
+      const [, id, file] = /\/(?:download|items)\/([^/]+)\/(.+)$/.exec(url), m = await (await fetch('https://archive.org/metadata/' + id, { signal: AbortSignal.timeout(15000) })).json();
+      for (const x of m.alternate_locations?.workable || []) { const b = await rate(`https://${x.server}${x.dir}/${file}`).catch((e) => ({ mbps: 0, host: x.server, cors: e.message })); out += ` | cópia ${b.host} ${b.mbps.toFixed(1)} Mbps cors=${b.cors}`; }
+      const again = await rate(url); out += ` | de novo ${again.host} ${again.mbps.toFixed(1)} cors=${again.cors}`;
+    }
+    return out;
   } catch (e) { return ', velocidade não medida: ' + e.message; }
 }
 async function play(x) {
