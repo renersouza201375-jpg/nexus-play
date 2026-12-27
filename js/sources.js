@@ -598,7 +598,7 @@ const LANGS = { pt: 'Português', en: 'Inglês' };
 export const archiveChecked = () => archiveFile().then((d) => d.updated || '');
 /** Fonte para o player: a melhor qualidade primeiro e as outras como alternativa. Em conexão lenta ou com economia de dados, a menor primeiro. */
 export function archiveSource(id, file, info) {
-  const own = (info?.own || []).map((t) => ({ src: 'data/legendas/' + encodeURIComponent(t.file), lang: t.lang, label: LANGS[t.lang] + (t.auto ? ' (tradução automática)' : '') }));
+  const own = (info?.own || []).map((t) => ({ src: 'data/legendas/' + encodeURIComponent(t.file), lang: t.lang, label: LANGS[t.lang] + (t.auto ? (t.lang === 'pt' ? ' (tradução automática)' : ' (automática)') : '') }));
   // A automática do acervo só entra no idioma que ainda não tem legenda nossa
   const tracks = [...own, ...(info?.subs || []).filter((t) => !own.some((o) => o.lang === t.lang)).map((t) => ({ src: `https://archive.org/cors/${encodeURIComponent(id)}/${encodeURIComponent(t.file)}`, lang: t.lang, label: 'Inglês (automática)' }))];
   const list = (info?.versions || [{ file }]).map((v) => ({ src: download(id, v.file), quality: v.h || undefined, tracks, auth: authText(info) }));

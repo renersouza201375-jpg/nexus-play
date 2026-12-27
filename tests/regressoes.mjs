@@ -45,6 +45,8 @@ fs.rmSync(path.join(root, 'data/sports'), { recursive: true });
 info.items.oliver_twist = { ok: false, why: 'O acervo retirou este vídeo do ar.' };
 info.items.captain_america_ep2 = { ok: false, why: 'O acervo retirou este vídeo do ar.' };
 fs.writeFileSync(srcFile, JSON.stringify(info));
+// Um filme só com a legenda do acervo, mesmo depois que o robô criar a nossa
+const legFile = path.join(root, 'data/legendas.json'), leg = JSON.parse(fs.readFileSync(legFile, 'utf8')); delete leg.items.his_girl_friday; fs.writeFileSync(legFile, JSON.stringify(leg));
 fs.writeFileSync(path.join(root, 'media/quebrado.mp4'), 'isto não é um vídeo');
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4' };

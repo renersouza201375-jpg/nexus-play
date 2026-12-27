@@ -1,0 +1,59 @@
+name: Criar legendas em português
+# Ouve cada filme em inglês que ainda não tem legenda em português, transcreve, traduz, salva em data/legendas/ e publica.
+# Só faz os que faltam: rodar de novo continua de onde parou.
+on:
+  schedule:
+    - cron: '41 5 * * 1'   # toda segunda, para os filmes novos
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: legendas, cancel-in-progress: false }
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    outputs: { grupos: '${{ steps.l.outputs.grupos }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "grupos=$(python3 scripts/legendas.py lista)" | tee -a "$GITHUB_OUTPUT"
+  fazer:
+    needs: lista
+    if: needs.lista.outputs.grupos != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 14   # sobra máquina para os outros robôs
+      matrix: { grupo: '${{ fromJSON(needs.lista.outputs.grupos) }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+      - run: pip install -q torch==2.16.0 faster-whisper==1.2.1 "transformers==4.57.6" sentencepiece
+      - run: mkdir -p novas && touch novas/.marca && python scripts/legendas.py fazer $GRUPO
+        env: { GRUPO: '${{ matrix.grupo }}' }
+      - if: always()
+        run: find data/legendas -newer novas/.marca -name '*.vtt' -exec cp {} novas/ \;
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'legendas-${{ strategy.job-index }}', path: novas/*.vtt, if-no-files-found: ignore, retention-days: 7 }
+  salvar:
+    needs: fazer
+    if: always() && needs.fazer.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'legendas-*', path: data/legendas, merge-multiple: true }
+      - run: python3 scripts/legendas.py indice
+      - name: Salvar e publicar
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git config user.name "nexus-play-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/legendas data/legendas.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Legendas em português para mais filmes" && git pull --rebase && git push
+          gh workflow run pages.yml --ref main
