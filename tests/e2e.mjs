@@ -243,7 +243,7 @@ await Promise.all(Object.entries(DEVICES).map(async ([dname, dev]) => {
     ok('Série: seriado lista os 12 capítulos', (await page.locator('.ep.playable').count()) === 12);
     await page.locator('.ep.playable').nth(2).click(); await page.waitForTimeout(500);
     ok('Série: capítulo escolhido abre no player', (await page.locator('.player video').count()) === 1 && /cap\. 3/.test(await page.locator('.player h3').textContent()));
-    ok('Série: player aponta para o vídeo do capítulo certo', /zorro_rides_again_ep3\/ep3_512kb\.mp4$/.test(await page.locator('.player video').getAttribute('src')));
+    ok('Série: player aponta para o vídeo do capítulo certo', /zorro_rides_again_ep3\/ep3(_512kb)?\.mp4$/.test(await page.locator('.player video').getAttribute('src')));
     await page.click('.player [data-a=back]');
     await page.goto(base + '#/classico/gullivers_travels1939'); await page.waitForTimeout(600);
     ok('Status: clássico mostra DISPONÍVEL PARA ASSISTIR', (await page.locator('.status .st-watch').count()) === 1);

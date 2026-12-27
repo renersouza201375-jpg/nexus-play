@@ -3,8 +3,11 @@
 // que vem dentro do site e do APK, sem depender de serviço pago ou API externa.
 import { $, esc } from './core.js';
 import { openPlayer, playerLog, mediaError } from './player.js';
+import { PROVIDERS, PROBLEMS, formatName, health, checkSource } from './fontes.js';
+import { attach } from './motores.js';
 
 const LOCAL = 'media/teste-player.mp4';
+const STREAMS = [['HLS', 'media/teste-stream/teste.m3u8'], ['DASH', 'media/teste-stream/teste.mpd']]; // 12 s, duas qualidades e legenda, também do projeto
 const REMOTE = 'https://archive.org/download/superman_1941/superman_1941_512kb.mp4'; // domínio público
 const TRAILER = '2Y9Wc_waDNs'; // trailer oficial (canal The Chosen Brasil)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -30,13 +33,23 @@ export function playerTest(el) {
         <button class="btn" id="d-full">Testar tela cheia</button>
         <button class="btn ghost" id="d-app">Abrir o vídeo de teste no player do app</button></div>
       <p class="muted small">Ligue o som: o vídeo de teste tem um tom contínuo (lá, 440 Hz). Vídeo gerado pelo próprio projeto Nexus Play.</p>
+      <div class="acts">${STREAMS.map(([n], i) => `<button class="btn ghost" data-stream="${i}">Abrir teste ${n} no player</button>`).join('')}</div>
       <ol class="dres" id="d-res"></ol>
-      <h2>Registro do player</h2><pre class="dlog" id="d-log">${esc(playerLog.join('\n') || 'Nada registrado ainda.')}</pre>
+      <h2>Fontes de vídeo</h2>
+      <p class="muted small">O player só toca vídeos destas fontes. Qualquer outro endereço é recusado.</p>
+      <div class="fontes">${PROVIDERS.map((p) => `<div class="fonte" data-fonte="${p.id}"><h3>${esc(p.name)} <span class="st"></span></h3><p>${esc(p.content)}</p><p>Formatos: ${esc(p.formats.map(formatName).join(', '))}</p><p>Origem: ${esc(p.origin)}</p><p>Autorização: ${esc(p.auth)}</p></div>`).join('')}</div>
+      <div class="acts"><button class="btn" id="d-fontes">Verificar as fontes agora</button></div>
+      <h2 class="dlogh">Registro do player</h2><pre class="dlog" id="d-log">${esc(playerLog.join('\n') || 'Nada registrado ainda.')}</pre>
     </section>`;
   const res = $('#d-res', el), v = $('#dv', el);
   const row = (id, txt) => { let li = $('#' + id, res); if (!li) { li = document.createElement('li'); li.id = id; res.append(li); } li.className = 'run'; li.innerHTML = `<b>…</b> ${esc(txt)}`; return (ok, detail) => { li.className = ok ? 'ok' : 'fail'; li.innerHTML = `<b>${ok ? '✓' : '✗'}</b> ${esc(txt)}${detail ? ` <small>${esc(detail)}</small>` : ''}`; return ok; }; };
   const wait = (target, ev, ms) => new Promise((r) => { let t; const f = () => { clearTimeout(t); r(true); }; target.addEventListener(ev, f, { once: true }); t = setTimeout(() => { target.removeEventListener(ev, f); r(false); }, ms); });
 
+  // Situação das fontes: o que este aparelho já viu tocar ou falhar, e a verificação feita na hora
+  const setSt = (p, cls, txt) => { const st = $(`[data-fonte=${p.id}] .st`, el); if (st) { st.className = 'st ' + cls; st.textContent = txt; } };
+  for (const p of PROVIDERS) { const h = health.ofProvider(p); setSt(p, h ? (h.ok ? 'ok' : 'fail') : '', !h ? 'Ainda não usada neste aparelho' : h.ok ? 'Tocou na última vez' : 'Falhou na última vez: ' + PROBLEMS[h.kind][0].toLowerCase()); }
+  $('#d-fontes', el).onclick = () => PROVIDERS.forEach(async (p) => { setSt(p, '', 'Verificando…'); const r = await checkSource(p); setSt(p, r.ok ? 'ok' : 'fail', r.ok ? 'Respondeu agora' : PROBLEMS[r.kind][0] + '. ' + (r.detail || PROBLEMS[r.kind][1])); });
+  el.querySelectorAll('[data-stream]').forEach((b) => { const [n, src] = STREAMS[b.dataset.stream]; b.onclick = () => openPlayer({ src }, { title: `Teste ${n} (vídeo do Nexus Play)` }); });
   $('#d-app', el).onclick = () => openPlayer({ src: LOCAL }, { title: 'Teste do player (vídeo do Nexus Play)' });
   $('#d-full', el).onclick = () => {
     const done = row('t-full', '6. Tela cheia');
@@ -91,6 +104,17 @@ export function playerTest(el) {
     const bad = document.createElement('video'); bad.preload = 'auto'; bad.src = 'media/nao-existe.mp4';
     const got = await wait(bad, 'error', 10000);
     results.push(r8(got && bad.error?.code, got ? mediaError(bad.error) : 'nenhum erro foi informado pelo aparelho'));
+    // HLS e DASH, com o mesmo motor do player. Não entram na aprovação: hoje nenhum filme do app depende deles
+    for (const [n, src] of STREAMS) {
+      const rs = row('t-' + n.toLowerCase(), `Extra: ${n} com troca de qualidade`), sv = document.createElement('video'); sv.muted = true; sv.playsInline = true;
+      const r = await new Promise((done) => {
+        const t = setTimeout(() => done([false, 'sem resposta em 20 s']), 20000);
+        const eng = attach(sv, { src }, { ready: () => sv.play().catch(() => {}), change() {}, error: (e) => done([false, e.detail || PROBLEMS[e.kind]?.[0] || 'falhou']) });
+        sv.addEventListener('timeupdate', () => { if (sv.currentTime > 1) { const q = eng.qualities?.() || []; done([true, 'tocando' + (q.length ? ' · qualidades: ' + q.map((x) => x.label).join(', ') : ' pelo próprio aparelho')]); } });
+        sv.stop = () => { clearTimeout(t); eng.destroy(); };
+      });
+      sv.stop(); rs(...r);
+    }
     // Extras: fonte de domínio público e trailer oficial
     const r9 = row('t-remote', 'Extra: filme em domínio público (Internet Archive)');
     const rv = document.createElement('video'); rv.muted = true; rv.preload = 'auto'; rv.src = REMOTE;

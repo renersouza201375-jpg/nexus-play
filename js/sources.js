@@ -343,23 +343,39 @@ export async function brSchedule(date = todayBR()) {
 }
 
 /* ======================= Clássicos em domínio público (Internet Archive) ======================= */
+const download = (id, file) => `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(file)}`;
+// Situação de cada vídeo no acervo (existe? quais qualidades e legendas?), conferida pelo robô scripts/check-sources.mjs
+let scP;
+const archiveInfo = () => (scP ||= fetch('data/sources.json').then((r) => r.json()).then((d) => d.items || {}).catch(() => ({})));
+/** Fonte para o player: a melhor qualidade primeiro e as outras como alternativa. Em conexão lenta ou com economia de dados, a menor primeiro. */
+export function archiveSource(id, file, info) {
+  const tracks = (info?.subs || []).map((t) => ({ src: `https://archive.org/cors/${encodeURIComponent(id)}/${encodeURIComponent(t.file)}`, lang: t.lang, label: 'Inglês (automática)' }));
+  const list = (info?.versions || [{ file }]).map((v) => ({ src: download(id, v.file), quality: v.h || undefined, tracks }));
+  const net = navigator.connection;
+  if (net?.saveData || (net?.downlink && net.downlink < 2)) list.reverse();
+  return { key: download(id, file), ...list[0], alternatives: list.slice(1) };
+}
+// Sem vídeo no acervo: a ficha continua, mas sem PLAY
+const state = (off) => (off ? { avail: 'unknown', platform: 'Fora do ar' } : { avail: 'here', platform: 'Grátis no app' });
 let clP;
-export const classics = () => (clP ||= fetch('data/classics.json').then((r) => r.json()).then((d) => d.films.map(classicItem)).catch(() => []));
-export function classicItem(f) {
+export const classics = () => (clP ||= Promise.all([fetch('data/classics.json').then((r) => r.json()), archiveInfo()]).then(([d, info]) => d.films.map((f) => classicItem(f, info[f.id]))).catch(() => []));
+export function classicItem(f, info) {
+  const off = info?.ok === false ? info.why : '';
   return {
     ...f, id: 'classic-' + f.id, archiveId: f.id, kind: 'classic', title: f.title, year: String(f.year),
-    poster: 'https://archive.org/services/img/' + encodeURIComponent(f.id), avail: 'here', platform: 'Grátis no app',
-    href: '#/classico/' + encodeURIComponent(f.id), src: `https://archive.org/download/${encodeURIComponent(f.id)}/${encodeURIComponent(f.file)}`,
+    poster: 'https://archive.org/services/img/' + encodeURIComponent(f.id), ...state(off), off,
+    href: '#/classico/' + encodeURIComponent(f.id), src: download(f.id, f.file), source: off ? null : archiveSource(f.id, f.file, info),
   };
 }
 /* Seriados em domínio público: cada capítulo é um vídeo completo que toca no app */
 let srP;
-export const serials = () => (srP ||= fetch('data/serials.json').then((r) => r.json()).then((d) => d.serials.map(serialItem)).catch(() => []));
-export function serialItem(s) {
+export const serials = () => (srP ||= Promise.all([fetch('data/serials.json').then((r) => r.json()), archiveInfo()]).then(([d, info]) => d.serials.map((s) => serialItem(s, info))).catch(() => []));
+export function serialItem(s, info = {}) {
+  const episodes = s.episodes.map((e, i) => { const off = info[e.id]?.ok === false ? info[e.id].why : ''; return { ...e, n: i + 1, src: download(e.id, e.file), off, source: off ? null : archiveSource(e.id, e.file, info[e.id]) }; });
   return {
-    ...s, id: 'serial-' + s.id, serialId: s.id, kind: 'serial', title: s.title, year: String(s.year), avail: 'here', platform: 'Grátis no app',
+    ...s, id: 'serial-' + s.id, serialId: s.id, kind: 'serial', title: s.title, year: String(s.year), ...state(episodes.every((e) => e.off)),
     poster: 'https://archive.org/services/img/' + encodeURIComponent(s.poster), href: '#/seriado/' + encodeURIComponent(s.id),
-    episodes: s.episodes.map((e, i) => ({ ...e, n: i + 1, src: `https://archive.org/download/${encodeURIComponent(e.id)}/${encodeURIComponent(e.file)}` })),
+    episodes,
   };
 }
 /* Trailers oficiais conferidos (canal oficial no YouTube), usados quando o TMDB não traz trailer */

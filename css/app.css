@@ -379,3 +379,16 @@ html.tv .row .live-tile{width:clamp(300px,20vw,420px)}
 .shelf header .more,.shelf header .arrow{flex:none}
 main{overflow-x:clip}
 @media (max-width:860px){.shelf header .note{display:none}.shelf header h2{overflow-wrap:anywhere;flex:1 1 auto}.shelf header .sp{flex:0 1 0}}
+
+/* Nexus Player: menus de qualidade, legendas, áudio e fonte */
+.pl-ui>.pl-menu{position:absolute;right:var(--pad);bottom:110px;z-index:2;width:min(380px,calc(100vw - 2*var(--pad)));max-height:calc(100% - 200px);overflow:auto;display:grid;gap:8px;padding:16px;background:#0d0d10f5;border:1px solid #d4af3766;border-radius:12px}
+.pl-menu h4{margin:0;font-size:17px;color:var(--gold2)}
+.pl-menu .pbtn{justify-content:flex-start}.pl-menu .pbtn.on{border-color:var(--gold);color:var(--gold2)}
+.pl-menu dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:0 0 6px}.pl-menu dt{color:#bdb7a6}.pl-menu dd{margin:0}
+.player:not(.idle) video::-webkit-media-text-track-container{transform:translateY(-110px)} /* legenda acima dos botões */
+.fontes{display:grid;gap:10px;max-width:820px;margin:0 0 16px}
+.fonte{padding:12px 14px;border-radius:10px;background:#151518;border:1px solid #2a2a30}
+.fonte h3{margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16px}.fonte p{font-size:14px;color:#bdb7a6;margin:4px 0 0}
+.fonte .st{font-size:13px;font-weight:700;color:#bdb7a6}.fonte .st.ok{color:#2fbf71}.fonte .st.fail{color:#ff6b6b}
+@media (max-width:860px){.pl-ui>.pl-menu{bottom:auto;top:76px;max-height:calc(100% - 100px)}}
+.dlogh{margin-top:26px}

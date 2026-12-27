@@ -1,6 +1,8 @@
 // Player em tela cheia com controles próprios (funciona com controle remoto).
-// Fontes: trailers oficiais no YouTube (API IFrame) ou vídeos diretos autorizados (MP4/HLS nativo).
+// Fontes: YouTube oficial (API IFrame) ou vídeos diretos autorizados (MP4, HLS, DASH). Registro e diagnóstico em fontes.js, motores em motores.js.
 import { $, $$, esc, storage, toast } from './core.js';
+import { usableSources, providerOf, formatOf, formatName, health, classify, investigate, PROBLEMS } from './fontes.js';
+import { attach, toVtt } from './motores.js';
 
 let ytReady;
 function loadYT() {
@@ -40,11 +42,15 @@ export const resume = {
 };
 
 /**
- * openPlayer({ youtube: 'id' } | { src: 'https://…mp4', tracks:[{src,lang,label}] }, { title, poster, itemHref })
+ * openPlayer(fonte, { title, poster, itemHref, fallback, next })
+ * fonte: { youtube: 'id' } | { youtubeChannel: 'id' } | { src, quality: 480, tracks: [{ src, lang, label, default }], live }
+ * fonte.alternatives: outras fontes autorizadas do mesmo vídeo, tentadas em ordem quando uma falha.
+ * fonte.key: identidade do vídeo para "Continuar assistindo" (não muda quando a fonte muda).
  */
 export async function openPlayer(source, meta = {}) {
   const live = !!source.youtubeChannel;
-  const id = live ? 'live:' + source.youtubeChannel : source.youtube ? 'yt:' + source.youtube : 'src:' + source.src;
+  const id = live ? 'live:' + source.youtubeChannel : source.youtube ? 'yt:' + (source.key || source.youtube) : 'src:' + (source.key || source.src);
+  const fallback = source.youtube ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(source.youtube) : meta.fallback;
   const start = live ? 0 : resume.get(id)?.t || 0;
   const box = document.createElement('div');
   box.className = 'player' + (live ? ' is-live' : '');
@@ -67,6 +73,8 @@ export async function openPlayer(source, meta = {}) {
           <button class="pbtn" data-a="volup" aria-label="Aumentar volume">Vol +</button>
           <button class="pbtn" data-a="cc" aria-label="Legendas">Legendas</button>
           <button class="pbtn" data-a="audio" aria-label="Faixa de áudio" hidden>Áudio</button>
+          <button class="pbtn" data-a="quality" aria-label="Qualidade do vídeo" hidden>Qualidade</button>
+          <button class="pbtn" data-a="source" aria-label="Fonte do vídeo">Fonte</button>
           <button class="pbtn" data-a="full" aria-label="Tela cheia">Tela cheia</button>
         </div>
       </div>
@@ -75,13 +83,13 @@ export async function openPlayer(source, meta = {}) {
   document.body.classList.add('noscroll');
   const prevFocus = document.activeElement;
   const ui = $('.pl-ui', box), msg = $('.pl-msg', box), bar = $('.pl-bar', box), timeEl = $('.pl-time', box), playBtn = $('[data-a=play]', box);
-  const showMsg = (t, retry) => { msg.hidden = false; msg.innerHTML = `<p>${esc(t)}</p>${retry ? '<button class="pbtn" data-a="retry">Tentar novamente</button>' : ''}${meta.fallback ? `<a class="pbtn" href="${esc(meta.fallback)}" target="_blank" rel="noopener">Abrir no site oficial</a>` : ''}`; };
-  let hideT; const wake = () => { box.classList.remove('idle'); clearTimeout(hideT); hideT = setTimeout(() => box.classList.add('idle'), 4000); };
+  const showMsg = (t, retry) => { msg.hidden = false; msg.innerHTML = `<p>${esc(t)}</p>${retry ? '<button class="pbtn" data-a="retry">Tentar novamente</button>' : ''}${fallback ? `<a class="pbtn" href="${esc(fallback)}" target="_blank" rel="noopener">Abrir no site oficial</a>` : ''}`; };
+  let hideT; const wake = () => { box.classList.remove('idle'); clearTimeout(hideT); hideT = setTimeout(() => (msg.hidden && !$('.pl-menu', box) ? box.classList.add('idle') : wake()), 4000); };
   box.addEventListener('mousemove', wake); box.addEventListener('keydown', wake, true); wake();
 
   // Adaptador comum
   let api = null;
-  let timer, noStart, closed = false, ticks = 0;
+  let timer, noStart, closed = false, ticks = 0, watch = () => {};
   // Guarda o ponto do vídeo. Se o vídeo nem chegou a tocar (erro, fechou antes), o ponto salvo antes continua valendo.
   const persist = () => {
     try {
@@ -109,6 +117,7 @@ export async function openPlayer(source, meta = {}) {
   box.addEventListener('np:close', close);
 
   const tick = () => {
+    watch();
     if (!api) return;
     const t = api.time(), d = api.duration() || 0;
     timeEl.textContent = `${fmt(t)} / ${fmt(d)}`;
@@ -119,12 +128,37 @@ export async function openPlayer(source, meta = {}) {
     if (++ticks % 20 === 0 && !api.paused()) persist(); // a cada 10 s: não perde o ponto se a TV desligar
   };
 
+  // Menu de escolha (qualidade, legendas, áudio, fonte): o controle remoto fica preso nele até escolher ou apertar Voltar
+  const closeMenu = () => { const m = $('.pl-menu', box); if (!m) return false; const from = m.from; m.remove(); from?.focus?.(); return true; };
+  const pickMenu = (title, items, info = '') => {
+    if (closeMenu() || !items) return;
+    const m = document.createElement('div'); m.className = 'pl-menu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', title); m.from = document.activeElement;
+    m.innerHTML = `<h4>${esc(title)}</h4>${info}${items.map((it, i) => `<button class="pbtn${it.on ? ' on' : ''}" role="menuitemradio" aria-checked="${!!it.on}" data-pick="${i}">${it.on ? '✓ ' : ''}${esc(it.label)}</button>`).join('')}<button class="pbtn" data-pick="x">Fechar</button>`;
+    m.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest('[data-pick]'); if (!b) return; closeMenu(); items[b.dataset.pick]?.run(); });
+    m.addEventListener('np:menuclose', closeMenu);
+    ui.append(m); ($('.on', m) || $('button', m)).focus(); wake();
+  };
+  // De onde vem o vídeo, com que autorização, e as outras fontes disponíveis
+  const sourceMenu = () => {
+    const s = api?.source?.() || source, p = providerOf(s);
+    const st = api ? 'funcionando agora' : health.get(s)?.ok === false ? 'falhou neste aparelho: ' + (PROBLEMS[health.get(s).kind] || [''])[0].toLowerCase() : 'ainda não começou';
+    pickMenu('Fonte do vídeo', api?.sourceItems?.() || [], p ? `<dl><dt>Fornecedor</dt><dd>${esc(p.name)}</dd><dt>Formato</dt><dd>${esc(formatName(formatOf(s)))}</dd><dt>Situação</dt><dd>${esc(st)}</dd><dt>Autorização</dt><dd>${esc(p.auth)}</dd></dl>` : '<p>Fonte não autorizada.</p>');
+  };
+
   // Botões e teclas ligados antes de carregar a fonte: Voltar funciona mesmo se o YouTube demorar
   const act = (a) => {
     if (a === 'back') return close();
     if (a === 'retry') { close(); return openPlayer(source, meta); }
+    if (a === 'source') return sourceMenu();
     if (a === 'next' && meta.next) { close(); return meta.next.run(); }
     if (a === 'tapplay') { box.dispatchEvent(new Event('np:tapplay')); return; }
+    if (a === 'full') {
+      const req = box.requestFullscreen || box.webkitRequestFullscreen;
+      const r = document.fullscreenElement ? document.exitFullscreen() : req ? req.call(box) : null;
+      if (!r && !document.fullscreenElement) { const vv = $('video', box); vv?.webkitEnterFullscreen?.(); }
+      r?.catch?.((err) => { log('Tela cheia recusada: ' + err.message); toast('Este aparelho não liberou a tela cheia'); });
+      return;
+    }
     if (!api) return;
     if (a === 'play') api.paused() ? api.play() : api.pause();
     if (a === 'rew') api.seek(Math.max(0, api.time() - 10));
@@ -132,19 +166,16 @@ export async function openPlayer(source, meta = {}) {
     if (a === 'volup') { api.vol(api.vol() + 10); toast('Volume ' + Math.round(api.vol()) + '%'); }
     if (a === 'voldown') { api.vol(api.vol() - 10); toast('Volume ' + Math.round(api.vol()) + '%'); }
     if (a === 'mute') { api.mute(); toast(api.muted() ? 'Som desligado' : 'Som ligado'); }
+    if (a === 'quality') return pickMenu('Qualidade', api.qualityItems?.());
+    if (a === 'cc' && api.textItems) { const l = api.textItems(); return l.length > 1 ? pickMenu('Legendas', l) : toast('Sem legendas para este vídeo'); }
+    if (a === 'audio') return pickMenu('Faixa de áudio', api.audioItems?.());
     if (a === 'cc') { const on = api.cc(); toast(on ? 'Legendas ativadas' : 'Legendas desativadas'); }
-    if (a === 'audio') api.audio?.();
-    if (a === 'full') {
-      const req = box.requestFullscreen || box.webkitRequestFullscreen;
-      const r = document.fullscreenElement ? document.exitFullscreen() : req ? req.call(box) : null;
-      if (!r && !document.fullscreenElement) { const vv = $('video', box); vv?.webkitEnterFullscreen?.(); }
-      r?.catch?.((err) => { log('Tela cheia recusada: ' + err.message); toast('Este aparelho não liberou a tela cheia'); });
-    }
     tick();
   };
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a); else if (e.target.closest('.stage')) act('play'); });
   bar.addEventListener('click', (e) => { if (!api) return; const r = bar.getBoundingClientRect(); api.seek((e.clientX - r.left) / r.width * api.duration()); });
   box.addEventListener('keydown', (e) => {
+    if ($('.pl-menu', box)) return;
     if (document.activeElement === bar && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); e.stopPropagation(); act(e.key === 'ArrowLeft' ? 'rew' : 'fwd'); }
     if (e.key === 'MediaPlayPause' || e.key === ' ' && document.activeElement === box) { e.preventDefault(); act('play'); }
     if (e.key === 'MediaPlay') api?.play(); if (e.key === 'MediaPause' || e.key === 'MediaStop') api?.pause();
@@ -154,6 +185,7 @@ export async function openPlayer(source, meta = {}) {
   try { if (document.documentElement.classList.contains('tv') && !window.NexusAndroid) box.requestFullscreen?.().catch(() => {}); } catch {}
 
   try {
+    if (!usableSources(source).length) throw new Error('recusada');
     if (source.youtube || live) {
       if (!navigator.onLine) throw new Error('offline');
       let liveVideo = null;
@@ -168,7 +200,7 @@ export async function openPlayer(source, meta = {}) {
       const YT = await loadYT();
       if (closed) return close;
       const el = document.createElement('div'); $('#pl-stage', box).append(el);
-      let ccOn = false;
+      let ccOn = false, played = false;
       await new Promise((res, rej) => {
         const readyT = setTimeout(() => rej(new Error('timeout')), 25000);
         const p = new YT.Player(el, {
@@ -183,50 +215,159 @@ export async function openPlayer(source, meta = {}) {
               cc: () => { ccOn = !ccOn; try { if (ccOn) { p.loadModule('captions'); p.setOption('captions', 'track', { languageCode: 'pt' }); } else p.unloadModule('captions'); } catch {} return ccOn; },
               destroy: () => p.destroy(),
             }; res(); },
-            onError: (e) => showMsg(live ? 'Este canal não está transmitindo ao vivo agora. Tente mais tarde ou abra o canal oficial.' : { 2: 'Vídeo inválido.', 5: 'Este vídeo não pode ser reproduzido aqui.', 100: 'Vídeo removido ou privado.', 101: 'O dono do vídeo não permite reprodução incorporada.', 150: 'O dono do vídeo não permite reprodução incorporada.' }[e.data] || 'Erro ao reproduzir o vídeo.', false),
-            onStateChange: (e) => { if (e.data === 0) showMsg('Fim do vídeo.'); if (e.data === 1) msg.hidden = true; },
+            onError: (e) => {
+              const kind = e.data === 100 || e.data === 2 ? 'link' : e.data === 5 ? 'formato' : 'externo';
+              log(`YouTube: erro ${e.data} (${PROBLEMS[kind][0]})`); health.set(source, false, kind);
+              const [other, ...rest] = live ? [] : source.alternatives || [];
+              if (other) { toast('Este trailer não abriu. Tentando outro trailer oficial…'); close(); return openPlayer({ ...other, key: source.key || source.youtube, alternatives: rest }, meta); }
+              showMsg(live ? 'Este canal não está transmitindo ao vivo agora. Tente mais tarde ou abra o canal oficial.' : { 2: 'Vídeo inválido.', 5: 'Este vídeo não pode ser reproduzido aqui.', 100: 'Vídeo removido ou privado.', 101: 'O dono do vídeo não permite reprodução incorporada.', 150: 'O dono do vídeo não permite reprodução incorporada.' }[e.data] || 'Erro ao reproduzir o vídeo.', false);
+            },
+            onStateChange: (e) => { if (e.data === 0) showMsg('Fim do vídeo.'); if (e.data === 1) { msg.hidden = true; if (!played) { played = true; health.set(source, true); } } },
           },
         });
       });
     } else {
-      const v = document.createElement('video');
-      v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
-      if (source.tracks?.length) v.crossOrigin = 'anonymous'; if (meta.poster) v.poster = meta.poster;
-      const isHls = /\.m3u8($|\?)/i.test(source.src);
-      if (isHls && !v.canPlayType('application/vnd.apple.mpegurl')) throw new Error('hls');
-      v.src = source.src;
-      (source.tracks || []).forEach((t, i) => { const tr = document.createElement('track'); Object.assign(tr, { kind: 'subtitles', src: t.src, srclang: t.lang, label: t.label, default: i === 0 }); v.append(tr); });
-      $('#pl-stage', box).append(v);
-      log('Abrindo ' + source.src);
-      v.addEventListener('loadedmetadata', () => { log(`Metadados ok: ${Math.round(v.duration)} s, ${v.videoWidth}x${v.videoHeight}`); if (start > 0 && start < v.duration - 5) v.currentTime = start; }, { once: true });
-      let started = false;
-      noStart = setTimeout(() => { if (!started && !v.error) { log('Sem resposta em 30 s'); showMsg('O vídeo não começou em 30 segundos. A fonte pode estar lenta ou fora do ar.', true); } }, 30000);
-      v.onerror = () => { clearTimeout(noStart); log('Erro do vídeo: código ' + v.error?.code); showMsg(mediaError(v.error), true); };
-      v.onwaiting = () => { msg.hidden = false; msg.innerHTML = '<p>Carregando…</p>'; };
-      v.onplaying = () => { started = true; clearTimeout(noStart); msg.hidden = true; log('Reproduzindo em ' + v.currentTime.toFixed(1) + ' s'); };
-      v.onended = () => { if (meta.next) { msg.hidden = false; msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else { msg.hidden = false; msg.innerHTML = '<p>Fim do filme.</p>'; } };
-      // play() chamado já no clique do usuário: navegadores de celular (Android e iPhone) bloqueiam autoplay com som fora do clique
-      const tryPlay = () => v.play().then(() => { msg.hidden = true; }).catch((err) => {
-        log('play() recusado: ' + err.name);
-        if (err.name === 'NotAllowedError') { msg.hidden = false; msg.innerHTML = '<p>O aparelho pediu um toque para começar.</p><button class="pbtn main" data-a="tapplay">▶ Toque para assistir</button>'; $('[data-a=tapplay]', msg).focus(); }
-      });
-      tryPlay();
-      box.addEventListener('np:tapplay', tryPlay);
-      let ccIdx = 0;
-      if (v.audioTracks && v.audioTracks.length > 1) $('[data-a=audio]', box).hidden = false;
-      api = {
-        play: () => v.play(), pause: () => v.pause(), paused: () => v.paused, time: () => v.currentTime, duration: () => v.duration || 0,
-        seek: (s) => { v.currentTime = s; }, buffered: () => (v.buffered.length && v.duration ? v.buffered.end(v.buffered.length - 1) / v.duration : 0),
-        vol: (x) => { if (x == null) return v.volume * 100; v.volume = Math.max(0, Math.min(1, x / 100)); }, mute: () => { v.muted = !v.muted; }, muted: () => v.muted,
-        cc: () => { const tt = [...v.textTracks]; if (!tt.length) { toast('Sem legendas para este vídeo'); return false; } ccIdx = (ccIdx + 1) % (tt.length + 1); tt.forEach((t, i) => t.mode = i === ccIdx - 1 ? 'showing' : 'disabled'); return ccIdx > 0; },
-        audio: () => { const at = [...v.audioTracks]; const cur = at.findIndex((a) => a.enabled); at.forEach((a, i) => a.enabled = i === (cur + 1) % at.length); toast('Áudio: ' + (at[(cur + 1) % at.length].label || at[(cur + 1) % at.length].language)); },
-        destroy: () => { v.pause(); v.removeAttribute('src'); v.load(); },
+      const list = usableSources(source), tried = new Set();
+      let v, eng, cur, gen = 0, pos = start, started = false, askedMirrors = false, retried = false, vol = 1, muted = false, stall = 0, last = -1, sub = -1, first = null, tapPlay = () => {};
+      const mark = (a, on) => { $(`[data-a=${a}]`, box).hidden = !on; };
+      const refresh = () => { if (!api) return; mark('quality', api.qualityItems().length > 1); mark('audio', api.audioItems().length > 1); };
+      const name = (s) => [providerOf(s).name + (s.mirror ? ' (outro servidor)' : ''), s.quality ? s.quality + 'p' : ''].filter(Boolean).join(', ');
+      const here = () => { return v?.currentTime > 1 ? v.currentTime : pos; };
+
+      // Troca de fonte: guarda o ponto, desliga a anterior e recomeça de onde estava
+      const open = (s, note) => {
+        const my = ++gen, live2 = () => my === gen && !closed;
+        clearTimeout(noStart); eng?.destroy(); v?.remove(); api = null;
+        cur = s; tried.add(s.src); started = false; stall = 0; last = -1; sub = -1;
+        v = document.createElement('video');
+        v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+        if (meta.poster) v.poster = meta.poster;
+        v.volume = vol; v.muted = muted;
+        const vid = v;
+        $('#pl-stage', box).append(v);
+        msg.hidden = false; msg.innerHTML = `<p>${esc(note || 'Carregando…')}</p>`;
+        log(`Abrindo ${name(s)}, ${formatName(formatOf(s))}: ${s.src}`);
+        v.addEventListener('loadedmetadata', () => {
+          if (!live2()) return;
+          log(`Metadados ok: ${Math.round(vid.duration)} s, ${vid.videoWidth}x${vid.videoHeight}`);
+          if (vid.duration === Infinity) box.classList.add('is-live');
+          else if (pos > 0 && pos < vid.duration - 5) vid.currentTime = pos;
+          refresh();
+        }, { once: true });
+        v.onwaiting = () => { if (live2()) { msg.hidden = false; msg.innerHTML = '<p>Carregando…</p>'; } };
+        v.onplaying = () => {
+          if (!live2()) return;
+          clearTimeout(noStart); msg.hidden = true; log('Reproduzindo em ' + vid.currentTime.toFixed(1) + ' s');
+          if (!started) { started = true; health.set(s, true); }
+        };
+        v.onended = () => {
+          if (!live2()) return;
+          msg.hidden = false;
+          if (meta.next) { msg.innerHTML = `<p>Fim do capítulo.</p><button class="pbtn main" data-a="next">▶ ${esc(meta.next.label)}</button>`; $('[data-a=next]', msg).focus(); } else msg.innerHTML = '<p>Fim do filme.</p>';
+        };
+        const waitStart = () => { clearTimeout(noStart); noStart = setTimeout(() => { if (live2() && !started) fail({ kind: 'lento' }); }, 30000); };
+        // play() chamado já no clique do usuário: navegadores de celular (Android e iPhone) bloqueiam autoplay com som fora do clique
+        const tryPlay = () => { waitStart(); vid.play().catch((err) => {
+          if (!live2()) return;
+          log('play() recusado: ' + err.name);
+          if (err.name === 'NotAllowedError') { clearTimeout(noStart); msg.hidden = false; msg.innerHTML = '<p>O aparelho pediu um toque para começar.</p><button class="pbtn main" data-a="tapplay">▶ Toque para assistir</button>'; $('[data-a=tapplay]', msg).focus(); }
+        }); };
+        tapPlay = tryPlay;
+        waitStart();
+        eng = attach(v, s, { ready: () => { if (live2()) tryPlay(); }, error: (raw) => { if (live2()) fail(raw); }, change: () => { if (live2()) refresh(); } });
+        const useSource = (o) => () => { if (o.src === cur.src) return; persist(); pos = here(); tried.clear(); first = null; open(o, 'Trocando de fonte…'); };
+        const files = [...new Map(list.filter((x) => x.quality && !x.mirror).map((x) => [x.quality, x])).values()].sort((a, b) => b.quality - a.quality);
+        const side = s.tracks || [];
+        api = {
+          source: () => cur,
+          play: () => vid.play()?.catch(() => {}), pause: () => vid.pause(), paused: () => vid.paused, time: () => vid.currentTime, duration: () => (isFinite(vid.duration) ? vid.duration : 0),
+          seek: (t) => { vid.currentTime = t; }, buffered: () => (vid.buffered.length && vid.duration ? vid.buffered.end(vid.buffered.length - 1) / vid.duration : 0),
+          vol: (x) => { if (x == null) return vid.volume * 100; vol = vid.volume = Math.max(0, Math.min(1, x / 100)); }, mute: () => { muted = vid.muted = !vid.muted; }, muted: () => vid.muted,
+          qualityItems: () => {
+            const q = eng?.qualities?.() || [];
+            if (q.length < 2) return files.length > 1 ? files.map((o) => ({ label: o.quality + 'p', on: o.quality === cur.quality, run: useSource(o) })) : [];
+            const now = eng.quality(), playing = q.find((x) => x.id === eng.playing());
+            return [{ label: 'Automática' + (now < 0 && playing ? ` (${playing.label})` : ''), on: now < 0, run: () => eng.setQuality(-1) }, ...q.sort((a, b) => b.h - a.h).map((x) => ({ label: x.label, on: now === x.id, run: () => { eng.setQuality(x.id); toast('Qualidade ' + x.label); } }))];
+          },
+          audioItems: () => {
+            if (eng?.audios) return eng.audios().map((a) => ({ label: a.label, on: a.id === eng.audio(), run: () => eng.setAudio(a.id) }));
+            const at = [...(vid.audioTracks || [])];
+            return at.map((a, i) => ({ label: a.label || a.language || 'Áudio ' + (i + 1), on: a.enabled, run: () => at.forEach((x, k) => { x.enabled = k === i; }) }));
+          },
+          textItems: () => {
+            const inner = eng?.texts ? eng.texts().map((t) => ({ label: t.label, on: eng.text() === t.id, run: () => { offSide(); eng.setText(t.id); } }))
+              : [...vid.textTracks].filter((t) => t.kind !== 'metadata' && !t.nexus).map((t) => ({ label: t.label || t.language || 'Legenda', on: t.mode === 'showing', run: () => { off(); t.mode = 'showing'; } }));
+            const l = [...inner, ...side.map((t, i) => ({ label: t.label || t.lang, on: sub === i, run: () => { off(); useSub(i); } }))];
+            return l.length ? [{ label: 'Desativadas', on: !l.some((x) => x.on), run: off }, ...l] : [];
+          },
+          sourceItems: () => (list.length < 2 ? [] : list).map((o) => ({ label: 'Usar ' + name(o), on: o.src === cur.src, run: useSource(o) })),
+          destroy: () => { gen++; eng?.destroy(); },
+        };
+        // Legenda em arquivo separado: baixada só quando a pessoa escolhe
+        const sideTracks = [];
+        const offSide = () => { sub = -1; sideTracks.forEach((t) => { if (t) t.mode = 'disabled'; }); };
+        const off = () => { offSide(); if (eng?.setText) eng.setText(-1); else [...vid.textTracks].forEach((t) => { t.mode = 'disabled'; }); };
+        const useSub = async (i) => {
+          sub = i;
+          try {
+            if (!sideTracks[i]) {
+              const r = await fetch(side[i].src); if (!r.ok) throw new Error('http ' + r.status);
+              const el = document.createElement('track'), url = URL.createObjectURL(new Blob([toVtt(await r.text())], { type: 'text/vtt' }));
+              if (!live2()) return URL.revokeObjectURL(url);
+              el.onload = () => URL.revokeObjectURL(url);
+              Object.assign(el, { kind: 'subtitles', src: url, srclang: side[i].lang, label: side[i].label }); vid.append(el);
+              sideTracks[i] = el.track; el.track.nexus = true;
+            }
+            sideTracks[i].mode = sub === i ? 'showing' : 'disabled';
+          } catch (e) { if (live2()) { sub = -1; log('Legenda não carregou: ' + e.message); toast('A legenda não carregou'); } }
+        };
+        const def = side.findIndex((t) => t.default); if (def >= 0) useSub(def);
+        refresh();
       };
+
+      // Uma fonte falhou: identifica o motivo e passa para a próxima autorizada; sem outra, explica o que houve
+      const fail = async (raw) => {
+        raw = { ...raw, started };
+        const s = cur, my = ++gen, kind = classify(raw), code = v?.error?.code;
+        clearTimeout(noStart); persist(); pos = here(); api = null; v?.pause();
+        const why = PROBLEMS[kind];
+        log(`Falha em ${name(s)}: ${why[0]}${code ? ' (código ' + code + ')' : ''}${raw.detail ? ' · ' + raw.detail : ''}`);
+        const ownFile = providerOf(s).id === 'nexus';
+        if (kind === 'offline' && !ownFile) {
+          showMsg('Sem conexão com a internet. O vídeo volta sozinho quando a rede voltar.', true);
+          window.addEventListener('online', () => { if (my === gen && !closed) open(s, 'A internet voltou. Continuando…'); }, { once: true });
+          return;
+        }
+        if (raw.started && !retried && ['interrompida', 'conexao'].includes(kind)) { retried = true; return open(s, 'A transmissão foi interrompida. Reconectando…'); }
+        health.set(s, false, kind);
+        first ||= { s, raw, code };
+        let next = list.find((x) => !tried.has(x.src));
+        if (!next && !askedMirrors) {
+          askedMirrors = true;
+          msg.hidden = false; msg.innerHTML = `<p>${esc(why[0])}. Procurando outra fonte autorizada…</p>`;
+          try { list.push(...((await providerOf(s).mirrors?.(list[0])) || [])); } catch {}
+          if (my !== gen || closed) return;
+          next = list.find((x) => !tried.has(x.src));
+        }
+        if (next) { retried = false; return open(next, `${why[0]}. Tentando outra fonte autorizada: ${name(next)}…`); }
+        const d = await investigate(first.s, first.raw);
+        if (my !== gen || closed) return;
+        log(`Diagnóstico: ${PROBLEMS[d.kind][0]}. ${d.detail || ''}`);
+        showMsg(`${PROBLEMS[d.kind][0]}. ${d.detail || PROBLEMS[d.kind][1]}${tried.size > 1 ? ` Foram tentadas ${tried.size} fontes autorizadas.` : ''}${first.code ? ` (código ${first.code})` : ''}`, true);
+        $('[data-a=retry]', msg)?.focus();
+      };
+      box.addEventListener('np:tapplay', () => tapPlay());
+      // Vigia: vídeo tocando mas parado no mesmo ponto por 20 s = transmissão interrompida
+      watch = () => {
+        if (!api || !started || v.paused || v.ended || v.seeking) { stall = 0; return; }
+        if (v.currentTime !== last) { last = v.currentTime; stall = 0; } else if (++stall >= 40) fail({ kind: 'interrompida' });
+      };
+      open(list[0]);
     }
   } catch (e) {
     if (closed) return close;
     log('Falha ao iniciar: ' + e.message);
-    showMsg(e.message === 'hls' ? 'Este aparelho não toca transmissões HLS (.m3u8) diretamente.' : e.message === 'timeout' ? 'O YouTube não respondeu. Tente de novo ou abra no YouTube.' : e.message === 'noembed' ? 'Este canal só permite assistir no YouTube ou no site oficial.' : e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', true);
+    showMsg(e.message === 'recusada' ? PROBLEMS.recusada.join('. ') : e.message === 'timeout' ? 'O YouTube não respondeu. Tente de novo ou abra no YouTube.' : e.message === 'noembed' ? 'Este canal só permite assistir no YouTube ou no site oficial.' : e.message === 'offline' || !navigator.onLine ? 'Sem conexão com a internet. Verifique a rede e tente de novo.' : 'Não foi possível iniciar o player.', e.message !== 'recusada');
   }
   if (closed) return close;
   timer = setInterval(tick, 500);

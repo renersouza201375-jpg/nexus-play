@@ -62,7 +62,7 @@ const write = (f, d) => fs.writeFile(path.join(out + '.novo', f), JSON.stringify
 
 const slim = (m) => ({ id: m.id, title: m.title, original_title: m.original_title, poster_path: m.poster_path, backdrop_path: m.backdrop_path, release_date: m.release_date, vote_average: m.vote_average, popularity: m.popularity });
 const onlyBR = (x) => (x?.results?.BR ? { results: { BR: x.results.BR } } : { results: {} });
-const videos = (v) => ({ results: (v?.results || []).filter((x) => x.site === 'YouTube' && /Trailer|Teaser/.test(x.type)).slice(0, 6).map(({ site, type, key: k, iso_639_1, name }) => ({ site, type, key: k, iso_639_1, name })) });
+const videos = (v) => ({ results: (v?.results || []).filter((x) => x.site === 'YouTube' && /Trailer|Teaser/.test(x.type) && x.official !== false).slice(0, 6).map(({ site, type, key: k, iso_639_1, name }) => ({ site, type, key: k, iso_639_1, name })) });
 const cast = (c) => ({ cast: (c?.cast || []).slice(0, 18).map(({ name, character, profile_path }) => ({ name, character, profile_path })) });
 
 const all = new Set([...Object.values(shelves).flat(), ...extra]);

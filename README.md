@@ -44,13 +44,22 @@ Calculados com dados oficiais do TMDB e da JustWatch para o Brasil: **Grátis**,
 - O catálogo de filmes é refeito a cada 6 horas, na publicação do site (`scripts/build-catalog.mjs`).
 - `.github/workflows/update-data.yml` roda `scripts/update-data.mjs` a cada 6 horas: baixa o Top 10 Netflix Brasil e pré-carrega as séries da curadoria.
 
+## Nexus Player e sistema de fontes
+- `js/fontes.js`: registro das fontes autorizadas (conteúdo, formatos, origem, autorização), funcionamento de cada uma no aparelho e diagnóstico de falhas. Endereço que não é de uma fonte registrada é recusado.
+- `js/motores.js`: MP4 e WebM tocam direto; HLS usa hls.js e DASH usa dash.js, guardados em `js/vendor/` (com as licenças) e carregados só quando um vídeo precisa. Vídeo com DRM não é contornado: o app avisa que só toca no aplicativo oficial.
+- `js/player.js`: controles, qualidade, legendas, áudio, retomada e troca automática para outra fonte autorizada do mesmo vídeo.
+- `data/sources.json`: situação dos vídeos do Internet Archive (existe, licença, qualidades, legendas), refeita a cada 6 h por `scripts/check-sources.mjs`. Vídeo retirado do acervo perde o botão PLAY.
+- `media/teste-stream/`: transmissão HLS e DASH do próprio projeto, usada em Perfil > Teste do player. Hoje nenhum título do catálogo é HLS ou DASH.
+
+Para incluir uma fonte nova: acrescente um item em `PROVIDERS` (`js/fontes.js`) com a autorização comprovada e passe a fonte para `openPlayer`, com `alternatives` se houver mais de uma.
+
 ## Curadoria familiar
 
 Classificação máxima padrão 14 anos (ajustável por perfil), filme de terror e conteúdo adulto bloqueados (`js/config.js`). No app Android, a faixa etária da Google Play (ECA Digital) reduz esse limite para crianças e adolescentes (ver GUIA-TV.md). Título acima da classificação some das listas e, se aberto por link, mostra aviso em vez do botão de assistir.
 
 ## Testes
 
-`node tests/e2e.mjs` (precisa de Playwright e Chrome). Testa celular (390 px), tablet (820 px), computador (1440 px) e TV 1920×1080 só com setas, OK e Voltar: 141 verificações de menus, filtros, cards, fichas, player, Minha lista, esportes, TV ao vivo, busca global, faixa etária, rolagem lateral e erros de JavaScript. Usa respostas simuladas de `tests/fixtures.mjs` (só para teste).
+`node tests/e2e.mjs` (precisa de Playwright e Chrome). Testa celular (390 px), tablet (820 px), computador (1440 px) e TV 1920×1080 só com setas, OK e Voltar: 143 verificações de menus, filtros, cards, fichas, player, Minha lista, esportes, TV ao vivo, busca global, faixa etária, rolagem lateral e erros de JavaScript. `node tests/regressoes.mjs` confere catálogo, fontes, troca automática, HLS, DASH, legendas e diagnóstico com vídeo de verdade. Usa respostas simuladas de `tests/fixtures.mjs` (só para teste).
 
 `node tests/regressoes.mjs` confere os problemas corrigidos na auditoria de 12/2026: catálogo sem expor a chave, progresso salvo, retomada com próximo capítulo, curadoria dos trailers e uso sem internet. Os dois rodam sozinhos a cada pull request (`.github/workflows/testes.yml`).
 
