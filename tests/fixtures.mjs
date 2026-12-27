@@ -25,10 +25,20 @@ export function handler(url) {
     if (/\/seasons\/\d+\/episodes/.test(p)) return { json: [1, 2, 3].map((n) => ({ number: n, name: 'Episódio ' + n, airdate: '2013-10-1' + n, runtime: 43, summary: '<p>Resumo.</p>', image: null })) };
   }
   if (u.host === 'site.api.espn.com') {
-    const code = p.split('/')[6];
+    const code = p.includes('/v2/sports/') && !p.includes('/site/') ? p.split('/')[5] : p.split('/')[6];
     const now = Date.now();
-    const ev = (i, state, off) => ({ id: code + i, date: new Date(now + off).toISOString(), name: `Time A${i} x Time B${i}`, status: { type: { state, shortDetail: state === 'in' ? "67'" : state === 'post' ? 'FT' : '', completed: state === 'post' } }, competitions: [{ competitors: [{ homeAway: 'home', score: '2', team: { shortDisplayName: 'Time A' + i, displayName: 'Time A' + i, logo: 'https://a.espncdn.com/l.png' } }, { homeAway: 'away', score: '1', team: { shortDisplayName: 'Time B' + i, displayName: 'Time B' + i, logo: 'https://a.espncdn.com/l.png' } }], broadcasts: [{ names: ['Canal X'] }], venue: { fullName: 'Estádio' } }] });
+    const ev = (i, state, off) => ({ id: code + i, date: new Date(now + off).toISOString(), name: `Time A${i} x Time B${i}`, status: { type: { state, shortDetail: state === 'in' ? "67'" : state === 'post' ? 'FT' : '', completed: state === 'post' } }, competitions: [{ competitors: [{ homeAway: 'home', score: '2', team: { id: '1' + i, shortDisplayName: 'Time A' + i, displayName: 'Time A' + i, logo: 'https://a.espncdn.com/l.png' } }, { homeAway: 'away', score: '1', team: { id: '2' + i, shortDisplayName: 'Time B' + i, displayName: 'Time B' + i, logo: 'https://a.espncdn.com/l.png' } }], broadcasts: [{ names: ['Canal X'] }], venue: { fullName: 'Estádio' } }] });
     const evs = ['bra.1', 'uefa.champions'].includes(code) ? [ev(1, 'in', -3600e3), ev(2, 'pre', 3 * 3600e3), ev(3, 'pre', 26 * 3600e3), ev(4, 'post', -30 * 3600e3)] : [];
+    const stat = (o) => Object.entries(o).map(([name, displayValue]) => ({ name, displayValue }));
+    if (p.endsWith('/standings')) return { json: { children: [{ name: '2026', standings: { seasonDisplayName: '2026 Campeonato', entries: [2, 1].map((i) => ({ team: { id: '1' + i, displayName: 'Time A' + i, shortDisplayName: 'Time A' + i, logos: [] }, ...(i === 1 ? { note: { description: 'Best 8 advance' } } : {}), stats: stat({ rank: String(i), points: String(90 - i), gamesPlayed: '38', wins: '20', ties: '5', losses: '3', pointsFor: '50', pointsAgainst: '20', pointDifferential: '+30' }) })) } }] } };
+    if (p.endsWith('/news')) return { json: { articles: [{ id: 'n-' + code, headline: 'Notícia ' + code, description: 'Resumo', published: new Date(now).toISOString(), images: [], links: { web: { href: 'https://www.espn.com.br/n' } } }, { id: 'p-' + code, headline: 'Só assinantes', premium: true, links: { web: { href: 'https://www.espn.com.br/p' } } }] } };
+    if (p.endsWith('/summary')) {
+      const id = u.searchParams.get('event'), i = +id.slice(-1), e = [ev(1, 'in', -3600e3), ev(2, 'pre', 3 * 3600e3), ev(3, 'pre', 26 * 3600e3), ev(4, 'post', -30 * 3600e3)][i - 1];
+      const t = (n, o) => ({ team: { id: n + i }, statistics: stat(o) });
+      return { json: { header: { league: { name: 'Liga' }, competitions: [{ ...e.competitions[0], date: e.date, status: e.status }] }, boxscore: { teams: [t('1', { possessionPct: '60', totalShots: '9' }), t('2', { possessionPct: '40', totalShots: '3' })] }, keyEvents: i === 2 ? [] : [{ type: { type: 'goal' }, clock: { displayValue: "10'" }, scoringPlay: true, text: 'Gol! Time A' }], rosters: [], lastFiveGames: [], broadcasts: [], gameInfo: { venue: { fullName: 'Estádio' } } } };
+    }
+    if (p.endsWith('/roster')) return { json: { athletes: [{ jersey: '10', displayName: 'Craque', position: { displayName: 'Atacante' }, age: 25 }] } };
+    if (p.endsWith('/schedule')) return { json: { requestedSeason: { year: 2026 }, team: { displayName: 'Time A2', recordSummary: '20-5-3', standingSummary: '2° no Campeonato', color: 'C60000', clubhouse: 'https://www.espn.com.br/t' }, events: (u.searchParams.get('fixture') ? [ev(2, 'pre', 3 * 3600e3)] : [ev(4, 'post', -30 * 3600e3)]).map((e) => ({ ...e, id: 'bra.1' + e.id.slice(-1), league: { slug: 'bra.1', name: 'Brasileirão' }, competitions: [{ ...e.competitions[0], status: e.status }] })) } };
     return { json: { events: evs } };
   }
   return null;

@@ -11,7 +11,7 @@ import { handler } from './fixtures.mjs';
 const src = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-'));
 for (const d of ['index.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'data', 'icons', 'media', 'scripts', 'tests']) fs.cpSync(path.join(src, d), path.join(root, d), { recursive: true });
-fs.rmSync(path.join(root, 'data', 'tmdb'), { recursive: true, force: true });
+for (const d of ['tmdb', 'sports']) fs.rmSync(path.join(root, 'data', d), { recursive: true, force: true }); // gerados na publicação
 
 const results = [];
 const ok = (name, cond, info = '') => results.push([!!cond, name, String(info)]);
@@ -30,6 +30,11 @@ ok('Segurança: a chave do TMDB não aparece em nada que é publicado', !leak.le
 const srcFile = path.join(root, 'data/sources.json'), info = JSON.parse(fs.readFileSync(srcFile, 'utf8'));
 execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/check-sources.mjs'], { cwd: root, encoding: 'utf8' });
 ok('Fontes: acervo sem resposta não apaga o que já se sabia', JSON.stringify(JSON.parse(fs.readFileSync(srcFile, 'utf8')).items) === JSON.stringify(info.items));
+/* ---- Cópia dos esportes ---- */
+execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/build-sports.mjs'], { cwd: root, encoding: 'utf8' });
+const snap = JSON.parse(fs.readFileSync(path.join(root, 'data/sports/index.json'), 'utf8'));
+ok('Esportes: robô guarda agenda, classificação e notícias', snap.events['bra.1'].length === 4 && snap.tables['bra.1'].groups[0].rows.length === 2 && snap.news['bra.1'].length === 1);
+fs.rmSync(path.join(root, 'data/sports'), { recursive: true });
 // Um filme e um capítulo retirados do ar, para conferir que não oferecem PLAY
 info.items.oliver_twist = { ok: false, why: 'O acervo retirou este vídeo do ar.' };
 info.items.captain_america_ep2 = { ok: false, why: 'O acervo retirou este vídeo do ar.' };
@@ -48,6 +53,7 @@ const mp4 = fs.readFileSync(path.join(root, 'media/teste-player.mp4'));
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 
 async function scene(name, { settings, slow, failVideo, sw, block } = {}, fn) {
+  if (process.env.SO && !name.includes(process.env.SO)) return; // SO=Esportes roda só esses cenários
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: sw ? 'allow' : 'block' });
   const st = { failVideo, tmdb: 0, espn: 0, video: [], other: 0 };
   await ctx.route((u) => !u.href.startsWith(base), async (route) => {
@@ -239,6 +245,48 @@ await Promise.all([
   scene('Esportes fora do ar', { block: 'espn.com' }, async (page) => {
     await page.goto(base + '#/esportes/hoje'); await page.waitForSelector('.empty');
     ok('Esportes: falha da fonte é avisada, sem dizer que não há jogos', /não respondeu/.test(await page.locator('.empty').textContent()), await page.locator('.empty').textContent());
+  }),
+  scene('Esportes: cópia', { block: 'espn.com' }, async (page) => {
+    const at = (h) => new Date(Date.now() + h * 3600e3).toISOString(), e = (id, h, state) => ({ id: 'bra.1:' + id, date: at(h), name: 'x', state, home: { id: '1', name: 'Casa', full: 'Casa', score: '2' }, away: { id: '2', name: 'Fora', full: 'Fora', score: '1' }, broadcasts: [], completed: false });
+    await page.route('**/data/sports/index.json', (r) => r.fulfill({ json: { updated: at(-2), events: { 'bra.1': [e('9', -0.01, 'in')] }, tables: { 'bra.1': { season: '2026', groups: [{ name: 'g', cols: [['points', 'PTS', 'Pontos']], rows: [{ id: '1', name: 'Casa', rank: 1, note: '', v: { points: '9' } }] }] } }, news: {} } }));
+    await page.goto(base + '#/esportes/hoje'); await page.waitForSelector('.game');
+    ok('Esportes: sem a fonte, mostra a cópia com aviso e sem inventar placar', /Dados salvos em/.test(await page.locator('#sp-body').textContent()) && (await page.locator('.game .score').count()) === 0 && /Sem placar agora/.test(await page.locator('.game').textContent()));
+    await go(page, '#/esportes/tabelas'); await page.waitForSelector('.tbl td');
+    ok('Esportes: classificação também usa a cópia', /Dados salvos em/.test(await page.locator('#sp-body').textContent()));
+  }),
+  scene('Central esportiva', {}, async (page) => {
+    await page.goto(base + '#/esportes/tabelas'); await page.waitForSelector('.tbl tbody tr');
+    ok('Classificação: em ordem e com a legenda em português', /^1\s*Time A1\s*89/.test((await page.locator('.tbl tbody tr').first().innerText()).trim()) && /Os 8 melhores avançam/.test(await page.locator('.tnotes').textContent()), await page.locator('.tbl tbody tr').first().innerText());
+    await page.locator('.tbl tbody a').nth(1).click(); await page.waitForSelector('#t-f'); await page.waitForSelector('#t-sq li');
+    ok('Clube: mostra campanha, próximo jogo, resultado, notícias e elenco', /20-5-3/.test(await page.locator('.thead').textContent()) && (await page.locator('.game').count()) === 2 && (await page.locator('.news').count()) === 1 && /Craque/.test(await page.locator('#t-sq').textContent()));
+    await page.click('#t-f'); await page.waitForFunction(() => JSON.parse(localStorage.getItem('np:avisos') || '[]').length === 1);
+    ok('Meus times: seguir um time liga o aviso do próximo jogo', true);
+    await go(page, '#/esportes/times'); await page.waitForSelector('#tm-next .game');
+    ok('Meus times: lista o próximo jogo do time seguido', (await page.locator('#tm-mine .tchip').count()) === 1);
+    await page.locator('#tm-next .game').first().focus(); await page.keyboard.press('Enter'); await page.waitForSelector('#jogo');
+    ok('Jogo: OK no card abre a página, com onde assistir separado', /não transmite este jogo/.test(await page.locator('.where-box').textContent()) && /CazéTV/.test(await page.locator('.where-box').textContent()) && !(await page.locator('#jogo').textContent()).includes('▶'));
+    ok('Jogo: antes de começar não mostra placar nem estatística', !/2 - 1/.test(await page.locator('#jogo').textContent()) && (await page.locator('.stat').count()) === 0);
+    ok('Avisos: jogo de time seguido já vem com aviso ligado', /Aviso ligado/.test(await page.locator('#g-al').textContent()));
+    ok('Avisos: lembrete do Google Agenda com data certa', /dates=\d{8}T\d{6}Z%2F\d{8}T\d{6}Z/.test(await page.locator('#g-gc').getAttribute('href')), await page.locator('#g-gc').getAttribute('href'));
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#g-ics')]);
+    ok('Avisos: arquivo de calendário válido', /BEGIN:VEVENT[\s\S]*TRIGGER:-PT15M[\s\S]*END:VCALENDAR/.test(fs.readFileSync(await dl.path(), 'utf8')));
+    await page.click('#g-al'); await page.evaluate(async () => { const { alerts } = await import('./js/avisos.js'); await alerts.refreshTeams(true); });
+    ok('Avisos: desligado à mão não volta sozinho', await page.evaluate(async () => { const { alerts } = await import('./js/avisos.js'); return alerts.all().length === 1 && !alerts.has(alerts.all()[0].id); }));
+    await go(page, '#/jogo/bra.1%3Abra.14'); await page.waitForSelector('.stat');
+    ok('Jogo: encerrado mostra placar, lances e estatísticas', /2 - 1/.test(await page.locator('.gscore').textContent()) && (await page.locator('.lances li').count()) === 1 && (await page.locator('.stat').count()) === 2);
+    await go(page, '#/esportes/noticias'); await page.waitForSelector('.news');
+    ok('Notícias: abre na fonte e não lista matéria só para assinantes', !(await page.locator('.ngrid').textContent()).includes('Só assinantes') && (await page.locator('.news').first().getAttribute('target')) === '_blank');
+  }),
+  scene('Avisos', {}, async (page) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('np:avisos')) localStorage.setItem('np:avisos', JSON.stringify([{ id: 'bra.1:1', title: 'Casa x Fora', league: 'Brasileirão', at: new Date(Date.now() + 10 * 60e3).toISOString() }, { id: 'bra.1:2', title: 'Longe', at: new Date(Date.now() + 5 * 3600e3).toISOString() }])); });
+    await page.goto(base); await page.waitForSelector('.aviso');
+    ok('Avisos: aparece 15 minutos antes, só do jogo que está perto', /Casa x Fora/.test(await page.locator('.aviso').textContent()) && (await page.locator('.aviso').count()) === 1);
+    await page.click('.aviso [data-x]'); await page.evaluate(async () => (await import('./js/avisos.js')).alerts.check());
+    ok('Avisos: o mesmo aviso não se repete', (await page.locator('.aviso').count()) === 0);
+  }),
+  scene('Abas no celular', {}, async (page) => {
+    await page.setViewportSize({ width: 390, height: 844 }); await page.goto(base + '#/esportes/times'); await page.waitForSelector('.tab.on');
+    ok('Esportes: abas não ficam umas sobre as outras no celular', await page.evaluate(() => { const r = [...document.querySelectorAll('.tab')].map((t) => t.getBoundingClientRect()); return [...document.querySelectorAll('.tab')].every((t, i) => t.scrollWidth <= t.clientWidth + 1 && (!i || r[i].left >= r[i - 1].right - 1)); }));
   }),
   scene('Campeonatos', {}, async (page) => {
     await page.goto(base + '#/esportes/campeonatos'); await page.locator('[data-lg="uefa.champions"]').click();

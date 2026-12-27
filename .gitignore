@@ -9,3 +9,5 @@ android-tv/app/src/main/assets/www/
 *.jks
 # gerado na publicação do site por scripts/build-catalog.mjs
 data/tmdb/
+# gerado na publicação por scripts/build-sports.mjs
+data/sports/

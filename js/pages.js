@@ -7,12 +7,15 @@ import {
 import {
   tmdb, MOVIE_SHELVES, MOVIE_GENRES, movieShelf, featuredMovies, movieDetails, movieCore, movieAvailability, movieItem,
   seedShelf, tvmTrendingPool, tvmShowFull, tvmEpisodes, tvmItem, tmdbTvDiscover, tmdbTvFromTvm, tmdbTvDetails, tmdbSeason, tvCert, TV_GENRES,
-  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, classics, CAZETV, liveNow, liveOk, serials, officialTrailer,
+  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, classics, CAZETV, liveNow, liveOk, serials, officialTrailer, clearSnapshotUsed, hasTable,
 } from './sources.js';
 import { openPlayer, resume } from './player.js';
+import { SPORT_PAGES, snapshotNote } from './esportes.js';
+import { alerts, gameHref } from './avisos.js';
 
 let liveTimer = null;
 export function stopTimers() { clearInterval(liveTimer); liveTimer = null; }
+export function setLiveTimer(fn) { stopTimers(); liveTimer = setInterval(fn, 60000); }
 
 // Aviso técnico só aparece para o responsável (Configurações); o público não vê nada sobre chaves ou APIs
 const keyBox = () => '';
@@ -635,34 +638,45 @@ export async function channel(el, id) {
 }
 
 /* ===================== ESPORTES ===================== */
-const SPORT_TABS = [['aovivo', 'Ao vivo'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['proximos', 'Próximos jogos'], ['resultados', 'Resultados'], ['campeonatos', 'Campeonatos']];
+const SPORT_TABS = [['aovivo', 'Ao vivo'], ['hoje', 'Hoje'], ['amanha', 'Amanhã'], ['proximos', 'Próximos jogos'], ['resultados', 'Resultados'], ['campeonatos', 'Campeonatos'], ['tabelas', 'Classificação'], ['noticias', 'Notícias'], ['times', 'Meus times']];
 export function gameCard(e) {
   const live = e.state === 'in', post = e.state === 'post';
-  const status = live ? `<span class="tag live">Ao vivo${e.detail ? ' · ' + esc(e.detail) : ''}</span>` : post ? `<span class="tag done">Encerrado</span>` : `<span class="tag">${fmtDate(e.date, { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${fmtTime(e.date)}</span>`;
-  const team = (t) => t ? `<div class="team">${t.logo ? `<img loading="lazy" src="${esc(t.logo)}" alt="">` : '<span class="nologo"></span>'}<b>${esc(t.name)}</b>${e.state !== 'pre' && !e.multi ? `<span class="score">${esc(t.score)}</span>` : ''}</div>` : '';
-  const where = e.broadcasts.length ? `Transmissão: ${e.broadcasts.slice(0, 3).map(esc).join(', ')}` : 'Transmissão não informada pela fonte';
+  const status = live ? `<span class="tag live">Ao vivo${e.detail ? ' · ' + esc(e.detail) : ''}</span>` : e.state === 'unk' ? '<span class="tag done">Sem placar agora</span>' : post ? `<span class="tag done">${e.completed === false ? esc(e.detail || 'Não realizado') : 'Encerrado'}</span>` : e.tbd ? `<span class="tag">${fmtDate(e.date, { weekday: 'short', day: '2-digit', month: '2-digit' })}</span>` : `<span class="tag">${fmtDate(e.date, { weekday: 'short', day: '2-digit', month: '2-digit' })} · ${fmtTime(e.date)}</span>`;
+  const team = (t) => t ? `<div class="team">${t.logo ? `<img loading="lazy" src="${esc(t.logo)}" alt="">` : '<span class="nologo"></span>'}<b>${esc(t.name)}</b>${(live || post) && !e.multi ? `<span class="score">${esc(t.score)}</span>` : ''}</div>` : '';
+  const where = e.broadcasts.length ? `Transmissão: ${e.broadcasts.slice(0, 3).map(esc).join(', ')}` : e.multi ? 'Transmissão não informada pela fonte' : 'Canais oficiais em Detalhes';
+  const href = !e.multi && e.home?.id && ['soccer', 'basketball', 'football'].includes(e.league.sport) ? gameHref(e) : '';
   // Sinal gratuito identificado pela fonte (ESPN): CazéTV no YouTube ou TV aberta. Não toca no app: as emissoras não liberam o sinal para outros apps.
   const free = e.broadcasts.find((b) => /caz[eé]|^(tv )?globo$|record|sbt|band(?!sports)|tv cultura|redetv|youtube/i.test(b));
   const freeTag = free && !post ? `<span class="tag free" title="Transmissão gratuita fora do app">Grátis: ${esc(free)} (fora do app)</span>` : '';
-  return `<article class="game${live ? ' is-live' : ''}" data-nav tabindex="0">
+  return `<article class="game${live ? ' is-live' : ''}"${href ? ` data-href="${esc(href)}" role="link"` : ''} data-nav tabindex="0">
     <header><span class="lg">${esc(e.league.name)}</span>${status}</header>${freeTag ? `<div class="gfree">${freeTag}</div>` : ''}
     ${e.multi ? `<div class="team"><b>${esc(e.name)}</b></div>` : team(e.home) + team(e.away)}
-    <footer><span>${fmtTime(e.date)} (Brasília)${e.venue ? ' · ' + esc(e.venue) : ''}</span>
-    <span class="where">${where ? where + ' · ' : ''}<a href="${esc(e.league.official)}" target="_blank" rel="noopener">Site oficial da liga ↗</a></span>
+    <footer><span>${e.tbd ? 'Horário a definir' : fmtTime(e.date) + ' (Brasília)'}${e.venue ? ' · ' + esc(e.venue) : ''}</span>
+    <span class="where">${where ? where + ' · ' : ''}${href ? `<a href="${esc(href)}" tabindex="-1">Detalhes</a>` : `<a href="${esc(e.league.official)}" target="_blank" rel="noopener">Site oficial da liga ↗</a>`}</span>
     </footer>
   </article>`;
 }
+// Card do jogo inteiro abre a página dele, no toque e no OK do controle
+const openGame = (e) => { const g = e.target.closest?.('.game[data-href]'); if (g && !e.target.closest('a, button')) location.hash = g.dataset.href; };
+document.addEventListener('click', openGame);
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('.game[data-href]')) openGame(e); });
 let pendingLeague = ''; // campeonato escolhido na aba Campeonatos
 export async function sports(el, sub) {
   const tab = SPORT_TABS.some(([k]) => k === sub) ? sub : 'aovivo';
   const st = { group: '', league: pendingLeague };
   pendingLeague = '';
+  const tabs = `<nav class="tabs">${SPORT_TABS.map(([k, t]) => `<a class="tab${k === tab ? ' on' : ''}" href="#/esportes/${k}">${k === 'aovivo' ? '<span class="dot-live"></span>' : ''}${t}</a>`).join('')}</nav>`;
+  if (SPORT_PAGES[tab]) {
+    el.innerHTML = pageHead('Esportes', 'Informações esportivas da ESPN, em horário de Brasília') + tabs + '<div id="sp-body"></div>';
+    $('.tab.on', el)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    return SPORT_PAGES[tab]($('#sp-body', el), st.league);
+  }
   el.innerHTML = pageHead('Esportes', 'Placares e agenda em horário de Brasília, atualizados automaticamente', `<span class="upd" id="sp-upd"></span>`) + `
-    <nav class="tabs">${SPORT_TABS.map(([k, t]) => `<a class="tab${k === tab ? ' on' : ''}" href="#/esportes/${k}">${k === 'aovivo' ? '<span class="dot-live"></span>' : ''}${t}</a>`).join('')}</nav>
+    ${tabs}
     <div class="filters"><div class="chips">${[{ id: '', name: 'Todos' }, ...LEAGUE_GROUPS].map((g) => `<button class="chip" data-g="${g.id}">${esc(g.name)}</button>`).join('')}</div>
     <button type="button" class="ftoggle" aria-expanded="false">Filtros e busca</button><div class="selects"><label>Campeonato<select id="sp-lg"><option value="">Todos</option>${LEAGUE_GROUPS.map((g) => `<optgroup label="${esc(g.name)}">${g.leagues.map((l) => `<option value="${l.code}">${esc(l.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
     <label class="grow">Buscar time<input id="sp-q" type="search" placeholder="Nome do time" autocomplete="off"></label></div></div>
-    <p class="stnote">Placares e horários reais (ESPN). Nenhum jogo toca dentro do Nexus Play hoje: as transmissões gratuitas (CazéTV, TV aberta) não liberam o sinal para outros apps. Quando a fonte informa, o jogo mostra onde assistir grátis.</p>
+    <p class="stnote">Placares e horários reais (ESPN). Nenhum jogo toca dentro do Nexus Play. Toque em um jogo para ver lances, estatísticas e os canais oficiais que transmitem o campeonato.</p>
     <div id="sp-body">${loading(1)}</div>`;
   const body = $('#sp-body', el);
   let events = [];
@@ -671,11 +685,13 @@ export async function sports(el, sub) {
   const fetchAll = async () => {
     const mins = tab === 'aovivo' || tab === 'hoje' ? CONFIG.cacheMinutes.sports : CONFIG.cacheMinutes.sportsLong;
     const all = LEAGUE_GROUPS.flatMap((g) => g.leagues.map((l) => ({ ...l, group: g.id })));
+    clearSnapshotUsed();
     const res = (await Promise.all(all.map((lg) => leagueEvents(lg, ymdBR(range[0]), ymdBR(range[1]), mins).then((evs) => evs.map((e) => ({ ...e, group: lg.group }))).catch(() => null)))).filter(Boolean);
     if (!res.length) throw new Error('Fonte de esportes indisponível');
     const seen = new Set();
     events = res.flat().filter((e) => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => a.date.localeCompare(b.date));
     $('#sp-upd', el) && ($('#sp-upd', el).textContent = 'Atualizado às ' + fmtTime(new Date()));
+    alerts.sync(events);
   };
   const dayOf = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.timezone }).format(new Date(d));
   const draw = () => {
@@ -693,9 +709,10 @@ export async function sports(el, sub) {
         const evs = events.filter((e) => e.league.code === l.code);
         const live = evs.filter((e) => e.state === 'in').length;
         return `<div class="league"><b>${esc(l.name)}</b><small>${evs.length ? `${evs.length} jogos entre ${fmtDate(ymdBR(-4), { day: '2-digit', month: 'short' })} e ${fmtDate(ymdBR(10), { day: '2-digit', month: 'short' })}` : 'Sem jogos nos próximos dias'}${live ? ` · <span class="gold">${live} ao vivo</span>` : ''}</small>
-        <div class="acts"><button class="btn sm" data-lg="${l.code}">Ver jogos</button><a class="btn sm ghost" href="${esc(l.official)}" target="_blank" rel="noopener">Site oficial</a></div></div>`;
+        <div class="acts"><button class="btn sm" data-lg="${l.code}">Ver jogos</button>${hasTable(l) ? `<button class="btn sm" data-tb="${l.code}">Classificação</button>` : ''}<a class="btn sm ghost" href="${esc(l.official)}" target="_blank" rel="noopener">Site oficial</a></div></div>`;
       }).join('')}</div></section>`).join('');
       $$('[data-lg]', body).forEach((b) => b.onclick = () => { pendingLeague = b.dataset.lg; location.hash = '#/esportes/proximos'; });
+      $$('[data-tb]', body).forEach((b) => b.onclick = () => { pendingLeague = b.dataset.tb; location.hash = '#/esportes/tabelas'; });
       return;
     }
     if (!list.length) {
@@ -705,7 +722,7 @@ export async function sports(el, sub) {
     // agrupar por campeonato
     const byLg = new Map();
     list.forEach((e) => { if (!byLg.has(e.league.code)) byLg.set(e.league.code, []); byLg.get(e.league.code).push(e); });
-    body.innerHTML = [...byLg.values()].map((evs) => `<section class="sect"><h2>${esc(evs[0].league.name)}</h2><div class="ggrid">${evs.map(gameCard).join('')}</div></section>`).join('')
+    body.innerHTML = snapshotNote() + [...byLg.values()].map((evs) => `<section class="sect"><h2>${esc(evs[0].league.name)}</h2><div class="ggrid">${evs.map(gameCard).join('')}</div></section>`).join('')
       + `<p class="src">Placares e agenda: ESPN. Transmissões listadas pela fonte podem variar por país; confirme no canal oficial do campeonato.</p>`;
   };
   $$('.chip', el).forEach((c) => c.onclick = () => { st.group = c.dataset.g; draw(); });
@@ -818,7 +835,7 @@ export function settings(el) {
     <li><b>TMDB</b>: filmes, séries, classificação indicativa, trailers e datas de estreia no Brasil.</li>
     <li><b>JustWatch (via TMDB)</b>: onde assistir no Brasil (grátis, assinatura, aluguel ou compra).</li>
     <li><b>TVmaze</b>: séries, temporadas, episódios, elenco e grade de TV.</li>
-    <li><b>ESPN</b>: placares, agenda e resultados esportivos.</li>
+    <li><b>ESPN</b>: placares, agenda, classificação, estatísticas e notícias esportivas.</li>
     <li><b>Netflix Tudum Top 10</b>: ranking semanal oficial do Brasil.</li>
     <li><b>Google Play (Play Age Signals)</b>: no app Android, faixa etária do usuário, usada só para limitar a classificação indicativa de menores (ECA Digital).</li>
   </ul><p class="muted">Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB. O Nexus Play não hospeda nem retransmite conteúdo pago: cada título abre no serviço oficial.</p></section>`;

@@ -64,7 +64,7 @@ export async function fetchTimeout(url, opts = {}, ms = 15000) {
     return { ok: r.ok, status: r.status, json: () => JSON.parse(body) };
   } finally { clearTimeout(t); }
 }
-export async function cachedJson(url, { minutes = 60, headers, key } = {}) {
+export async function cachedJson(url, { minutes = 60, headers, key, pick } = {}) {
   const ck = 'np:c:' + (key || url);
   const now = Date.now();
   const m = mem.get(ck);
@@ -77,7 +77,7 @@ export async function cachedJson(url, { minutes = 60, headers, key } = {}) {
       const r = await fetchTimeout(url, { headers });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = r.json();
+      const d = pick ? pick(r.json()) : r.json(); // pick: guarda só o que a tela usa (as respostas brutas enchem a memória do aparelho)
       const rec = { t: Date.now(), d };
       mem.set(ck, rec);
       try { localStorage.setItem(ck, JSON.stringify(rec)); } catch { pruneCache(); }

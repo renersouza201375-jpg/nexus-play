@@ -304,36 +304,143 @@ export const LEAGUE_GROUPS = [
 ];
 
 const compact = (ymd) => ymd.replaceAll('-', '');
+const ESPN = 'https://site.api.espn.com/apis/', LOC = 'lang=pt&region=br';
+export const leagueOf = (code) => LEAGUE_GROUPS.flatMap((g) => g.leagues).find((l) => l.code === code);
+const dayBR = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.timezone }).format(new Date(d));
+
+// Cópia dos dados de esportes feita na publicação do site (scripts/build-sports.mjs). Só entra quando a ESPN não responde neste aparelho.
+let snapP;
+export const sportsSnapshot = () => (snapP ||= fetch('data/sports/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
+export let snapshotUsed = ''; // quando foi feita a cópia que está na tela ('' = dados ao vivo)
+export const clearSnapshotUsed = () => { snapshotUsed = ''; };
+async function fromSnapshot(pick) {
+  const s = await sportsSnapshot(), d = s && pick(s);
+  if (!d) throw new Error('Fonte de esportes indisponível'); // não confundir falha com "sem jogos"
+  snapshotUsed = s.updated;
+  return d;
+}
+
 // A ESPN aceita um dia (AAAAMMDD) ou um mês inteiro (AAAAMM), não intervalos.
 export async function leagueEvents(lg, from, to, minutes) {
-  const base = `https://site.api.espn.com/apis/site/v2/sports/${lg.sport}/${lg.code}/scoreboard?limit=300&lang=pt&region=br&dates=`;
+  const base = `${ESPN}site/v2/sports/${lg.sport}/${lg.code}/scoreboard?limit=300&${LOC}&dates=`;
   const keys = (new Date(to) - new Date(from)) / 864e5 <= 1 ? [...new Set([from, to])].map(compact) : [...new Set([from.slice(0, 7), to.slice(0, 7)])].map((m) => m.replace('-', ''));
-  const pages = await Promise.all(keys.map((k) => cachedJson(base + k, { minutes }).catch(() => null)));
-  if (pages.every((d) => !d)) throw new Error('Fonte de esportes indisponível'); // não confundir falha com "sem jogos"
-  const dayBR = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.timezone }).format(new Date(d));
+  const pages = await Promise.all(keys.map((k) => cachedJson(base + k, { minutes, key: `ev:${lg.code}:${k}`, pick: (d) => (d.events || []).map((e) => normalizeEvent(e, lg)) }).catch(() => null)));
+  let evs = pages.flatMap((d) => d || []);
+  if (pages.every((d) => !d)) {
+    evs = await fromSnapshot((s) => s.events[lg.code]);
+    // Placar de uma cópia antiga não vale: o jogo que já deveria ter começado fica sem placar
+    evs = evs.map((e) => (e.state === 'post' || new Date(e.date) > Date.now() ? e : { ...e, state: 'unk' }));
+  }
   const seen = new Set();
-  return pages.flatMap((d) => d?.events || [])
-    .filter((e) => { const k = dayBR(e.date); if (seen.has(e.id) || k < from || k > to) return false; seen.add(e.id); return true; })
-    .map((e) => normalizeEvent(e, lg)).filter(Boolean);
+  return evs.filter((e) => { const k = dayBR(e.date); if (seen.has(e.id) || k < from || k > to) return false; seen.add(e.id); return true; }).map((e) => ({ ...e, league: lg }));
 }
-function normalizeEvent(e, lg) {
+export function normalizeEvent(e, lg) {
   const comp = e.competitions?.[0] || {};
   const cs = comp.competitors || [];
   const home = cs.find((c) => c.homeAway === 'home') || cs[0];
   const away = cs.find((c) => c.homeAway === 'away') || cs[1];
   const t = e.status?.type || comp.status?.type || {};
-  const side = (c) => c && ({ name: c.team?.shortDisplayName || c.team?.displayName || c.athlete?.displayName || '', full: c.team?.displayName || c.athlete?.displayName || '', logo: c.team?.logo || c.team?.logos?.[0]?.href || c.athlete?.flag?.href || '', score: c.score ?? '' });
-  const bc = [
+  const side = (c) => c && ({ id: c.team?.id, name: c.team?.shortDisplayName || c.team?.displayName || c.athlete?.displayName || '', full: c.team?.displayName || c.athlete?.displayName || '', logo: c.team?.logo || c.team?.logos?.[0]?.href || c.athlete?.flag?.href || '', score: (typeof c.score === 'object' ? c.score?.displayValue : c.score) ?? '' });
+  // Só canais que valem para o Brasil: em NBA, NFL e outros a ESPN informa os canais dos Estados Unidos
+  const bc = lg.sport !== 'soccer' ? [] : [
     ...(comp.broadcasts || []).flatMap((b) => b.names || []),
-    ...(comp.geoBroadcasts || []).map((g) => g.media?.shortName).filter(Boolean),
+    ...(comp.geoBroadcasts || []).filter((g) => g.region !== 'us').map((g) => g.media?.shortName).filter(Boolean),
   ];
   return {
-    id: lg.code + ':' + e.id, date: e.date, name: e.name, league: lg, state: t.state || 'pre',
-    detail: t.shortDetail || t.detail || '', clock: e.status?.displayClock, completed: !!t.completed,
+    id: lg.code + ':' + e.id, date: e.date, name: e.name, state: t.state || 'pre',
+    detail: t.shortDetail || t.detail || '', tbd: comp.timeValid === false, completed: !!t.completed,
     home: side(home), away: side(away), multi: cs.length > 2 || !away, venue: comp.venue?.fullName || '',
     broadcasts: [...new Set(bc)], link: e.links?.[0]?.href || '',
   };
 }
+
+const uniqId = (l) => [...new Map(l.map((x) => [x.id, x])).values()];
+export const anyLeague = (code) => leagueOf(code) || { sport: 'soccer', code, name: '', official: '' }; // estaduais e amistosos dos clubes
+
+/* ---------- Classificação ---------- */
+const COLS = {
+  soccer: [['points', 'PTS', 'Pontos'], ['gamesPlayed', 'J', 'Jogos'], ['wins', 'V', 'Vitórias'], ['ties', 'E', 'Empates'], ['losses', 'D', 'Derrotas'], ['pointsFor', 'GP', 'Gols pró'], ['pointsAgainst', 'GC', 'Gols contra'], ['pointDifferential', 'SG', 'Saldo de gols']],
+  basketball: [['wins', 'V', 'Vitórias'], ['losses', 'D', 'Derrotas'], ['winPercent', '%', 'Aproveitamento'], ['gamesBehind', 'JA', 'Jogos atrás do líder']],
+  football: [['wins', 'V', 'Vitórias'], ['losses', 'D', 'Derrotas'], ['ties', 'E', 'Empates'], ['winPercent', '%', 'Aproveitamento'], ['pointDifferential', 'SP', 'Saldo de pontos']],
+  racing: [['championshipPts', 'PTS', 'Pontos'], ['points', 'PTS', 'Pontos']],
+};
+const NOTES = { 'Knockout phase playoffs - seeded': 'Playoffs das oitavas (decide em casa)', 'Knockout phase playoffs - unseeded': 'Playoffs das oitavas', 'Qualifies for Sudamericana KO Playoffs': 'Playoffs da Sul-Americana', 'Advance to Round of 32': 'Classificados', 'Best 8 advance': 'Os 8 melhores avançam' };
+export const hasTable = (lg) => !!COLS[lg.sport] && !['fifa.friendly', 'bra.copa_do_brazil'].includes(lg.code);
+export function normalizeTable(d, lg) {
+  const groups = (d.children?.length ? d.children : [d]).filter((c) => c.standings?.entries?.length).map((c) => {
+    const rows = c.standings.entries.map((x) => {
+      const v = Object.fromEntries((x.stats || []).map((s) => [s.name, s.displayValue])), who = x.team || x.athlete || {};
+      return { id: x.team?.id, name: who.shortDisplayName || who.displayName || '', logo: x.team?.logos?.[0]?.href || x.athlete?.flag?.href || '', rank: +(v.rank || v.playoffSeed) || 0, note: NOTES[x.note?.description] || x.note?.description || '', v };
+    }).sort((a, b) => a.rank - b.rank);
+    const cols = COLS[lg.sport].filter(([k]) => rows.some((r) => String(r.v[k] ?? '').trim()));
+    return { name: c.name || '', cols, rows: rows.map((r, i) => ({ ...r, rank: r.rank || i + 1, v: Object.fromEntries(cols.map(([k]) => [k, r.v[k] ?? ''])) })) };
+  });
+  const s = (d.children?.[0] || d).standings || {};
+  return { season: s.seasonDisplayName || s.season || '', groups };
+}
+export async function leagueTable(lg) {
+  try { return await cachedJson(`${ESPN}v2/sports/${lg.sport}/${lg.code}/standings?${LOC}`, { minutes: 15, key: 'tab:' + lg.code, pick: (d) => normalizeTable(d, lg) }) || { groups: [] }; } catch { return fromSnapshot((s) => s.tables[lg.code]); }
+}
+
+/* ---------- Notícias ---------- */
+const NEWS = { bra: ['bra.1', 'bra.2'], libertadores: ['conmebol.libertadores', 'conmebol.sudamericana'], europa: ['uefa.champions', 'eng.1', 'esp.1'], selecoes: ['fifa.world'], outros: ['nba', 'nfl', 'f1', 'ufc'] };
+export const NEWS_GROUPS = [['', 'Todas'], ['bra', 'Brasil'], ['libertadores', 'Libertadores e Sul-Americana'], ['europa', 'Europa'], ['selecoes', 'Seleções'], ['outros', 'Outros esportes']];
+const newsItem = (a) => ({ id: String(a.id), title: a.headline || '', text: a.description || '', at: a.published || '', img: a.images?.[0]?.url || '', url: a.links?.web?.href || '' });
+export const NEWS_CODES = [...new Set(Object.values(NEWS).flat())];
+export const newsOf = (lg, q = '') => cachedJson(`${ESPN}site/v2/sports/${lg.sport}/${lg.code}/news?${LOC}&limit=10${q}`, { minutes: 15, key: 'news:' + lg.code + q, pick: (d) => (d.articles || []).filter((a) => !a.premium).map(newsItem).filter((a) => /^https:/.test(a.url)) }).then((l) => l || []);
+export async function sportsNews(group = '') {
+  const codes = group ? NEWS[group] : Object.values(NEWS).map((l) => l[0]).concat('eng.1', 'f1');
+  const res = (await Promise.all(codes.map((c) => newsOf(leagueOf(c)).catch(() => null)))).filter(Boolean);
+  const list = res.length ? res.flat() : await fromSnapshot((s) => codes.flatMap((c) => s.news[c] || []));
+  return uniqId(list).sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/* ---------- Página do jogo ---------- */
+const STATS = { possessionPct: 'Posse de bola (%)', totalShots: 'Finalizações', shotsOnTarget: 'Finalizações no gol', wonCorners: 'Escanteios', foulsCommitted: 'Faltas', offsides: 'Impedimentos', yellowCards: 'Cartões amarelos', redCards: 'Cartões vermelhos', saves: 'Defesas do goleiro', totalPasses: 'Passes', totalTackles: 'Desarmes tentados',
+  fieldGoalPct: 'Arremessos certos (%)', threePointFieldGoalPct: 'Cestas de 3 (%)', freeThrowPct: 'Lances livres (%)', totalRebounds: 'Rebotes', assists: 'Assistências', steals: 'Roubos de bola', blocks: 'Tocos', turnovers: 'Bolas perdidas',
+  firstDowns: 'Primeiras descidas', totalYards: 'Jardas totais', netPassingYards: 'Jardas de passe', rushingYards: 'Jardas de corrida', possessionTime: 'Tempo de posse' };
+const EVENT = { goal: '⚽', 'yellow-card': '🟨', 'red-card': '🟥', substitution: '🔁' };
+export function normalizeGame(d, lg, id) {
+  const comp = d.header?.competitions?.[0]; if (!comp) return null;
+  const ev = normalizeEvent({ id, date: comp.date, name: '', competitions: [{ ...comp, venue: d.gameInfo?.venue, broadcasts: [], geoBroadcasts: [] }], status: comp.status, links: d.header.links }, lg);
+  const by = (l, side) => (l || []).find((x) => x.team?.id === ev[side]?.id);
+  const st = (side) => Object.fromEntries((by(d.boxscore?.teams, side)?.statistics || []).map((s) => [s.name, s.displayValue]));
+  const h = st('home'), a = st('away');
+  const squad = (side) => { const r = by(d.rosters, side); return r?.roster?.length ? { formation: r.formation || '', players: r.roster.map((p) => ({ n: p.jersey || '', name: p.athlete?.displayName || '', pos: p.position?.abbreviation || '', starter: !!p.starter })) } : null; };
+  return {
+    ...ev, leagueName: d.header.league?.name || '', broadcasts: [...new Set((lg.sport === 'soccer' ? d.broadcasts || [] : []).filter((b) => b.region !== 'us').map((b) => b.media?.shortName).filter(Boolean))],
+    stats: ev.state === 'pre' ? [] : Object.entries(STATS).filter(([k]) => h[k] != null && a[k] != null).map(([k, label]) => ({ label, h: h[k], a: a[k] })),
+    events: (d.keyEvents || []).filter((k) => k.text && !/^(kickoff|halftime|start-|end-)/.test(k.type?.type || '')).map((k) => ({ t: k.clock?.displayValue || '', icon: k.scoringPlay ? '⚽' : EVENT[k.type?.type] || '•', text: k.text, goal: !!k.scoringPlay })),
+    squads: [squad('home'), squad('away')],
+    form: ['home', 'away'].map((s) => (by(d.lastFiveGames, s)?.events || []).slice(-5).map((g) => ({ r: g.gameResult, score: g.score, vs: g.opponent?.displayName || '', at: g.gameDate }))),
+  };
+}
+export async function gameDetails(lg, id, minutes = 1) {
+  const g = await cachedJson(`${ESPN}site/v2/sports/${lg.sport}/${lg.code}/summary?event=${encodeURIComponent(id)}&${LOC}`, { minutes, key: `jogo:${lg.code}:${id}`, pick: (d) => normalizeGame(d, lg, id) });
+  return g && { ...g, league: { ...lg, name: lg.name || g.leagueName } };
+}
+
+/* ---------- Página do clube ---------- */
+const teamEvent = (e, lg) => { const l = leagueOf(e.league?.slug) || (e.league ? { ...lg, code: e.league.slug, name: e.league.name, official: '', other: true } : lg); return { ...normalizeEvent({ ...e, status: e.competitions?.[0]?.status }, l), league: l }; };
+export async function teamInfo(lg, id) {
+  const root = `${ESPN}site/v2/sports/${lg.sport}/${lg.sport === 'soccer' ? 'all' : lg.code}/teams/${encodeURIComponent(id)}/schedule?${LOC}`;
+  const pick = (d) => ({ year: +d.requestedSeason?.year || 0, team: d.team && { name: d.team.displayName, logo: d.team.logo, color: d.team.color, summary: d.team.standingSummary || '', record: d.team.recordSummary || '', season: d.team.seasonSummary || '', url: d.team.clubhouse || '' }, events: (d.events || []).map((e) => teamEvent(e, lg)) });
+  const get = (q) => cachedJson(root + q, { minutes: 30, key: `time:${lg.code}:${id}:${q}`, pick });
+  const [next, past] = await Promise.all([lg.sport === 'soccer' ? get('&fixture=true').catch(() => null) : null, get('').catch(() => null)]);
+  if (!next && !past) throw new Error('Fonte de esportes indisponível');
+  let done = (past?.events || []).filter((e) => e.state === 'post');
+  // Começo de ano: a temporada nova ainda não tem resultados, então mostra os da anterior
+  const year = past?.year || next?.year;
+  if (done.length < 3 && year) done = done.concat((await get('&season=' + (year - 1)).catch(() => null))?.events.filter((e) => e.state === 'post') || []);
+  const all = [...(next?.events || []), ...(past?.events || [])].filter((e) => e.state !== 'post');
+  return { team: next?.team || past?.team, next: uniqId(all).sort((a, b) => a.date.localeCompare(b.date)), done: uniqId(done).sort((a, b) => b.date.localeCompare(a.date)) };
+}
+export const teamNews = (lg, id) => newsOf(lg, '&team=' + encodeURIComponent(id));
+export const teamSquad = (lg, id) => cachedJson(`${ESPN}site/v2/sports/${lg.sport}/${lg.code}/teams/${encodeURIComponent(id)}/roster?${LOC}`, { minutes: 1440, key: `elenco:${lg.code}:${id}`, pick: (d) => (d.athletes || []).flatMap((a) => a.items || [a]).map((a) => ({ n: a.jersey || '', name: a.displayName || '', pos: a.position?.displayName || '', age: a.age || '' })) }).then((l) => l || []);
+
+/* ---------- Quem tem os direitos de transmissão no Brasil ---------- */
+let rtP;
+export const tvRights = () => (rtP ||= fetch('data/transmissoes.json').then((r) => r.json()).catch(() => ({ ligas: {} })));
 
 /* ======================= Canais de TV ======================= */
 let chP;
