@@ -50,7 +50,7 @@ const DEVICES = {
 };
 const ROUTES = [['inicio', '#/'], ['filmes', '#/filmes'], ['series', '#/series'], ['tv', '#/tv'], ['esportes', '#/esportes'], ['lancamentos', '#/lancamentos'], ['minha-lista', '#/minha-lista']];
 
-for (const [dname, dev] of Object.entries(DEVICES)) {
+await Promise.all(Object.entries(DEVICES).map(async ([dname, dev]) => {
   const { ctx, page, errors } = await setup(dev);
   page.setDefaultTimeout(8000);
   try {
@@ -61,7 +61,7 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
     await page.waitForTimeout(id === 'series' ? 3500 : 1800);
     const h1 = await page.locator('h1').first().textContent().catch(() => '');
     const cards = await page.locator('.card, .channel, .game').count();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     ok(`${dname}: página ${id} abre com conteúdo`, cards > 0 || id === 'minha-lista', `${cards} itens, título "${(h1 || '').trim()}"`);
     ok(`${dname}: página ${id} sem rolagem lateral`, !overflow);
     await page.screenshot({ path: path.join(shots, `${dname}-${id}.png`) });
@@ -73,6 +73,8 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
     await page.click('.bottomnav a[data-route=filmes]');
     await page.waitForTimeout(800);
     ok(`${dname}: menu inferior abre Filmes`, (await page.locator('h1').first().textContent()).includes('Filmes'));
+    const toque = await page.evaluate(() => { const r = document.querySelector('#more').getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { alvo: h?.closest('#more') ? 'more' : h?.outerHTML.slice(0, 80), r: [r.x, r.y, r.width, r.height].map(Math.round), tela: [innerWidth, innerHeight, visualViewport.width, visualViewport.scale, document.documentElement.scrollWidth, document.documentElement.clientWidth] }; });
+    ok(`${dname}: botão Mais pode ser tocado`, toque.alvo === 'more', JSON.stringify(toque));
     await page.click('#more');
     await page.click('#sheet a[data-route=tv]');
     await page.waitForTimeout(800);
@@ -120,7 +122,7 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
   const chicago = await page.locator('.grid .card').allTextContents();
   ok(`${dname}: prateleira Chicago tem Fire, P.D. e Med`, ['Chicago Fire', 'Chicago P.D.', 'Chicago Med'].every((t) => chicago.join('|').includes(t)), chicago.length + ' cards');
   await page.locator('.grid .card').first().click();
-  await page.waitForTimeout(1500);
+  await page.waitForSelector('.ep', { timeout: 25000 }).catch(() => {});
   ok(`${dname}: ficha da série com temporadas e episódios`, (await page.locator('#season option').count()) >= 1 && (await page.locator('.ep').count()) > 0);
   ok(`${dname}: ficha da série com elenco`, (await page.locator('.person').count()) > 0);
   // esportes
@@ -148,10 +150,10 @@ for (const [dname, dev] of Object.entries(DEVICES)) {
   await page.waitForSelector('#q-body .gtitle, #q-body .empty', { timeout: 25000 }).catch(() => {});
   const nCh = await page.locator('#q-body .channel').count(), nCard = await page.locator('#q-body .card').count();
   ok(`${dname}: busca global encontra canais e títulos`, nCh > 0 && nCard > 0, `${nCh} canais, ${nCard} títulos, ${await page.evaluate(() => location.hash)}`);
-  } catch (e) { ok(`${dname}: fluxo completo sem travar`, false, e.message.split('\n')[0]); }
+  } catch (e) { ok(`${dname}: fluxo completo sem travar`, false, e.message.split('\n').slice(0, 14).join(' / ')); }
   ok(`${dname}: sem erros de JavaScript`, errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
-}
+}));
 
 // ---------- TV: só controle remoto ----------
 {

@@ -3,6 +3,7 @@ import { $, $$, esc, myList, toast, storage, getSetting, setSetting, applyAgeSig
 import * as P from './pages.js';
 import { openPlayer } from './player.js';
 import { profiles } from './profile.js';
+import { loadCatalog } from './sources.js';
 import { playerTest } from './diag.js';
 
 const NAV = [
@@ -69,10 +70,14 @@ async function route() {
   const main = $('#main');
   const my = ++token;
   main.classList.remove('in'); void main.offsetWidth; main.classList.add('in');
-  main.innerHTML = '';
+  // Cada navegação ganha uma caixa própria: se uma página antiga terminar de carregar depois,
+  // ela escreve numa caixa que já saiu da tela e não apaga a página atual.
+  const box = document.createElement('div');
+  box.className = 'page';
+  main.replaceChildren(box);
   window.scrollTo(0, 0);
   document.title = (NAV.find((n) => n[0] === navId)?.[1] || 'Nexus Play') + ' · Nexus Play';
-  try { await fn(main, arg); } catch (e) { console.error(e); if (my === token) main.innerHTML = '<div class="empty err"><p>Algo deu errado ao abrir esta página.</p><a class="btn" href="#/">Voltar ao início</a></div>'; }
+  try { await fn(box, arg); } catch (e) { console.error(e); if (my === token) box.innerHTML = '<div class="empty err"><p>Algo deu errado ao abrir esta página.</p><a class="btn" href="#/">Voltar ao início</a></div>'; }
   if (my === token && isTV) tvFocusFirst();
 }
 window.addEventListener('hashchange', route);
@@ -164,10 +169,10 @@ function onAgeSignal(sig) {
   }
 }
 window.NexusAgeSignal = onAgeSignal;
-try { const s = window.NexusAndroid?.getAgeSignal?.(); if (s) onAgeSignal(s); } catch {}
+try { const s = window.NexusAndroid?.getAgeSignal?.(); if (s) onAgeSignal(s); } catch {} // só APK 1.0.2 ou anterior; o novo entrega direto
 
 /* ---------- Início ---------- */
 window.NexusPlayer = openPlayer;
 shell();
-route();
+loadCatalog().finally(route);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

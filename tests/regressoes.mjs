@@ -1,0 +1,159 @@
+// Testes dos problemas corrigidos na auditoria de 12/2026, com vídeo de verdade (media/teste-player.mp4).
+// Uso: node tests/regressoes.mjs   (dados simulados; CHROME=caminho para escolher o navegador)
+import { chromium } from 'playwright';
+import { execFileSync } from 'node:child_process';
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { handler } from './fixtures.mjs';
+
+const src = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-'));
+for (const d of ['index.html', 'manifest.webmanifest', 'sw.js', 'css', 'js', 'data', 'icons', 'media', 'scripts', 'tests']) fs.cpSync(path.join(src, d), path.join(root, d), { recursive: true });
+fs.rmSync(path.join(root, 'data', 'tmdb'), { recursive: true, force: true });
+
+const results = [];
+const ok = (name, cond, info = '') => results.push([!!cond, name, String(info)]);
+
+/* ---- Robô do catálogo ---- */
+const KEY = 'chavesecreta0123456789abcdef0123';
+const run = (key) => execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/build-catalog.mjs'], { cwd: root, env: { ...process.env, TMDB_KEY: key }, encoding: 'utf8' });
+ok('Catálogo: sem a chave cadastrada, a publicação continua e avisa', /não cadastrado/.test(run('')) && !fs.existsSync(path.join(root, 'data/tmdb')));
+const log = run(KEY);
+const idx = JSON.parse(fs.readFileSync(path.join(root, 'data/tmdb/index.json'), 'utf8'));
+ok('Catálogo: robô gera filmes e séries', Object.keys(idx.movies).length > 50 && Object.keys(idx.tvByImdb).length > 5, log.trim().split('\n').pop());
+const leak = fs.readdirSync(path.join(root, 'data'), { recursive: true }).filter((f) => fs.statSync(path.join(root, 'data', f)).isFile() && fs.readFileSync(path.join(root, 'data', f), 'utf8').includes(KEY));
+ok('Segurança: a chave do TMDB não aparece em nada que é publicado', !leak.length && !log.includes(KEY) && /tmdbKey: ''/.test(fs.readFileSync(path.join(root, 'js/config.js'), 'utf8')), leak.join());
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4' };
+const server = http.createServer((q, r) => {
+  let f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (f.endsWith('/')) f += 'index.html';
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+}).listen(0);
+const base = `http://localhost:${server.address().port}/`;
+const mp4 = fs.readFileSync(path.join(root, 'media/teste-player.mp4'));
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+
+async function scene(name, { settings, slow, failVideo, sw, block } = {}, fn) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: sw ? 'allow' : 'block' });
+  const st = { failVideo, tmdb: 0, espn: 0 };
+  await ctx.route((u) => !u.href.startsWith(base), async (route) => {
+    const url = route.request().url();
+    if (/archive\.org\/download/.test(url)) {
+      if (st.failVideo) return route.fulfill({ status: 404, body: '' });
+      const m = /bytes=(\d+)-(\d*)/.exec(route.request().headers().range || 'bytes=0-'), s = +m[1], e = m[2] ? +m[2] : mp4.length - 1;
+      return route.fulfill({ status: 206, headers: { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${s}-${e}/${mp4.length}`, 'access-control-allow-origin': '*' }, body: mp4.subarray(s, e + 1) });
+    }
+    if (block && url.includes(block)) return route.abort();
+    if (url.includes('api.themoviedb.org')) st.tmdb++;
+    if (url.includes('espn.com')) st.espn++;
+    if (slow && url.includes(slow)) await new Promise((r) => setTimeout(r, 1500));
+    const h = handler(url);
+    return h ? route.fulfill({ status: 200, contentType: h.type || 'application/json', body: h.body || JSON.stringify(h.json) }).catch(() => {}) : route.fulfill({ status: 404, body: '' }).catch(() => {});
+  });
+  const page = await ctx.newPage(); page.setDefaultTimeout(10000);
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    if (settings) await page.addInitScript((s) => { if (!localStorage.getItem('np:settings')) localStorage.setItem('np:settings', JSON.stringify(s)); }, settings);
+    await fn(page, st, ctx);
+  } catch (e) { ok(`${name}: fluxo sem travar`, false, e.message.split('\n')[0]); }
+  ok(`${name}: sem erros de JavaScript`, !errors.length, errors.join(' | '));
+  await ctx.close();
+}
+const resumeOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('np:resume') || '[]'));
+const vt = (page) => page.evaluate(() => document.querySelector('.player video')?.currentTime ?? -1);
+const go = (page, h) => page.evaluate((x) => { location.hash = x; }, h);
+
+await Promise.all([
+  scene('Catálogo', {}, async (page, st) => {
+    await page.goto(base + '#/filmes'); await page.waitForSelector('#s-populares .card');
+    ok('Catálogo: página Filmes mostra as prateleiras sem chave no aparelho', (await page.locator('.shelf').count()) >= 10, await page.locator('.shelf').count());
+    await page.click('.chip[data-cat=comedia]'); await page.waitForSelector('.grid .card');
+    await page.selectOption('#f-avail', 'sub'); await page.waitForTimeout(300);
+    const nSub = await page.locator('.grid .card').count();
+    ok('Catálogo: filtro de disponibilidade funciona', nSub > 0 && (await page.locator('.grid .badge').allTextContents()).every((t) => t === 'Assinatura'), nSub);
+    await page.locator('.grid .card').first().click(); await page.waitForSelector('.dinfo h1');
+    ok('Catálogo: ficha abre com elenco e trailer', (await page.locator('.person').count()) > 0 && (await page.locator('#trailer').count()) === 1);
+    await go(page, '#/filmes'); await page.waitForSelector('#f-q'); await page.fill('#f-q', 'filme'); await page.waitForSelector('.gtitle');
+    ok('Catálogo: busca de filme funciona', (await page.locator('.grid .card').count()) > 0);
+    ok('Catálogo: nenhuma chamada direta ao TMDB sai do aparelho', st.tmdb === 0, st.tmdb);
+    await go(page, '#/perfil'); await page.waitForSelector('#p-cert');
+    await page.evaluate(() => localStorage.setItem('np:settings', JSON.stringify({ maxCertification: '10' })));
+    await go(page, '#/filmes/comedia'); await page.waitForSelector('.gtitle, .empty');
+    ok('Curadoria: perfil até 10 anos não vê filmes de 12', (await page.locator('.grid .card').count()) === 0);
+    const id = Object.keys(idx.movies)[0];
+    await go(page, '#/filme/' + id); await page.waitForSelector('.dinfo h1');
+    ok('Curadoria: título bloqueado não oferece nem o trailer', (await page.locator('#trailer').count()) === 0 && (await page.locator('.dinfo').textContent()).includes('fora da curadoria'));
+  }),
+  scene('Player', {}, async (page, st) => {
+    await page.goto(base + '#/seriado/zorro-1937'); await page.waitForSelector('.ep.playable');
+    await page.locator('.ep.playable').nth(1).click(); await page.waitForFunction(() => document.querySelector('.player video')?.currentTime > 0.5);
+    ok('Player: botão Áudio só aparece quando há outra faixa', !(await page.locator('.player [data-a=audio]').isVisible()));
+    await page.evaluate(() => { document.querySelector('.player video').currentTime = 6; });
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('np:resume') || '[]')[0]?.t || 0) > 5, null, { timeout: 15000 });
+    ok('Progresso: é salvo enquanto o vídeo toca, sem precisar fechar', (await page.locator('.player').count()) === 1);
+    await page.click('.player [data-a=back]');
+    const saved = (await resumeOf(page))[0].t;
+    st.failVideo = true;
+    await page.reload(); await go(page, '#/'); await page.waitForSelector('[data-resume]'); await page.click('[data-resume]');
+    await page.waitForSelector('.player [data-a=retry]');
+    ok('Player: erro mostra motivo e link oficial', (await page.locator('.pl-msg').textContent()).includes('código 4') && (await page.locator('.pl-msg a').count()) === 1);
+    await page.click('.player [data-a=retry]'); await page.waitForTimeout(500); await page.click('.player [data-a=back]');
+    ok('Progresso: falha do vídeo não apaga o ponto salvo', Math.abs(((await resumeOf(page))[0]?.t || 0) - saved) < 1, saved);
+    st.failVideo = false;
+    await page.reload(); await page.waitForSelector('[data-resume]'); await page.click('[data-resume]'); await page.waitForFunction(() => document.querySelector('.player video')?.currentTime > 5);
+    ok('Continuar assistindo: volta no ponto certo', (await vt(page)) >= saved - 1, await vt(page));
+    await page.evaluate(() => { const v = document.querySelector('.player video'); v.currentTime = v.duration - 0.5; });
+    await page.waitForSelector('.player [data-a=next]');
+    await page.click('.player [data-a=next]'); await page.waitForTimeout(400);
+    ok('Continuar assistindo: seriado retomado oferece o próximo capítulo', /cap\. 3/.test(await page.locator('.player h3').textContent()));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    ok('Player: Voltar fecha', (await page.locator('.player').count()) === 0);
+  }),
+  scene('Trailer', { slow: 'youtube.com' }, async (page) => {
+    await page.goto(base + '#/filme/' + Object.keys(idx.movies)[0]); await page.click('#trailer'); await page.waitForTimeout(300);
+    await page.click('.player [data-a=back]');
+    ok('Player: Voltar funciona enquanto o YouTube ainda carrega', (await page.locator('.player').count()) === 0);
+  }),
+  scene('Navegação', { settings: { tmdbKey: 'x'.repeat(32) }, slow: '/movie/' }, async (page) => {
+    await page.goto(base + '#/filme/1203'); await page.waitForTimeout(300);
+    await go(page, '#/minha-lista'); await page.waitForTimeout(2500);
+    ok('Navegação: ficha lenta não toma o lugar da página atual', (await page.locator('h1').first().textContent()) === 'Minha lista', await page.locator('h1').first().textContent());
+  }),
+  scene('Esportes', { slow: 'espn.com' }, async (page, st) => {
+    await page.clock.install(); await page.goto(base + '#/esportes/hoje'); await page.clock.runFor(300);
+    await go(page, '#/minha-lista'); await page.waitForTimeout(2500); await page.clock.runFor(500);
+    const before = st.espn; await page.clock.runFor(130000); await page.waitForTimeout(500);
+    ok('Esportes: sair da página desliga a atualização automática', st.espn === before, `${before} -> ${st.espn}`);
+  }),
+  scene('Esportes fora do ar', { block: 'espn.com' }, async (page) => {
+    await page.goto(base + '#/esportes/hoje'); await page.waitForSelector('.empty');
+    ok('Esportes: falha da fonte é avisada, sem dizer que não há jogos', /não respondeu/.test(await page.locator('.empty').textContent()), await page.locator('.empty').textContent());
+  }),
+  scene('Campeonatos', {}, async (page) => {
+    await page.goto(base + '#/esportes/campeonatos'); await page.locator('[data-lg="uefa.champions"]').click();
+    await page.waitForSelector('.ggrid');
+    ok('Esportes: "Ver jogos" abre só o campeonato escolhido', (await page.locator('.sect h2').allTextContents()).join() === 'UEFA Champions League', await page.locator('.sect h2').allTextContents());
+    await go(page, '#/canal/globo'); await page.waitForSelector('.chhead');
+    ok('TV: canal que abre fora do app não mostra botão de PLAY', !(await page.locator('.chhead .acts').textContent()).includes('▶'));
+  }),
+  scene('Chave', { settings: { tmdbKey: '' } }, async (page) => {
+    await page.goto(base + '#/filmes'); await page.waitForSelector('.shelf .card');
+    ok('Configurações: chave vazia salva no aparelho não desliga os filmes', (await page.locator('#s-populares').count()) === 1);
+  }),
+  scene('Offline', { sw: true }, async (page, st, ctx) => {
+    await page.goto(base); await page.evaluate(() => navigator.serviceWorker.ready); await page.reload(); await page.waitForSelector('.mainnav');
+    await page.evaluate(() => fetch('data/nao-existe.json')); await page.waitForTimeout(500);
+    ok('Cache: página de erro (404) não é guardada', !(await page.evaluate(() => caches.match('data/nao-existe.json'))));
+    await ctx.setOffline(true);
+    await page.goto(base + '?tv=1#/dominio-publico'); await page.waitForSelector('#pd .card');
+    ok('Offline: app abre (também no modo TV) e lista os clássicos', (await page.locator('#pd .card').count()) >= 20);
+  }),
+]);
+await browser.close(); server.close(); fs.rmSync(root, { recursive: true, force: true });
+for (const [c, n, i] of results) console.log((c ? 'PASSOU' : 'FALHOU').padEnd(7), n, i && !c ? '— ' + i : '');
+const fail = results.filter((r) => !r[0]).length;
+console.log(`\n${results.length - fail}/${results.length} verificações passaram.`);
+process.exit(fail ? 1 : 0);

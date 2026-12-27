@@ -8,6 +8,7 @@ on:
     paths: [scripts/live-ids.mjs, .github/workflows/live-ids.yml, data/channels.json]
 permissions:
   contents: write
+  actions: write      # pedir a publicação do site
 concurrency: { group: live-ids, cancel-in-progress: false }
 jobs:
   live:
@@ -18,9 +19,11 @@ jobs:
         with: { node-version: 22 }
       - run: node scripts/live-ids.mjs
         env: { DEBUG_LIVE: "" }
-      - name: Salvar
+      - name: Salvar e publicar só quando algo mudou
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "nexus-play-bot"
           git config user.email "actions@users.noreply.github.com"
           git add data/live.json 2>/dev/null || true
-          git diff --cached --quiet || (git commit -m "Atualiza canais ao vivo" && git pull --rebase && git push)
+          git diff --cached --quiet || (git commit -m "Atualiza canais ao vivo" && git pull --rebase && git push && gh workflow run pages.yml --ref main)

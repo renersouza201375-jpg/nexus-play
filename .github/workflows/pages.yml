@@ -2,10 +2,7 @@ name: Publicar site (GitHub Pages)
 on:
   push:
     branches: [main]
-  workflow_run:
-    workflows: ["Atualizar dados do Nexus Play", "Atualizar canais ao vivo"]
-    types: [completed]
-  workflow_dispatch:
+  workflow_dispatch:      # os robôs de dados chamam esta publicação só quando algo mudou
 permissions:
   contents: read
   pages: write
@@ -18,10 +15,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Chave do TMDB para todos os visitantes (segredo TMDB_KEY do repositório)
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      # Catálogo de filmes: a chave (segredo TMDB_KEY) é usada só aqui. O site recebe os dados prontos, nunca a chave.
+      - id: janela
+        run: echo "id=$(date -u +%Y%m%d)-$(( 10#$(date -u +%H) / 6 ))" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cat
+        with:
+          path: data/tmdb
+          key: tmdb-${{ hashFiles('scripts/build-catalog.mjs', 'js/sources.js', 'js/config.js') }}-${{ steps.janela.outputs.id }}
+          restore-keys: tmdb-
+      - name: Montar o catálogo de filmes (TMDB)
+        if: steps.cat.outputs.cache-hit != 'true'
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
-        run: node scripts/inject-key.mjs
+        run: node scripts/build-catalog.mjs
       - uses: actions/upload-pages-artifact@v3
         with: { path: '.' }
       - id: d

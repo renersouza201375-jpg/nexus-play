@@ -33,7 +33,7 @@ Calculados com dados oficiais do TMDB e da JustWatch para o Brasil: **Grátis**,
 ## Começar
 
 1. Crie a chave gratuita do TMDB em https://www.themoviedb.org/settings/api
-2. Cole em `js/config.js` (`tmdbKey`) ou no app, em Configurações.
+2. No GitHub, cadastre a chave como segredo `TMDB_KEY` (Settings > Secrets and variables > Actions) e rode o workflow "Publicar site". A chave fica só no GitHub: a publicação roda `scripts/build-catalog.mjs`, que monta `data/tmdb/` com os dados prontos. Não cole a chave em `js/config.js`: esse arquivo é público. Para testar em um só aparelho, ela também pode ser colada em Configurações.
 3. Rode localmente: `npx serve .` e abra http://localhost:3000
 4. Publique a pasta em qualquer hospedagem estática (GitHub Pages já configurado em `.github/workflows/pages.yml`, ou Netlify/Vercel arrastando a pasta).
 
@@ -41,6 +41,7 @@ Calculados com dados oficiais do TMDB e da JustWatch para o Brasil: **Grátis**,
 
 - No app: cache em memória + `localStorage` com validade por tipo (catálogo 6 h, fichas 24 h, placares 1 min, grade 1 h) e service worker para abrir rápido e funcionar offline com os últimos dados.
 - Placares ao vivo recarregam a cada 60 s; listas de filmes e séries são consultas às APIs, então novos títulos, estreias, temporadas e episódios aparecem sozinhos.
+- O catálogo de filmes é refeito a cada 6 horas, na publicação do site (`scripts/build-catalog.mjs`).
 - `.github/workflows/update-data.yml` roda `scripts/update-data.mjs` a cada 6 horas: baixa o Top 10 Netflix Brasil e pré-carrega as séries da curadoria.
 
 ## Curadoria familiar
@@ -49,7 +50,9 @@ Classificação máxima padrão 14 anos (ajustável por perfil), filme de terror
 
 ## Testes
 
-`node tests/e2e.mjs` (precisa de Playwright e Chrome). Testa celular (390 px), tablet (820 px), computador (1440 px) e TV 1920×1080 só com setas, OK e Voltar: 119 verificações de menus, filtros, cards, fichas, player, Minha lista, esportes, TV ao vivo, busca global, faixa etária, rolagem lateral e erros de JavaScript. Usa respostas simuladas de `tests/fixtures.mjs` (só para teste).
+`node tests/e2e.mjs` (precisa de Playwright e Chrome). Testa celular (390 px), tablet (820 px), computador (1440 px) e TV 1920×1080 só com setas, OK e Voltar: 141 verificações de menus, filtros, cards, fichas, player, Minha lista, esportes, TV ao vivo, busca global, faixa etária, rolagem lateral e erros de JavaScript. Usa respostas simuladas de `tests/fixtures.mjs` (só para teste).
+
+`node tests/regressoes.mjs` confere os problemas corrigidos na auditoria de 12/2026: catálogo sem expor a chave, progresso salvo, retomada com próximo capítulo, curadoria dos trailers e uso sem internet. Os dois rodam sozinhos a cada pull request (`.github/workflows/testes.yml`).
 
 ## Smart TV
 

@@ -1,7 +1,9 @@
 // Configuração do Nexus Play.
 // TMDB: crie uma chave gratuita em https://www.themoviedb.org/settings/api
-// e cole abaixo (ou na tela Configurações do app, que salva no navegador).
+// e cadastre no GitHub como segredo TMDB_KEY (ou cole na tela Configurações do app, que salva só no aparelho).
 export const CONFIG = {
+  // Deixe vazia: a chave fica no segredo TMDB_KEY do GitHub e o site publica só os dados prontos (scripts/build-catalog.mjs).
+  // Tudo o que estiver neste arquivo é público.
   tmdbKey: '',            // chave v3 (32 caracteres) ou token de leitura v4 (começa com "eyJ")
   region: 'BR',
   language: 'pt-BR',

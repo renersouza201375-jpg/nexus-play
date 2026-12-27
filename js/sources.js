@@ -2,7 +2,7 @@
 // TVmaze (séries, temporadas, episódios, elenco, grade de TV), ESPN (placares),
 // Netflix Top 10 oficial (via arquivo gerado pelo processo automático).
 import { CONFIG } from './config.js';
-import { CERTS, cachedJson, rateLimited, getSetting, todayBR, ymdBR, yearOf, certAllowed, stripHtml } from './core.js';
+import { CERTS, cachedJson, fetchTimeout, rateLimited, getSetting, todayBR, ymdBR, yearOf, certAllowed, stripHtml } from './core.js';
 
 const C = CONFIG.cacheMinutes;
 const IMG = 'https://image.tmdb.org/t/p/';
@@ -10,10 +10,11 @@ const IMG = 'https://image.tmdb.org/t/p/';
 /* ======================= TMDB ======================= */
 export const tmdb = {
   key() { return (getSetting('tmdbKey') || '').trim(); },
-  enabled() { return !!this.key(); },
+  // Ativo com chave neste aparelho ou com o catálogo pronto publicado pelo robô (sem chave no site)
+  enabled() { return !!this.key() || !!cat; },
   async get(path, params = {}, minutes = C.catalog) {
     const key = this.key();
-    if (!key) throw new Error('TMDB_KEY_MISSING');
+    if (!key) { if (cat) return fromCatalog(path, params); throw new Error('TMDB_KEY_MISSING'); }
     const u = new URL('https://api.themoviedb.org/3/' + path);
     const bearer = key.startsWith('eyJ');
     const all = { language: CONFIG.language, ...params };
@@ -24,6 +25,43 @@ export const tmdb = {
   },
   img(p, size = 'w342') { return p ? IMG + size + p : ''; },
 };
+
+/* ----- Catálogo pronto (data/tmdb/), gerado na publicação por scripts/build-catalog.mjs -----
+   A chave do TMDB fica só no servidor do GitHub: o site recebe os dados, nunca a chave.
+   As respostas têm o mesmo formato da API, então as páginas não precisam saber de onde vieram. */
+let cat = null, catP = null;
+export const loadCatalog = () => (catP ||= tmdb.key() ? Promise.resolve() : fetchTimeout('data/tmdb/index.json', {}, 8000).then((r) => { if (r.ok) cat = r.json(); }).catch(() => {}));
+const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const catFile = (kind, id) => (/^\d+$/.test(id) ? cachedJson(`data/tmdb/${kind}/${id}.json`, { minutes: C.providers }) : Promise.resolve(null));
+async function fromCatalog(path, params) {
+  const [kind, id] = path.split('/');
+  if ((kind === 'movie' || kind === 'tv') && /^\d+$/.test(id)) return catFile(kind, id);
+  if (kind === 'find') { const tv = cat.tvByImdb?.[id]; return { tv_results: tv ? [{ id: tv }] : [] }; }
+  if (path === 'search/movie' || path === 'search/multi') {
+    const q = norm(params.query);
+    if (!q) return { results: [] };
+    const alias = cat.alias?.[q];
+    const score = (m) => { const a = norm(m.title), b = norm(m.original_title); return m.id === alias ? 0 : a === q || b === q ? 1 : a.startsWith(q) || b.startsWith(q) ? 2 : a.includes(q) || b.includes(q) ? 3 : 9; };
+    const results = Object.values(cat.movies).filter((m) => certAllowed(m.cert) && (!params.year || yearOf(m.release_date) === String(params.year)))
+      .map((m) => [score(m), m]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || b[1].popularity - a[1].popularity)
+      .slice(0, 40).map(([, m]) => ({ ...m, media_type: 'movie' }));
+    return { results };
+  }
+  return { results: [] };
+}
+// Prateleira de filmes a partir do catálogo pronto, com os mesmos filtros da página Filmes
+function catalogShelf(def, page, extra) {
+  const filtering = Object.keys(extra).length > 0;
+  const ids = filtering && def.id === 'populares' ? Object.keys(cat.movies) : cat.shelves[def.id] || [];
+  const want = { 'free|ads': 'free', flatrate: 'sub', 'rent|buy': 'rent' }[extra.with_watch_monetization_types];
+  let list = ids.map((i) => cat.movies[i]).filter((m) => m && certAllowed(m.cert)
+    && (!extra.with_genres || m.genre_ids.includes(+extra.with_genres))
+    && (!extra.primary_release_year || yearOf(m.release_date) === String(extra.primary_release_year))
+    && (!want || m.offers.includes(want)));
+  const by = { 'popularity.desc': (m) => m.popularity, 'vote_average.desc': (m) => m.vote_average, 'primary_release_date.desc': (m) => Date.parse(m.release_date) || 0 }[extra.sort_by];
+  if (by) list = [...list].sort((a, b) => by(b) - by(a));
+  return { items: list.slice((page - 1) * 40, page * 40).map((m) => movieItem(m, m.state === 'unknown' ? def.avail : m.state)), totalPages: Math.ceil(list.length / 40) || 1 };
+}
 
 const famMovie = () => ({
   include_adult: false,
@@ -69,6 +107,7 @@ export const MOVIE_SHELVES = [
 export const MOVIE_GENRES = { 12: 'Aventura', 28: 'Ação', 878: 'Ficção científica', 35: 'Comédia', 18: 'Drama', 53: 'Suspense', 9648: 'Mistério', 99: 'Documentário', 10751: 'Família', 16: 'Animação', 14: 'Fantasia', 36: 'História', 10402: 'Música', 10749: 'Romance', 80: 'Crime', 10752: 'Guerra', 37: 'Faroeste', 10770: 'Filme de TV' };
 
 export async function movieShelf(def, { page = 1, extra = {} } = {}) {
+  if (cat && !tmdb.key()) return catalogShelf(def, page, extra);
   const params = { ...(def.fam === false ? { include_adult: false, without_genres: CONFIG.blockedMovieGenres.join(',') } : famMovie()), ...def.params(), ...extra, page };
   const d = await tmdb.get('discover/movie', params);
   return { items: (d?.results || []).filter(okMovie).map((m) => movieItem(m, def.avail)), totalPages: d?.total_pages || 1 };
@@ -268,8 +307,9 @@ const compact = (ymd) => ymd.replaceAll('-', '');
 // A ESPN aceita um dia (AAAAMMDD) ou um mês inteiro (AAAAMM), não intervalos.
 export async function leagueEvents(lg, from, to, minutes) {
   const base = `https://site.api.espn.com/apis/site/v2/sports/${lg.sport}/${lg.code}/scoreboard?limit=300&lang=pt&region=br&dates=`;
-  const keys = from === to ? [compact(from)] : [...new Set([from.slice(0, 7), to.slice(0, 7)])].map((m) => m.replace('-', ''));
+  const keys = (new Date(to) - new Date(from)) / 864e5 <= 1 ? [...new Set([from, to])].map(compact) : [...new Set([from.slice(0, 7), to.slice(0, 7)])].map((m) => m.replace('-', ''));
   const pages = await Promise.all(keys.map((k) => cachedJson(base + k, { minutes }).catch(() => null)));
+  if (pages.every((d) => !d)) throw new Error('Fonte de esportes indisponível'); // não confundir falha com "sem jogos"
   const dayBR = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: CONFIG.timezone }).format(new Date(d));
   const seen = new Set();
   return pages.flatMap((d) => d?.events || [])

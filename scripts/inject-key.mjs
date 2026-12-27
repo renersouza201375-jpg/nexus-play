@@ -1,4 +1,5 @@
-// Usado na publicação do site: grava a chave do TMDB (segredo TMDB_KEY do GitHub) em js/config.js,
+// FORA DE USO desde 12/2026: gravar a chave em js/config.js a deixava pública. O site agora usa scripts/build-catalog.mjs.
+// Mantido só como referência. Antes: grava a chave do TMDB (segredo TMDB_KEY do GitHub) em js/config.js,
 // para que todos os visitantes vejam o catálogo de filmes. A chave não fica no histórico do Git.
 import fs from 'node:fs';
 const key = (process.env.TMDB_KEY || '').trim();

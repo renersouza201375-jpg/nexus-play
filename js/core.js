@@ -16,7 +16,8 @@ export const storage = ls;
 
 export function getSetting(k) {
   const s = ls.get('np:settings', {});
-  const v = s[k] ?? CONFIG[k];
+  // Chave vazia salva neste aparelho não pode apagar a configurada no site
+  const v = (k === 'tmdbKey' ? s[k] || null : s[k]) ?? CONFIG[k];
   if (k === 'maxCertification') { const cap = ageCap(); if (cap && CERTS.indexOf(cap) < CERTS.indexOf(v)) return cap; }
   return v;
 }
@@ -53,6 +54,16 @@ function pruneCache() {
     items.slice(0, Math.ceil(items.length / 2)).forEach(([k]) => ls.del(k));
   } catch {}
 }
+// fetch com tempo limite: sem isso, uma fonte lenta deixa a tela carregando para sempre
+export async function fetchTimeout(url, opts = {}, ms = 15000) {
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { ...opts, signal: ac.signal });
+    const body = await r.text(); // o limite vale também para o corpo da resposta
+    return { ok: r.ok, status: r.status, json: () => JSON.parse(body) };
+  } finally { clearTimeout(t); }
+}
 export async function cachedJson(url, { minutes = 60, headers, key } = {}) {
   const ck = 'np:c:' + (key || url);
   const now = Date.now();
@@ -63,10 +74,10 @@ export async function cachedJson(url, { minutes = 60, headers, key } = {}) {
   if (inflight.has(ck)) return inflight.get(ck);
   const p = (async () => {
     try {
-      const r = await fetch(url, { headers });
+      const r = await fetchTimeout(url, { headers });
       if (r.status === 404) return null;
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
+      const d = r.json();
       const rec = { t: Date.now(), d };
       mem.set(ck, rec);
       try { localStorage.setItem(ck, JSON.stringify(rec)); } catch { pruneCache(); }

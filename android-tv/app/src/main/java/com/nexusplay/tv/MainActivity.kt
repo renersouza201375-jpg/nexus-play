@@ -4,16 +4,20 @@ import android.annotation.SuppressLint
 import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.webkit.*
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.webkit.WebViewAssetLoader
 
@@ -35,15 +39,26 @@ class MainActivity : AppCompatActivity() {
     private var isTv = false
     private fun tvUrl(u: String) = if (isTv) "$u${if (u.contains('?')) "&" else "?"}tv=1" else u
 
-    /** Ponte lida pelo app web (js/profile.js) para aplicar a curadoria pela faixa etária. */
+    /**
+     * Só avisa ao app web que ele está dentro do app Android. O WebView entrega esta ponte a TODOS os
+     * iframes (inclusive o player do YouTube), por isso nenhum dado pessoal pode passar por ela.
+     */
     inner class Bridge {
-        @JavascriptInterface fun getAgeSignal(): String? = ageSignalJson
+        @JavascriptInterface fun isApp(): Boolean = true
     }
 
+    /** Faixa etária: entregue só à página principal do Nexus Play, nunca a iframes de terceiros. */
     private fun deliverAgeSignal(json: String) {
         ageSignalJson = json
-        runOnUiThread { web.evaluateJavascript("window.NexusAgeSignal && window.NexusAgeSignal($json)", null) }
+        runOnUiThread { sendAgeSignal() }
     }
+    private fun sendAgeSignal() {
+        val json = ageSignalJson ?: return
+        if (isInternal(Uri.parse(web.url ?: return)))
+            web.evaluateJavascript("window.NexusAgeSignal && window.NexusAgeSignal($json)", null)
+    }
+    private fun isInternal(url: Uri): Boolean =
+        url.host == localHost || (BuildConfig.REMOTE_URL.isNotEmpty() && url.toString().startsWith(BuildConfig.REMOTE_URL))
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,6 +75,14 @@ class MainActivity : AppCompatActivity() {
         isTv = (getSystemService(UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
             packageManager.hasSystemFeature("android.software.leanback") ||
             packageManager.hasSystemFeature("amazon.hardware.fire_tv")
+        // Na TV fica sempre na horizontal; no celular e no tablet acompanha a posição do aparelho
+        if (isTv) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        else ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            // Android 15+: sem isto, o topo do app fica embaixo da câmera e da barra de status
+            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
 
         // Serve o app embutido por https:// (necessário para módulos JS e APIs com CORS)
         val loader = WebViewAssetLoader.Builder()
@@ -91,12 +114,23 @@ class MainActivity : AppCompatActivity() {
                 // Antes, toda navegação de iframe caía aqui e era jogada para fora (YouTube/navegador).
                 if (!request.isForMainFrame) return false
                 val url = request.url
-                val host = url.host ?: ""
-                val remote = BuildConfig.REMOTE_URL
-                val internal = host == localHost || (remote.isNotEmpty() && url.toString().startsWith(remote))
-                if (internal) return false
+                if (isInternal(url)) return false
                 // Links para serviços oficiais (Globoplay, Netflix, Disney+, YouTube...): abre o app instalado ou o navegador
                 openExternal(url)
+                return true
+            }
+
+            override fun onPageFinished(view: WebView, url: String) { sendAgeSignal() }
+
+            // TV com pouca memória pode encerrar o processo do WebView: recarrega em vez de fechar o app
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                android.util.Log.w("NexusPlay", "WebView encerrado (falha: ${detail.didCrash()}); reabrindo")
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (lastRestart != 0L && now - lastRestart < 30_000) return false // falhou duas vezes seguidas: não insistir
+                lastRestart = now
+                (view.parent as? ViewGroup)?.removeView(view)
+                startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+                finish()
                 return true
             }
 
@@ -164,6 +198,8 @@ class MainActivity : AppCompatActivity() {
         if (event.keyCode == KeyEvent.KEYCODE_BACK) return true
         return super.dispatchKeyEvent(event)
     }
+
+    private companion object { var lastRestart = 0L }
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }
     override fun onPause() { super.onPause(); web.onPause() }
