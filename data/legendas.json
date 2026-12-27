@@ -13,6 +13,18 @@
     "auto": true
    }
   ],
+  "AbileneTown": [
+   {
+    "file": "AbileneTown.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "AbileneTown.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Algiers_": [
    {
     "file": "Algiers_.pt.vtt",
@@ -33,6 +45,54 @@
    },
    {
     "file": "AsYouLikeIt1936.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "AtWarWithTheArmy": [
+   {
+    "file": "AtWarWithTheArmy.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "AtWarWithTheArmy.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "BeatTheDevil1953": [
+   {
+    "file": "BeatTheDevil1953.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "BeatTheDevil1953.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "BloodontheSun": [
+   {
+    "file": "BloodontheSun.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "BloodontheSun.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "CaptainKidd_": [
+   {
+    "file": "CaptainKidd_.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "CaptainKidd_.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -67,10 +127,46 @@
     "auto": true
    }
   ],
+  "Drums_in_the_Deep_South": [
+   {
+    "file": "Drums_in_the_Deep_South.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Drums_in_the_Deep_South.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "ElephantsDream": [
    {
     "file": "ElephantsDream.pt.vtt",
     "lang": "pt",
+    "auto": true
+   }
+  ],
+  "Go_for_Broke": [
+   {
+    "file": "Go_for_Broke.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Go_for_Broke.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Hitchcock_Secret_Agent": [
+   {
+    "file": "Hitchcock_Secret_Agent.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Hitchcock_Secret_Agent.en.vtt",
+    "lang": "en",
     "auto": true
    }
   ],
@@ -122,6 +218,30 @@
     "auto": true
    }
   ],
+  "LoveAffair": [
+   {
+    "file": "LoveAffair.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "LoveAffair.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Milky_Way_movie": [
+   {
+    "file": "Milky_Way_movie.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Milky_Way_movie.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "MyManGodfrey1936": [
    {
     "file": "MyManGodfrey1936.pt.vtt",
@@ -142,6 +262,18 @@
    },
    {
     "file": "OnlytheValaint.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Our_Town": [
+   {
+    "file": "Our_Town.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Our_Town.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -206,6 +338,18 @@
     "auto": true
    }
   ],
+  "TheChase_": [
+   {
+    "file": "TheChase_.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheChase_.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "TheInspectorGeneral": [
    {
     "file": "TheInspectorGeneral.pt.vtt",
@@ -230,6 +374,78 @@
     "auto": true
    }
   ],
+  "TheRoadToBali": [
+   {
+    "file": "TheRoadToBali.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheRoadToBali.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "TheScarletPimpernel": [
+   {
+    "file": "TheScarletPimpernel.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheScarletPimpernel.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "TheSoutherner": [
+   {
+    "file": "TheSoutherner.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheSoutherner.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "TheStranger_0": [
+   {
+    "file": "TheStranger_0.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheStranger_0.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "The_Big_Combo_1955": [
+   {
+    "file": "The_Big_Combo_1955.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "The_Big_Combo_1955.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "The_Second_Woman_": [
+   {
+    "file": "The_Second_Woman_.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "The_Second_Woman_.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "The_Son_of_Monte_Cristo": [
    {
     "file": "The_Son_of_Monte_Cristo.pt.vtt",
@@ -238,6 +454,18 @@
    },
    {
     "file": "The_Son_of_Monte_Cristo.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Topper_Returns_41": [
+   {
+    "file": "Topper_Returns_41.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Topper_Returns_41.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -278,6 +506,18 @@
     "auto": true
    }
   ],
+  "big_trees": [
+   {
+    "file": "big_trees.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "big_trees.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "cco2_TheLastTimeISawParis": [
    {
     "file": "cco2_TheLastTimeISawParis.pt.vtt",
@@ -298,6 +538,18 @@
    },
    {
     "file": "heartbeat.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "his_girl_friday": [
+   {
+    "file": "his_girl_friday.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "his_girl_friday.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -338,6 +590,30 @@
     "auto": true
    }
   ],
+  "little_princess": [
+   {
+    "file": "little_princess.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "little_princess.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "made_for_each_other_film": [
+   {
+    "file": "made_for_each_other_film.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "made_for_each_other_film.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "meet_john_doe": [
    {
     "file": "meet_john_doe.pt.vtt",
@@ -350,6 +626,30 @@
     "auto": true
    }
   ],
+  "my_dear_secretary": [
+   {
+    "file": "my_dear_secretary.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "my_dear_secretary.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "my_favorite_brunette": [
+   {
+    "file": "my_favorite_brunette.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "my_favorite_brunette.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "penny_serenade": [
    {
     "file": "penny_serenade.pt.vtt",
@@ -358,6 +658,30 @@
    },
    {
     "file": "penny_serenade.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "pot_o_gold": [
+   {
+    "file": "pot_o_gold.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "pot_o_gold.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "royal_wedding": [
+   {
+    "file": "royal_wedding.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "royal_wedding.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -382,6 +706,18 @@
    },
    {
     "file": "till_the_clouds_roll_by.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "transatlantic_tunnel": [
+   {
+    "file": "transatlantic_tunnel.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "transatlantic_tunnel.en.vtt",
     "lang": "en",
     "auto": true
    }
