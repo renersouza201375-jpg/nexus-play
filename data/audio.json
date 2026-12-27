@@ -232,7 +232,7 @@
    "overview": "Conto de fadas de uma das primeiras escritoras profissionais do Brasil."
   },
   {
-   "id": "poesias_infantis_ar_librivox",
+   "id": "poesias_infantis_ar_librivox", "infantil": true,
    "tipo": "livro",
    "title": "Poesias Infantis",
    "artist": "Olavo Bilac",
@@ -268,7 +268,7 @@
    "overview": "Simão e Teresa se amam, mas as famílias são inimigas."
   },
   {
-   "id": "OpenGoldbergVariations",
+   "id": "OpenGoldbergVariations", "infantil": true,
    "tipo": "musica",
    "title": "Bach: Variações Goldberg",
    "artist": "Kimiko Ishizaka, piano",
@@ -276,7 +276,7 @@
    "overview": "Uma ária e trinta variações, em gravação financiada pelo público e liberada para todos."
   },
   {
-   "id": "bach-well-tempered-clavier-book-1",
+   "id": "bach-well-tempered-clavier-book-1", "infantil": true,
    "tipo": "musica",
    "title": "Bach: O Cravo Bem Temperado, livro 1",
    "artist": "Kimiko Ishizaka, piano",
@@ -284,7 +284,7 @@
    "overview": "Prelúdios e fugas em todos os tons."
   },
   {
-   "id": "pandacd-715-js-bach-the-art-of-the-fugue-kunst-der-fuge-bwv-1080",
+   "id": "pandacd-715-js-bach-the-art-of-the-fugue-kunst-der-fuge-bwv-1080", "infantil": true,
    "tipo": "musica",
    "title": "Bach: A Arte da Fuga",
    "artist": "Kimiko Ishizaka, piano",
@@ -292,7 +292,7 @@
    "overview": "A última grande obra de Bach, ao piano."
   },
   {
-   "id": "musopen-chopin",
+   "id": "musopen-chopin", "infantil": true,
    "tipo": "musica",
    "title": "Chopin: coleção completa",
    "artist": "Projeto Musopen",
@@ -300,7 +300,7 @@
    "overview": "Noturnos, valsas, baladas, prelúdios e estudos de Chopin."
   },
   {
-   "id": "The_Four_Seasons_Vivaldi-10361",
+   "id": "The_Four_Seasons_Vivaldi-10361", "infantil": true,
    "tipo": "musica",
    "title": "Vivaldi: As Quatro Estações",
    "artist": "John Harrison, violino, e Wichita State University Chamber Players",
@@ -309,7 +309,7 @@
    "licenca": "cc"
   },
   {
-   "id": "Mozart_Symphony_40",
+   "id": "Mozart_Symphony_40", "infantil": true,
    "tipo": "musica",
    "title": "Mozart: Sinfonia nº 40",
    "artist": "Columbia University Orchestra",

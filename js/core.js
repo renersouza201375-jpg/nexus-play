@@ -59,6 +59,16 @@ export function applyAgeSignal(sig) {
   ls.set('np:agesignal', { lower: sig.lower ?? null, upper: sig.upper ?? null, source: sig.source || '', at: Date.now() });
   return !prev || prev.lower !== (sig.lower ?? null) || prev.upper !== (sig.upper ?? null);
 }
+/* ---------- Perfil infantil ----------
+   Nele, só aparece e só toca o que tem classificação conhecida e dentro do limite do perfil.
+   Classificação desconhecida conta como proibida. Nos outros perfis, nada muda. */
+export function kids() {
+  const l = ls.get('np:profiles', null), id = ls.get('np:profile', 'p1');
+  return !!(l?.find((p) => p.id === id) || l?.[0])?.kids;
+}
+/** O título (ou vídeo salvo) pode aparecer neste perfil? */
+export const kidsOk = (it) => !kids() || (!!it && certAllowed(it.cert));
+export const kidsBlocked = () => empty('Este conteúdo não está disponível no perfil infantil.', '<a class="btn gold" href="#/">Voltar ao início</a>');
 export function setSetting(k, v) { const s = ls.get('np:settings', {}); s[k] = v; ls.set('np:settings', s); }
 
 /* ---------- Fetch com cache (memória + localStorage) ---------- */
@@ -148,12 +158,14 @@ export const fmtRuntime = (m) => (m ? (m >= 60 ? `${Math.floor(m / 60)}h ${Strin
 
 /* ---------- Biblioteca do perfil: assistir depois, favoritos, assistidos e histórico ---------- */
 const saved = (key) => ({
-  all: () => mine.get(key, []),
+  raw: () => mine.get(key, []),
+  // O perfil infantil só vê o que tem classificação permitida; o resto continua guardado, sem aparecer
+  all() { return this.raw().filter(kidsOk); },
   has(id) { return this.all().some((x) => x.id === id); },
   /** Põe ou tira da lista. Devolve true quando ficou na lista. */
-  toggle({ id, title, poster, kind, year, href, g }) {
-    const list = this.all(), i = list.findIndex((x) => x.id === id);
-    if (i >= 0) list.splice(i, 1); else list.unshift({ id, title, poster, kind, year, href, g, added: Date.now() });
+  toggle({ id, title, poster, kind, year, href, g, cert }) {
+    const list = this.raw(), i = list.findIndex((x) => x.id === id);
+    if (i >= 0) list.splice(i, 1); else list.unshift({ id, title, poster, kind, year, href, g, cert, added: Date.now() });
     mine.set(key, list);
     return i < 0;
   },
@@ -162,13 +174,14 @@ export const myList = saved('np:mylist');
 export const favs = saved('np:favoritos');
 export const seen = saved('np:assistidos');
 export const history = {
-  all() { return mine.get('np:historico', []); },
+  raw: () => mine.get('np:historico', []),
+  all() { return this.raw().filter(kidsOk); },
   add(r) {
-    mine.set('np:historico', [{ ...r, at: Date.now() }, ...this.all().filter((x) => x.id !== r.id)].slice(0, 100));
+    mine.set('np:historico', [{ ...r, at: Date.now() }, ...this.raw().filter((x) => x.id !== r.id)].slice(0, 100));
     // Filme do acervo visto até o fim aqui no app entra sozinho em "Assistidos"
-    if (r.done && r.href?.startsWith('#/classico/')) { const id = 'classic-' + decodeURIComponent(r.href.slice(11)); if (!seen.has(id)) seen.toggle({ id, title: r.title, poster: r.poster, kind: 'classic', href: r.href }); }
+    if (r.done && r.href?.startsWith('#/classico/')) { const id = 'classic-' + decodeURIComponent(r.href.slice(11)); if (!seen.has(id)) seen.toggle({ id, title: r.title, poster: r.poster, kind: 'classic', href: r.href, cert: r.cert }); }
   },
-  remove(id) { mine.set('np:historico', id ? this.all().filter((x) => x.id !== id) : []); },
+  remove(id) { mine.set('np:historico', id ? this.raw().filter((x) => x.id !== id) : []); },
 };
 // Botões das fichas: [lista, texto ligado, texto desligado, aviso ao pôr, aviso ao tirar]
 export const SAVE = {
@@ -180,7 +193,7 @@ export const SAVE = {
 const GENRE_ID = { Action: 28, Adventure: 12, Comedy: 35, Crime: 80, Drama: 18, Family: 10751, Children: 10751, Fantasy: 14, History: 36, Mystery: 9648, Romance: 10749, 'Science-Fiction': 878, Thriller: 53, War: 10752, Western: 37, Music: 10402 };
 export function saveBtns(it, kinds = ['list', 'fav', 'seen']) {
   const g = (it.genres || []).map((x) => (typeof x === 'number' ? x : GENRE_ID[x])).filter(Boolean);
-  const d = esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: it.kind, year: it.year, href: it.href, ...(g.length ? { g } : {}) }));
+  const d = esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: it.kind, year: it.year, href: it.href, cert: it.cert, ...(g.length ? { g } : {}) }));
   return kinds.map((k) => { const [l, on, off] = SAVE[k], has = l.has(it.id); return `<button class="btn ghost" data-save="${k}" data-item="${d}" aria-pressed="${has}">${has ? on : off}</button>`; }).join('');
 }
 
@@ -195,8 +208,9 @@ export const AVAIL = {
   soon: { label: 'Em breve', cls: 'soon', long: 'Ainda não disponível para assistir' },
   unknown: { label: 'Sem fonte', cls: 'unknown', long: 'Sem fonte de reprodução informada' },
 };
-const CERT_ORDER = CERTS;
-export const certAllowed = (c) => !c || CERT_ORDER.indexOf(c) <= CERT_ORDER.indexOf(getSetting('maxCertification'));
+const certAge = (c) => (/^A?L$/.test(c || '') ? 0 : parseInt(String(c || '').replace(/^A/, ''), 10)); // 'L' = 0, '12' = 12, desconhecida = NaN
+/** Desconhecida: liberada nos perfis comuns, proibida no infantil. */
+export const certAllowed = (c) => { const age = certAge(c); return Number.isNaN(age) ? !kids() : age <= certAge(getSetting('maxCertification')); };
 export const certBadge = (c) => (c ? `<span class="cert c${esc(c)}" title="Classificação indicativa">${esc(c)}</span>` : '');
 
 /* ---------- Cards ---------- */
@@ -236,7 +250,7 @@ export function grid(items) {
 export function dedupe(items) {
   const seen = new Set();
   return (items || []).filter((it) => {
-    if (!it) return false;
+    if (!it || !kidsOk(it)) return false; // toda fileira e grade passa por aqui
     const k = it.id;
     const t = (it.title || '').toLowerCase() + '|' + (it.kind || '');
     if (seen.has(k) || seen.has(t)) return false;

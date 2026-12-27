@@ -8,6 +8,7 @@ console.log('Filmes:', movies.length, JSON.stringify(Object.fromEntries(count(mo
 console.log('Séries:', tv.length, JSON.stringify(Object.fromEntries(count(tv.map((m) => m.state)))), 'ligadas ao TVmaze:', Object.keys(d.tvByImdb).length);
 console.log('Prateleiras:', JSON.stringify(Object.fromEntries(Object.entries(d.shelves).map(([k, v]) => [k, v.length]))));
 console.log('Cartazes dos filmes do app:', Object.keys(d.posters).length);
+console.log('Classificação dos filmes do app:', JSON.stringify(d.certs || {}));
 console.log('Índice:', Math.round(fs.statSync(dir + 'index.json').size / 1024), 'KB');
 const pp = Object.values(JSON.parse(fs.readFileSync(dir + 'people.json', 'utf8')));
 const find = (n) => { const x = pp.find((p) => p.n === n); return `${n}: ${x ? `${(x.a || []).length} filmes no elenco, ${(x.d || []).length} dirigidos, ${(x.s || []).length} séries` : 'não está no catálogo'}`; };

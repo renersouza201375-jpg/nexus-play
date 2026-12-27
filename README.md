@@ -93,6 +93,12 @@ Onde fica cada parte:
 
 Classificação máxima padrão 14 anos (ajustável por perfil), filme de terror e conteúdo adulto bloqueados (`js/config.js`). No app Android, a faixa etária da Google Play (ECA Digital) reduz esse limite para crianças e adolescentes (ver GUIA-TV.md). Título acima da classificação some das listas e, se aberto por link, mostra aviso em vez do botão de assistir.
 
+**Perfil infantil:** só aparece e só toca o que tem classificação conhecida e dentro do limite do perfil; sem classificação conta como proibido (`kidsOk` e `certAllowed` em `js/core.js`, com uma última barreira em `openPlayer`). A classificação dos filmes grátis vem do TMDB, na publicação. Quando não existe, vale a seleção feita à mão com `"infantil": true` em `data/classics.json` e `data/audio.json`: é uma escolha do projeto, não uma classificação oficial. TV ao vivo, rádios e podcasts não aparecem, e abrir qualquer site ou serviço fora do app pede o PIN.
+
+A tela inicial desse perfil é "Filmes de criança" (`js/infantil.js`): a seleção `infantil` que toca no app e, do catálogo, os títulos de Família e Animação com classificação permitida. Nos outros perfis ela é uma aba da Minha biblioteca, só com classificação Livre. A Minha biblioteca também mostra os perfis e cria o de criança.
+
+**Pornografia** não entra em nenhum perfil: títulos marcados como `adult` ou `softcore` pelo TMDB e do gênero `Adult` do TVmaze ficam fora do catálogo, da pesquisa e das fichas. Filmes comuns de 18 anos continuam nos perfis que permitem.
+
 ## Testes
 
 `node tests/e2e.mjs` (precisa de Playwright e Chrome). Testa celular (390 px), tablet (820 px), computador (1440 px) e TV 1920×1080 só com setas, OK e Voltar: 143 verificações de menus, filtros, cards, fichas, player, Minha biblioteca, esportes, TV ao vivo, busca global, faixa etária, rolagem lateral e erros de JavaScript. `node tests/regressoes.mjs` confere catálogo, fontes, troca automática, HLS, DASH, legendas, diagnóstico e central esportiva, com vídeo de verdade (`SO=Esportes` roda só esses cenários). Usa respostas simuladas de `tests/fixtures.mjs` (só para teste).

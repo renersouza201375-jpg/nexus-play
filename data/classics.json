@@ -24,7 +24,7 @@
    "fala": "mudo"
   },
   {
-   "id": "gullivers_travels1939",
+   "id": "gullivers_travels1939", "infantil": true,
    "file": "gullivers_travels1939_512kb.mp4",
    "title": "As Viagens de Gulliver",
    "original": "Gulliver's Travels",
@@ -35,7 +35,7 @@
    "fala": "en"
   },
   {
-   "id": "cco_jackandthebeanstalk",
+   "id": "cco_jackandthebeanstalk", "infantil": true,
    "file": "ccoPublicDomainJack_and_the_Beanstalk_512kb.mp4",
    "title": "João e o Pé de Feijão",
    "original": "Jack and the Beanstalk",
@@ -178,7 +178,7 @@
    "fala": "en"
   },
   {
-   "id": "little_princess",
+   "id": "little_princess", "infantil": true,
    "file": "little_princess_512kb.mp4",
    "title": "A Princesinha",
    "original": "The Little Princess",
@@ -640,7 +640,7 @@
    "overview": "Dois trompetistas que não querem se formar disputam a empresária da banda. Com Fred Astaire e Paulette Goddard."
   },
   {
-   "id": "little_lord_fauntleroy",
+   "id": "little_lord_fauntleroy", "infantil": true,
    "file": "little_lord_fauntleroy.mp4",
    "title": "O Pequeno Lorde",
    "original": "Little Lord Fauntleroy",
@@ -750,7 +750,7 @@
    "overview": "Um macaco foge do zoológico do Rio de Janeiro e apronta pela cidade. Um dos desenhos animados brasileiros mais antigos que sobreviveram."
   },
   {
-   "id": "BigBuckBunny_124",
+   "id": "BigBuckBunny_124", "infantil": true,
    "file": "Content/big_buck_bunny_720p_surround.mp4",
    "title": "Big Buck Bunny",
    "original": "Big Buck Bunny",
@@ -815,7 +815,7 @@
    "credito": "Blender Foundation"
   },
   {
-   "id": "wing_it",
+   "id": "wing_it", "infantil": true,
    "file": "wing_it.mp4",
    "title": "Wing It!",
    "original": "Wing It!",
@@ -867,7 +867,7 @@
    "credito": "Blender Foundation"
   },
   {
-   "id": "Caminandes1LlamaDrama",
+   "id": "Caminandes1LlamaDrama", "infantil": true,
    "file": "01_llama_drama_1080p.mp4",
    "title": "Caminandes 1: Llama Drama",
    "original": "Caminandes: Llama Drama",
@@ -880,7 +880,7 @@
    "credito": "Blender Foundation"
   },
   {
-   "id": "Caminandes2GranDillama",
+   "id": "Caminandes2GranDillama", "infantil": true,
    "file": "02_gran_dillama_1080p.mp4",
    "title": "Caminandes 2: Gran Dillama",
    "original": "Caminandes: Gran Dillama",
@@ -893,7 +893,7 @@
    "credito": "Blender Foundation"
   },
   {
-   "id": "CaminandesLlamigos",
+   "id": "CaminandesLlamigos", "infantil": true,
    "file": "Caminandes_ Llamigos-1080p.mp4",
    "title": "Caminandes 3: Llamigos",
    "original": "Caminandes: Llamigos",

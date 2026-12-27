@@ -1,6 +1,6 @@
 // Player em tela cheia com controles próprios (funciona com controle remoto).
 // Fontes: YouTube oficial (API IFrame) ou vídeos diretos autorizados (MP4, HLS, DASH). Registro e diagnóstico em fontes.js, motores em motores.js.
-import { $, $$, esc, storage, mine, toast, history } from './core.js';
+import { $, $$, esc, storage, mine, toast, history, kids, kidsOk, certAllowed } from './core.js';
 import { usableSources, providerOf, formatOf, formatName, health, classify, investigate, PROBLEMS } from './fontes.js';
 import { attach, toVtt } from './motores.js';
 import { canWatch } from './planos.js';
@@ -38,10 +38,11 @@ const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s
 
 // Continuar assistindo (só para o que toca dentro do Nexus Play)
 export const resume = {
-  all() { return mine.get('np:resume', []); },
-  get(id) { return this.all().find((r) => r.id === id); },
-  save(r) { const l = this.all().filter((x) => x.id !== r.id); if (r.t > 5 && r.t < r.d - 10) l.unshift(r); mine.set('np:resume', l.slice(0, 30)); },
-  remove(id) { mine.set('np:resume', this.all().filter((x) => x.id !== id)); },
+  raw: () => mine.get('np:resume', []),
+  all() { return this.raw().filter(kidsOk); }, // o infantil só vê o que tem classificação permitida
+  get(id) { return this.raw().find((r) => r.id === id); },
+  save(r) { const l = this.raw().filter((x) => x.id !== r.id); if (r.t > 5 && r.t < r.d - 10) l.unshift(r); mine.set('np:resume', l.slice(0, 30)); },
+  remove(id) { mine.set('np:resume', this.raw().filter((x) => x.id !== id)); },
 };
 
 // O que toca na TV também entra em "Continuar assistindo", com o player aberto ou não
@@ -50,17 +51,19 @@ tv.on((ev) => {
   const n = tv.now;
   if (!n || (ev === 'state' && (!tv.playing || Date.now() - tvSaved < 10000)) || !(tv.duration > 0) || !(tv.time > 5)) return;
   tvSaved = Date.now();
-  resume.save({ id: n.id, t: tv.time, d: tv.duration, title: n.title, poster: n.poster, href: n.href, source: n.source, at: Date.now() });
+  resume.save({ id: n.id, t: tv.time, d: tv.duration, title: n.title, poster: n.poster, href: n.href, source: n.source, cert: n.cert, at: Date.now() });
 });
 
 /**
- * openPlayer(fonte, { title, poster, itemHref, fallback, next })
+ * openPlayer(fonte, { title, poster, itemHref, cert, fallback, next })
  * fonte.audio: rádio, podcast ou música (tela com capa, pode minimizar e tocar com a tela apagada); fonte.live: sinal ao vivo
  * fonte: { embed: 'player oficial da emissora' } | { youtube: 'id' } | { youtubeChannel: 'id' } | { src, quality: 480, tracks: [{ src, lang, label, default }], live }
  * fonte.alternatives: outras fontes autorizadas do mesmo vídeo, tentadas em ordem quando uma falha.
  * fonte.key: identidade do vídeo para "Continuar assistindo" (não muda quando a fonte muda).
  */
 export async function openPlayer(source, meta = {}) {
+  // Última barreira do perfil infantil: vale para qualquer caminho que chegue ao player
+  if (kids() && !certAllowed(meta.cert)) { toast('Este conteúdo não está disponível no perfil infantil'); return; }
   const live = !!source.youtubeChannel, audio = !!source.audio, onAir = live || !!source.live;
   const canTV = showButton() && !audio && !source.embed && !source.local; // áudio, player de emissora e vídeo guardado aqui tocam só neste aparelho
   const say = (t) => (audio ? t.replace(/vídeo/g, 'áudio').replace(/Vídeo/g, 'Áudio') : t);
@@ -112,7 +115,7 @@ export async function openPlayer(source, meta = {}) {
       if (!api || onAir) return;
       const t = api.time(), d = api.duration();
       if (!(d > 0) || !(t > 5)) return;
-      resume.save({ id, t, d, title: meta.title, poster: meta.poster, href: meta.itemHref, source, at: Date.now() });
+      resume.save({ id, t, d, title: meta.title, poster: meta.poster, href: meta.itemHref, source, cert: meta.cert, at: Date.now() });
     } catch {}
   };
   const onHide = () => { if (document.visibilityState === 'hidden') persist(); };
@@ -224,7 +227,7 @@ export async function openPlayer(source, meta = {}) {
     for (const k of ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'nexttrack']) try { ms.setActionHandler(k, map[k] || null); } catch {}
   }
   // Histórico: entra só o que tocou de verdade no app (trailers ficam de fora)
-  const watched = (done) => { if (meta.itemHref || live) history.add({ id, title: meta.title, poster: meta.poster, href: meta.itemHref, live: onAir, source, done }); };
+  const watched = (done) => { if (meta.itemHref || live) history.add({ id, title: meta.title, poster: meta.poster, href: meta.itemHref, live: onAir, source, cert: meta.cert, done }); };
   try {
     if (!canWatch(meta.plan)) throw new Error('plano');
     if (!usableSources(source).length) throw new Error('recusada');
@@ -446,7 +449,7 @@ export async function openPlayer(source, meta = {}) {
       const playOnTV = async (s, at) => {
         cur = s; tvTried.add(s.src); if (!api || !box.classList.contains('on-tv')) attachTV();
         tvText(`Enviando para a TV: ${tvName()}…`); log(`Enviando para a TV: ${name(s)}, ${formatName(formatOf(s))}`);
-        try { await sendToTV(s, { id, title: meta.title, poster: meta.poster, href: meta.itemHref, source }, at); if (!closed) { watched(); log('Tocando na TV'); } } catch (e) { log('A TV recusou o vídeo: ' + e.message); if (!closed && box.classList.contains('on-tv')) tvFailed(); }
+        try { await sendToTV(s, { id, title: meta.title, poster: meta.poster, href: meta.itemHref, source, cert: meta.cert }, at); if (!closed) { watched(); log('Tocando na TV'); } } catch (e) { log('A TV recusou o vídeo: ' + e.message); if (!closed && box.classList.contains('on-tv')) tvFailed(); }
       };
       // A TV não tocou: tenta as outras fontes autorizadas e, sem nenhuma, volta para este aparelho
       const tvFailed = () => {

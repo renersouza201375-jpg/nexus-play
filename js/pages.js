@@ -2,12 +2,12 @@
 import { CONFIG } from './config.js';
 import {
   $, $$, esc, shelf, grid, card, dedupe, empty, loading, errorBox, toast, AVAIL, certAllowed, certBadge, statusRow,
-  fmtDate, fmtTime, fmtRuntime, todayBR, ymdBR, yearOf, getSetting, setSetting, storage, mine, stripHtml, ageCap, saveBtns,
+  fmtDate, fmtTime, fmtRuntime, todayBR, ymdBR, yearOf, getSetting, setSetting, storage, mine, stripHtml, ageCap, saveBtns, kids, kidsOk, kidsBlocked,
 } from './core.js';
 import {
   tmdb, MOVIE_SHELVES, MOVIE_GENRES, movieShelf, featuredMovies, movieDetails, movieCore, movieAvailability, movieItem,
   seedShelf, tvmTrendingPool, tvmShowFull, tvmEpisodes, tvmItem, tmdbTvDiscover, tmdbTvFromTvm, tmdbTvDetails, tmdbSeason, tvCert, TV_GENRES,
-  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, searchPeople, personTitles, peopleByName, classics, CAZETV, liveNow, liveOk, serials, officialTrailer, playableHere, clearSnapshotUsed, hasTable,
+  netflixTop10, matchTitle, searchAll, LEAGUE_GROUPS, leagueEvents, channels, brSchedule, tvmaze, searchPeople, personTitles, peopleByName, classics, CAZETV, liveNow, liveOk, serials, officialTrailer, playableHere, okMovie, porn, pornQuery, clearSnapshotUsed, hasTable,
 } from './sources.js';
 import { openPlayer, resume, liveCheck } from './player.js';
 import { resumeVideo } from './meus-videos.js';
@@ -38,7 +38,7 @@ export function enrichCards(root) {
       const id = el.dataset.id.replace('movie-', '');
       movieCore(id).then((m) => {
         const a = movieAvailability(m);
-        if (a.cert && !certAllowed(a.cert)) { el.remove(); return; }
+        if (!certAllowed(a.cert)) { el.remove(); return; }
         const p = el.querySelector('.poster');
         let b = p.querySelector('.badge');
         if (!b) { b = document.createElement('span'); p.append(b); }
@@ -72,7 +72,7 @@ async function trendingPlatforms() {
       Promise.all(top.films.slice(0, 10).map((r) => matchTitle(r.show_title, 'movie').then((it) => it && { ...it, platform: 'Netflix', avail: 'sub' }))),
     ]);
     // Curadoria familiar também no ranking: séries acima da classificação permitida ficam de fora
-    const tvOk = await Promise.all(tv.map((it) => (it && it.tmdbId && it.kind === 'tv' ? tmdbTvDetails(it.tmdbId).then((t) => certAllowed(tvCert(t))).catch(() => true) : true)));
+    const tvOk = await Promise.all(tv.map((it) => (it && it.tmdbId && it.kind === 'tv' ? tmdbTvDetails(it.tmdbId).then((t) => certAllowed(tvCert(t))).catch(() => !kids()) : true)));
     tv.forEach((it, i) => { if (!tvOk[i]) tv[i] = null; });
     const note = `Ranking oficial Netflix Brasil · semana de ${fmtDate(top.week)}`;
     html += shelf('Top 10 Netflix Brasil: séries', tv.filter(Boolean), { ranked: true, note });
@@ -102,10 +102,10 @@ export async function home(el) {
   // Destaques
   (async () => {
     let feat = [];
-    if (hasKey) feat = await featuredMovies().catch(() => []);
+    if (hasKey) feat = (await featuredMovies().catch(() => [])).filter(kidsOk);
     if (!feat.length) {
       const pool = await tvmTrendingPool().catch(() => []);
-      feat = pool.slice(0, 3);
+      feat = pool.filter(kidsOk).slice(0, 3);
     }
     if (heroBox.isConnected) renderHero(heroBox, feat);
   })();
@@ -136,7 +136,7 @@ export async function home(el) {
   } catch (e) { rowsBox.innerHTML = errorBox('Não foi possível carregar o catálogo agora. Verifique a conexão.'); }
 }
 
-function resumeShelf() {
+export function resumeShelf() {
   const r = resume.all();
   if (!r.length) return '';
   return `<section class="shelf"><header><h2>Continuar assistindo</h2><span class="sp"></span><a class="more" href="#/minha-lista/continuar">Ver tudo</a></header><div class="row">${r.slice(0, 12).map((x) => `<button class="card resume" data-resume="${esc(x.id)}"><div class="poster">${x.poster ? `<img src="${esc(x.poster)}" alt="">` : ''}<span class="ph">${esc(x.title)}</span><span class="prog"><i style="width:${Math.min(100, x.t / x.d * 100)}%"></i></span></div><div class="meta"><b>${esc(x.title)}</b><small>Continuar</small></div></button>`).join('')}</div></section>`;
@@ -152,16 +152,16 @@ export async function resumePlay(r) {
     const c = (await classics()).find((x) => x.src === src && x.source);
     if (c) return playClassic(c);
   }
-  return openPlayer(r.source, { title: r.title, poster: r.poster, itemHref: r.href });
+  return openPlayer(r.source, { title: r.title, poster: r.poster, itemHref: r.href, cert: r.cert });
 }
 function playSerial(s, i) {
   const e = s.episodes[i], ni = s.episodes.findIndex((x, k) => k > i && x.source), next = s.episodes[ni];
   if (!e?.source) return toast('Este capítulo está fora do ar na fonte');
   storage.set('np:serial:' + s.serialId, i);
-  return openPlayer(e.source, { title: `${s.title}: cap. ${e.n}, ${e.title}`, poster: s.poster, itemHref: s.href, plan: s.plano, fallback: 'https://archive.org/details/' + e.id,
+  return openPlayer(e.source, { title: `${s.title}: cap. ${e.n}, ${e.title}`, poster: s.poster, itemHref: s.href, cert: s.cert, plan: s.plano, fallback: 'https://archive.org/details/' + e.id,
     next: next ? { label: `Próximo: capítulo ${next.n}`, run: () => playSerial(s, ni) } : null });
 }
-const playClassic = (it) => openPlayer(it.source, { title: it.title, poster: it.poster, itemHref: it.href, plan: it.plano, fallback: it.fallback });
+const playClassic = (it) => openPlayer(it.source, { title: it.title, poster: it.poster, itemHref: it.href, cert: it.cert, plan: it.plano, fallback: it.fallback });
 // Vitrine: alterna animações de licença livre, brasileiros e clássicos, para a primeira fila não ter só filmes antigos
 function highlights(list) {
   const g = [list.filter((c) => c.licenca === 'cc'), list.filter((c) => c.fala === 'pt' || /brasileir/i.test(c.genre)), list.filter((c) => c.licenca !== 'cc' && +c.year >= 1935 && c.fala === 'en')].map((x) => x.filter((c) => c.source));
@@ -209,6 +209,7 @@ export async function publicDomain(el, sub) {
 
 export async function serial(el, id) {
   const s = (await serials()).find((x) => x.serialId === decodeURIComponent(id));
+  if (!s && kids()) { el.innerHTML = kidsBlocked(); return; }
   if (!s) { el.innerHTML = empty('Seriado não encontrado.'); return; }
   const nOk = s.episodes.filter((e) => e.source).length, saved = Math.min(+storage.get('np:serial:' + s.serialId, 0) || 0, s.episodes.length - 1);
   const done = s.episodes[saved].source ? saved : Math.max(0, s.episodes.findIndex((e) => e.source));
@@ -230,12 +231,13 @@ export async function serial(el, id) {
 
 export async function classic(el, id) {
   const it = (await classics()).find((c) => c.archiveId === decodeURIComponent(id));
+  if (!it && kids()) { el.innerHTML = kidsBlocked(); return; }
   if (!it) { el.innerHTML = empty('Filme não encontrado.'); return; }
   el.innerHTML = `<div class="detail" style="--bg:url('${esc(it.backdrop || it.poster)}')"><div class="shade"></div><div class="dwrap">
     <div class="dposter"><img src="${esc(it.poster)}" alt=""></div>
     <div class="dinfo">${it.source ? statusRow(['watch', 'free'], it.licenca === 'cc' ? 'Filme completo, com licença livre, toca aqui no Nexus Play.' : it.credit ? `Filme completo, exibido com autorização de ${it.credit}.` : 'Filme completo, em domínio público, toca aqui no Nexus Play.') : statusRow(['none'], it.off)}<h1>${esc(it.title)}</h1>
       <p class="orig">${esc(it.original)}</p>
-      <p class="facts">${esc([it.year, fmtRuntime(it.minutes), it.genre, FALA[it.fala]].filter(Boolean).join(' · '))}</p>
+      <p class="facts">${esc([it.year, fmtRuntime(it.minutes), it.genre, FALA[it.fala]].filter(Boolean).join(' · '))} ${certBadge(it.certBR)}</p>
       <p class="syn">${esc(it.overview)}</p>
       <div class="acts">${it.source ? '<button class="btn gold" id="play">▶ Assistir agora</button>' : ''}
       ${saveBtns(it)}</div>
@@ -344,7 +346,7 @@ export async function movies(el, sub) {
       if (!q) return draw();
       body.innerHTML = loading(1);
       const d = await tmdb.get('search/movie', { query: q, include_adult: false, region: 'BR' }, 60).catch(() => null);
-      const items = (d?.results || []).filter((m) => !(m.genre_ids || []).some((g) => CONFIG.blockedMovieGenres.includes(g))).map((m) => movieItem(m));
+      const items = (d?.results || []).filter(okMovie).map((m) => movieItem(m));
       body.innerHTML = `<h2 class="gtitle">Busca: “${esc(q)}”</h2>` + grid(items); after(body);
     }, 350);
   };
@@ -357,11 +359,12 @@ export async function movie(el, id) {
   el.innerHTML = `<div class="detail skel"></div>`;
   let m;
   try { m = await movieDetails(id); } catch { el.innerHTML = errorBox('Não foi possível carregar este filme.'); return; }
-  if (!m) { el.innerHTML = empty('Filme não encontrado.'); return; }
+  if (!m || porn(m)) { el.innerHTML = empty('Filme não encontrado.'); return; }
   const a = movieAvailability(m);
-  const blocked = (a.cert && !certAllowed(a.cert)) || (m.genres || []).some((g) => CONFIG.blockedMovieGenres.includes(g.id));
+  const blocked = !certAllowed(a.cert) || (m.genres || []).some((g) => CONFIG.blockedMovieGenres.includes(g.id));
+  if (blocked && kids()) { el.innerHTML = kidsBlocked(); return; } // nem sinopse nem cartaz
   const dirs = (m.credits?.crew || []).filter((c) => c.job === 'Director' && c.id);
-  const item = movieItem({ ...m, genre_ids: (m.genres || []).map((g) => g.id) });
+  const item = movieItem({ ...m, cert: a.cert, genre_ids: (m.genres || []).map((g) => g.id) });
   const vids = (m.videos?.results || []).filter((v) => v.site === 'YouTube' && /Trailer|Teaser/.test(v.type) && v.official !== false);
   // Título acima da classificação permitida: nem o trailer é oferecido
   const trailer = blocked ? null : vids.find((v) => v.iso_639_1 === 'pt') || vids[0] || (await officialTrailer(m.title, m.original_title));
@@ -394,11 +397,11 @@ export async function movie(el, id) {
   </div>
   ${blocked ? '' : whereBox(here, options, m['watch/providers']?.results, (p) => tmdb.img(p, 'w92'))}
   ${(m.credits?.cast || []).length ? `<section class="sect"><h2>Elenco</h2><div class="row cast">${m.credits.cast.slice(0, 16).map((c) => personCard({ name: c.name, id: tmdb.key() ? c.id : '', role: c.character, img: tmdb.img(c.profile_path, 'w185') })).join('')}</div></section>` : ''}
-  ${shelf('Títulos semelhantes', (m.similar?.results || []).filter((x) => !(x.genre_ids || []).some((g) => CONFIG.blockedMovieGenres.includes(g))).map((x) => movieItem(x)))}`;
+  ${shelf('Títulos semelhantes', (m.similar?.results || []).filter(okMovie).map((x) => movieItem(x)))}`;
   after(el);
   $$('[data-watch=here]', el).forEach((b) => b.onclick = () => playClassic(here));
   linkCast(el);
-  const tb = $('#trailer', el); if (tb) tb.onclick = () => openTrailer(tb.dataset.key, m.title, tmdb.img(m.backdrop_path, 'w780'), vids.map((x) => x.key));
+  const tb = $('#trailer', el); if (tb) tb.onclick = () => openTrailer(tb.dataset.key, m.title, tmdb.img(m.backdrop_path, 'w780'), vids.map((x) => x.key), a.cert);
 }
 
 /* ----- Pessoas: atores e diretores ----- */
@@ -413,6 +416,7 @@ async function linkCast(el) {
 export async function person(el, id) {
   el.innerHTML = loading(2);
   let p; try { p = await personTitles(id); } catch { el.innerHTML = errorBox('Não foi possível carregar esta pessoa agora.'); return; }
+  if (kids() && !p?.total) { el.innerHTML = kidsBlocked(); return; }
   if (!p || !p.total) { el.innerHTML = empty(p ? `Nenhum título de ${p.name} está liberado para este perfil.` : 'Esta pessoa não está no catálogo do Nexus Play.', '<a class="btn" href="#/busca">Fazer outra busca</a>'); return; }
   const byDate = (l) => [...l].sort((a, b) => (b.year || '').localeCompare(a.year || ''));
   el.innerHTML = `<div class="phead who-head">${p.img ? `<img src="${esc(p.img)}" alt="">` : ''}<div><h1>${esc(p.name)}</h1><p>${esc(p.role)} · ${p.total} ${p.total === 1 ? 'título' : 'títulos'} no catálogo do Nexus Play</p></div></div>
@@ -422,9 +426,9 @@ export async function person(el, id) {
 }
 
 // others: outros trailers oficiais do mesmo título, tentados se o primeiro não abrir
-export function openTrailer(key, title, poster, others = []) {
+export function openTrailer(key, title, poster, others = [], cert = '') {
   const alternatives = [...new Set(others)].filter((k) => k && k !== key).slice(0, 3).map((k) => ({ youtube: k }));
-  openPlayer({ youtube: key, alternatives }, { title: 'Trailer: ' + title, poster });
+  openPlayer({ youtube: key, alternatives }, { title: 'Trailer: ' + title, poster, cert });
 }
 
 const tvTrailer = (t) => { const l = (t?.videos?.results || []).filter((v) => v.site === 'YouTube' && v.official !== false); return { trailer: l[0], trailers: l.filter((v) => /Trailer|Teaser/.test(v.type)).map((v) => v.key) }; };
@@ -451,7 +455,7 @@ async function seriesShelfItems(def, pool) {
   let items = [];
   if (def.id === 'alta') {
     items = pool.slice(0, 30);
-    if (tmdb.enabled()) items = items.concat(await tmdb.get('trending/tv/week', {}).then((d) => (d?.results || []).map((t) => ({ id: 'tmdbtv-' + t.id, kind: 'tv', title: t.name, poster: tmdb.img(t.poster_path), year: yearOf(t.first_air_date), href: '#/serie/tmdbtv-' + t.id, genres: t.genre_ids }))).catch(() => []));
+    if (tmdb.enabled()) items = items.concat(await tmdb.get('trending/tv/week', {}).then((d) => (d?.results || []).filter((t) => !porn(t)).map((t) => ({ id: 'tmdbtv-' + t.id, kind: 'tv', title: t.name, poster: tmdb.img(t.poster_path), year: yearOf(t.first_air_date), href: '#/serie/tmdbtv-' + t.id, genres: t.genre_ids }))).catch(() => []));
   } else if (def.id === 'netflix') {
     const top = await netflixTop10();
     if (top) items = (await Promise.all(top.tv.slice(0, 10).map((r) => matchTitle(r.show_title, 'tv')))).filter(Boolean).map((x) => ({ ...x, platform: 'Netflix' }));
@@ -539,7 +543,7 @@ export async function serie(el, id) {
     if (src !== 'tvm' && !tmdb.key()) { const t = await tmdbTvDetails(raw).catch(() => null); const s = t?.imdb && await tvmaze.get('lookup/shows?imdb=' + t.imdb, 7 * 1440, 3).catch(() => null); if (s?.id) [src, raw] = ['tvm', String(s.id)]; }
     if (src === 'tvm') {
       const s = await tvmShowFull(raw);
-      if (!s) { el.innerHTML = empty('Série não encontrada.'); return; }
+      if (!s || (s.genres || []).includes('Adult')) { el.innerHTML = empty('Série não encontrada.'); return; }
       const t = await tmdbTvFromTvm(s).catch(() => null);
       d = {
         id: 'tvm-' + s.id, title: s.name, poster: s.image?.original || s.image?.medium, backdrop: t?.backdrop_path ? tmdb.img(t.backdrop_path, 'w1280') : s.image?.original,
@@ -553,7 +557,7 @@ export async function serie(el, id) {
       };
     } else {
       const t = await tmdbTvDetails(raw);
-      if (!t) { el.innerHTML = empty('Série não encontrada.'); return; }
+      if (!t || porn(t)) { el.innerHTML = empty('Série não encontrada.'); return; }
       d = {
         id: 'tmdbtv-' + t.id, title: t.name, poster: tmdb.img(t.poster_path, 'w500'), backdrop: tmdb.img(t.backdrop_path, 'w1280'),
         overview: t.overview, year: yearOf(t.first_air_date), runtime: t.episode_run_time?.[0], genres: (t.genres || []).map((g) => g.name), genreIds: (t.genres || []).map((g) => g.id),
@@ -566,12 +570,13 @@ export async function serie(el, id) {
       };
     }
   } catch { el.innerHTML = errorBox('Não foi possível carregar esta série.'); return; }
+  const blocked = d.blockedGenre || !certAllowed(d.cert);
+  if (blocked && kids()) { el.innerHTML = kidsBlocked(); return; } // nem sinopse nem cartaz
   if (!d.trailer) d.trailer = await officialTrailer(d.title).catch(() => null);
-  const blocked = d.blockedGenre || (d.cert && !certAllowed(d.cert));
   if (blocked) d.trailer = null; // título acima da classificação permitida: nem o trailer é oferecido
   const options = blocked ? [] : externalOptions(d.title, d.providers, { official: d.official, platform: d.platform, links: d.links, kind: 'tv' });
   const main = primary(null, options);
-  const item = { id: d.id, title: d.title, poster: d.poster, kind: 'tv', year: d.year, href: '#/serie/' + d.id, genres: d.genreIds || d.genres };
+  const item = { id: d.id, title: d.title, poster: d.poster, kind: 'tv', year: d.year, href: '#/serie/' + d.id, cert: d.cert, genres: d.genreIds || d.genres };
   el.innerHTML = `
   <div class="detail" style="--bg:url('${esc(d.backdrop || '')}')">
     <div class="shade"></div>
@@ -599,7 +604,7 @@ export async function serie(el, id) {
   ${d.cast.length ? `<section class="sect"><h2>Elenco</h2><div class="row cast">${d.cast.slice(0, 18).map((c) => personCard(c)).join('')}</div></section>` : ''}`;
   after(el);
   linkCast(el);
-  const tb = $('#trailer', el); if (tb) tb.onclick = () => openTrailer(d.trailer.key, d.title, d.backdrop, d.trailers);
+  const tb = $('#trailer', el); if (tb) tb.onclick = () => openTrailer(d.trailer.key, d.title, d.backdrop, d.trailers, d.cert);
   const sel = $('#season', el);
   if (sel) {
     const loadEps = async () => {
@@ -805,7 +810,7 @@ export async function releases(el) {
   } else parts.push(keyBox('filmes'));
   const pool = await tvmTrendingPool().catch(() => []);
   let seasons = pool.filter((s) => s.newEpisode);
-  if (tmdb.enabled()) seasons = seasons.concat(await tmdb.get('tv/on_the_air', {}).then((d) => (d?.results || []).map((t) => ({ id: 'tmdbtv-' + t.id, kind: 'tv', title: t.name, poster: tmdb.img(t.poster_path), year: yearOf(t.first_air_date), href: '#/serie/tmdbtv-' + t.id }))).catch(() => []));
+  if (tmdb.enabled()) seasons = seasons.concat(await tmdb.get('tv/on_the_air', {}).then((d) => (d?.results || []).filter((t) => !porn(t)).map((t) => ({ id: 'tmdbtv-' + t.id, kind: 'tv', title: t.name, poster: tmdb.img(t.poster_path), year: yearOf(t.first_air_date), href: '#/serie/tmdbtv-' + t.id }))).catch(() => []));
   parts.push(`<div id="lr-temporadas">${shelf('Novas temporadas e episódios desta semana', seasons) || shelf('Séries com episódios novos hoje', pool.slice(0, 20))}</div>`);
   body.innerHTML = parts.join('') + `<div id="lr-plataformas"><div class="sect"><h2 class="big">Em alta nas plataformas</h2></div>${loading(1)}</div>`;
   after(body);
@@ -827,8 +832,9 @@ export async function trending(el) {
 /* ===================== PESQUISA UNIVERSAL ===================== */
 // Últimas buscas, guardadas só neste aparelho
 const recent = {
-  all: () => mine.get('np:buscas', []),
-  add(q) { mine.set('np:buscas', [q, ...this.all().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 10)); },
+  // No infantil não há lista de buscas: os perfis antigos herdaram uma cópia das buscas do adulto
+  all: () => (kids() ? [] : mine.get('np:buscas', [])),
+  add(q) { if (kids() || pornQuery(q)) return; mine.set('np:buscas', [q, ...this.all().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 10)); },
 };
 function recentBox(box) {
   const l = recent.all();
@@ -868,7 +874,7 @@ export async function search(el, q) {
     const kept = qBody.contains(document.activeElement) && document.activeElement.getAttribute('href');
     qBody.innerHTML = `<div class="filters qchips"><div class="chips">${FILTERS.map(([k, n]) => `<button class="chip${k === filter ? ' on' : ''}" data-k="${k}">${n}</button>`).join('')}</div></div>`
       + (html || (wait ? '' : empty(filter ? 'Nenhum resultado com esse filtro.' : 'Nada encontrado no catálogo do Nexus Play.')))
-      + (wait ? loading(1) : `<section class="sect"><h2>Procurar “${esc(q)}” direto nos serviços</h2><div class="acts">${searchLinks(q)}</div><p class="muted small">Abre a busca oficial de cada serviço, fora do app.</p></section>`);
+      + (wait ? loading(1) : kids() || pornQuery(q) ? '' : `<section class="sect"><h2>Procurar “${esc(q)}” direto nos serviços</h2><div class="acts">${searchLinks(q)}</div><p class="muted small">Abre a busca oficial de cada serviço, fora do app.</p></section>`);
     if (kept) [...qBody.querySelectorAll('a[href]')].find((x) => x.getAttribute('href') === kept)?.focus({ preventScroll: true }); // resultado novo não tira o foco do controle remoto
     $$('.qchips .chip', qBody).forEach((c) => c.onclick = () => { filter = c.dataset.k; draw(); $('.qchips .on', qBody)?.focus(); });
     after(qBody);
@@ -876,7 +882,7 @@ export async function search(el, q) {
   draw(); // primeiro o que toca aqui (instantâneo); depois as buscas nas fontes externas
   searchPeople(q).catch(() => []).then((l) => { data.people = l; if (l.length && qBody.isConnected) draw(); });
   Promise.all([brSchedule(), channels()]).then(([sc, d]) => {
-    data.progs = (sc || []).filter((e) => e.show && nq(e.show.name + ' ' + e.name).includes(lq)).sort((a, b) => a.airstamp.localeCompare(b.airstamp))
+    data.progs = kids() ? [] : (sc || []).filter((e) => e.show && nq(e.show.name + ' ' + e.name).includes(lq)).sort((a, b) => a.airstamp.localeCompare(b.airstamp))
       .map((e) => { const net = e.show.network?.name || ''; return { name: e.show.name, ep: e.name !== e.show.name ? e.name : '', at: e.airstamp, net, ch: d.channels.find((c) => c.tvmaze.some((n) => n.toLowerCase() === net.toLowerCase())) }; });
     if (data.progs.length && qBody.isConnected) draw();
   }).catch(() => {});

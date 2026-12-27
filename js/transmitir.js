@@ -18,7 +18,7 @@ const isTV = () => document.documentElement.classList.contains('tv');
 /* ---------- Estado único, igual para os três caminhos ---------- */
 export const tv = {
   connected: false, device: '', playing: false, paused: false, time: 0, duration: 0, volume: 1, muted: false,
-  now: null, // { id, src, title, poster, href, source }
+  now: null, // { id, src, title, poster, href, source, cert }
   subs: new Set(),
   on(fn) { this.subs.add(fn); return () => this.subs.delete(fn); },
 };
@@ -156,7 +156,7 @@ export async function sendToTV(s, info, at = 0) {
   const src = publicUrl(s.src);
   loading = true;
   Object.assign(tv, { playing: false, paused: false, time: at, duration: 0 });
-  setNow({ id: info.id, src, title: info.title || 'Nexus Play', poster: info.poster, href: info.href, source: info.source });
+  setNow({ id: info.id, src, title: info.title || 'Nexus Play', poster: info.poster, href: info.href, source: info.source, cert: info.cert });
   emit();
   try {
     const fmp4 = f === 'hls' && await isFmp4(src);
