@@ -283,6 +283,11 @@ await Promise.all([
     ok('Onde assistir: serviço com busca abre já com o título', /netflix\.com\/search\?q=Gr%C3%A1tis%20Oficial/.test(await page.locator('.wrow a').nth(1).getAttribute('href')));
     await go(page, '#/filme/9002'); await page.waitForSelector('.dinfo [data-watch=open]');
     ok('Ficha: só em serviço externo mostra ABRIR, sem PLAY falso', /^Abrir HBO Max \(canal no Prime Video\)/.test(await main('open').textContent()) && !/Assistir/.test(await page.locator('.dinfo .acts').textContent()));
+    await go(page, '#/filme/299536'); await page.waitForSelector('.dinfo [data-watch=open]');
+    ok('Ficha: botão do serviço abre a página do próprio título', (await main('open').getAttribute('href')) === 'https://www.disneyplus.com/browse/entity-9a136e06-852a-41bf-b71d-fa061cb43225' && /Abre a página deste título em Disney\+/.test(await page.locator('.dinfo').textContent()), await main('open').getAttribute('href'));
+    ok('Onde assistir: sem a página do título, abre a busca do serviço', /clarotvmais\.com\.br\/busca\?q=Vingadores/.test(await page.locator('.wrow a').nth(2).getAttribute('href')) && /paramountplus\.com\/br\/search/.test(await page.locator('.wrow a').nth(1).getAttribute('href')));
+    await go(page, '#/filme/9003'); await page.waitForSelector('.dinfo [data-watch=open]');
+    ok('Ficha: código fora do formato é ignorado e abre o endereço oficial', (await main('open').getAttribute('href')) === 'https://www.disneyplus.com/pt-br' && /Procure o título lá/.test(await page.locator('.dinfo').textContent()));
     await go(page, '#/filme/1000'); await page.waitForSelector('.dinfo .acts');
     ok('Ficha: sem serviço confirmado não oferece ABRIR nem ASSISTIR', !/Abrir|Assistir/.test(await page.locator('.dinfo .acts').textContent()));
     await page.click('[data-save=fav]'); await go(page, '#/minha-lista/favoritos'); await page.waitForSelector('.grid .card');
@@ -298,7 +303,7 @@ await Promise.all([
     await page.click('.qchips [data-k=rent]');
     ok('Pesquisa: filtro por tipo de acesso funciona', (await page.locator('.grid .card').count()) === 0);
     await go(page, '#/gratis/novos'); await page.waitForSelector('#pd .card');
-    ok('Grátis: filtro depois de 2000 mostra só os filmes de licença livre', (await page.locator('#pd .card').count()) === 13, await page.locator('#pd .card').count());
+    ok('Grátis: filtro depois de 2000 mostra só os filmes de licença livre', (await page.locator('#pd .card').count()) === 15, await page.locator('#pd .card').count());
     await go(page, '#/fontes'); await page.waitForSelector('[data-src=archive]');
     const t = await page.locator('[data-src=archive]').textContent();
     ok('Fontes: painel mostra formato, região, autorização, situação e última verificação', /MP4/.test(t) && /Região/.test(t) && /Autorização/.test(t) && /vídeos no ar/.test(t) && /Última verificação: \d/.test(t), t);
@@ -458,6 +463,18 @@ await Promise.all([
     await page.evaluate(() => localStorage.setItem('np:settings', JSON.stringify({ maxCertification: '10' }))); await tab('para-voce', '.shelf:has-text("Novos episódios") .card'); await page.waitForTimeout(500);
     ok('Para você: perfil infantil não recebe título acima da idade', (await box.count()) === 0 && (await page.locator('.card[data-id^=movie-]').count()) === 0);
     ok('Para você: nenhuma chamada direta ao TMDB sai do aparelho', st.tmdb === 0, st.tmdb);
+  }),
+  scene('Links diretos', {}, async () => {
+    const { directIds, checkLinks } = await import('../scripts/links-diretos.mjs');
+    const row = (t, p, v) => ({ t: { value: t }, p: { value: 'http://www.wikidata.org/prop/direct/' + p }, v: { value: v } });
+    const { links } = await directIds('movie', [1, 2], async () => Response.json({ results: { bindings: [row('1', 'P1874', '80100172'), row('1', 'P7595', '1WEuZ7H6y39v'), row('1', 'P13902', 'entity-9a136e06-852a-41bf-b71d-fa061cb43225'), row('2', 'P1874', 'x"><script>'), row('2', 'P7595', '1WEuZ7H6y39v')] } }));
+    ok('Links diretos: usa o código mais novo e recusa o que foge do formato', JSON.stringify(links) === JSON.stringify({ 1: { netflix: '80100172', disney: 'entity-9a136e06-852a-41bf-b71d-fa061cb43225' }, 2: { disney: 'movies/wd/1WEuZ7H6y39v' } }), JSON.stringify(links));
+    const list = [1, 2, 3, 4, 5].map((n) => ({ id: String(n), kind: 'movie', con: 'netflix', code: '8000000' + n })), url = (n) => 'https://www.netflix.com/title/8000000' + n;
+    const seen = [], get = async (u) => { seen.push(u); const n = +u.slice(-1), r = new Response('', { status: { 1: 200, 2: 404, 3: 500, 4: 503 }[n] || 200 }); if (n === 5) Object.defineProperty(r, 'url', { value: 'https://www.netflix.com/br/' }); return r; };
+    const { good, checked } = await checkLinks(list, { [url(4)]: { ok: true, at: 1 } }, { get });
+    ok('Links diretos: página que não existe, sem resposta ou que cai no início fica fora', good.map((l) => l.id).sort().join() === '1,4' && checked[url(2)].ok === false && !checked[url(3)], good.map((l) => l.id).join());
+    seen.length = 0; await checkLinks(list.slice(0, 2), checked, { get });
+    ok('Links diretos: página conferida há pouco não é consultada de novo', seen.length === 0, seen.length);
   }),
   scene('Avisos', {}, async (page) => {
     await page.addInitScript(() => { if (!localStorage.getItem('np:avisos')) localStorage.setItem('np:avisos', JSON.stringify([{ id: 'bra.1:1', title: 'Casa x Fora', league: 'Brasileirão', at: new Date(Date.now() + 10 * 60e3).toISOString() }, { id: 'bra.1:2', title: 'Longe', at: new Date(Date.now() + 5 * 3600e3).toISOString() }])); });

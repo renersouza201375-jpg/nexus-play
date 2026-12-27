@@ -14,9 +14,10 @@ const out = path.join(root, 'data', 'tmdb');
 const readJson = async (f) => JSON.parse(await fs.readFile(path.join(root, 'data', f), 'utf8'));
 
 const { CONFIG } = await import('../js/config.js');
-const { COUNTRIES } = await import('../js/conectores.js');
+const { COUNTRIES, connectorsIn } = await import('../js/conectores.js');
 CONFIG.tmdbKey = key;
 const S = await import('../js/sources.js');
+const { directIds, checkLinks } = await import('./links-diretos.mjs');
 const { tmdb, MOVIE_SHELVES, movieDetails, movieAvailability } = S;
 
 // Executa em paralelo, sem passar do limite de chamadas do TMDB
@@ -147,6 +148,24 @@ await pool(Object.values(cached.shows || {}).filter((s) => s?.externals?.imdb), 
   await saveTv(await S.tmdbTvFromTvm(s), s.externals.imdb);
 });
 const failedTv = await pool(tvIds, 12, async (id) => { if (!tv[id]) { const t = await S.tmdbTvDetails(id); await saveTv(t, t?.external_ids?.imdb_id); } });
+
+// Página do próprio título em cada serviço que o oferece no Brasil. Se o Wikidata não responder, o botão volta a abrir a busca.
+const knownLinks = await readJson('tmdb/links.json').catch(() => ({})), codes = [];
+for (const [kind, ids] of [['movie', Object.keys(movies)], ['tv', Object.keys(tv)]]) {
+  const { links } = await directIds(kind, ids);
+  for (const [id, byCon] of Object.entries(links)) {
+    const file = JSON.parse(await fs.readFile(path.join(out + '.novo', kind, id + '.json'), 'utf8').catch(() => '{}'));
+    for (const con of connectorsIn(file['watch/providers']?.results?.BR)) if (byCon[con]) codes.push({ id, kind, con, code: byCon[con] });
+  }
+}
+const { good, checked } = await checkLinks(codes, knownLinks), withLinks = {};
+for (const l of good) (withLinks[`${l.kind}/${l.id}`] ||= {})[l.con] = l.code;
+for (const [f, links] of Object.entries(withLinks)) {
+  const file = path.join(out + '.novo', f + '.json');
+  await fs.writeFile(file, JSON.stringify({ ...JSON.parse(await fs.readFile(file, 'utf8')), links }));
+}
+await write('links.json', checked);
+console.log(`Páginas diretas nos serviços: ${good.length} de ${codes.length} abrem.`);
 
 for (const k of Object.keys(shelves)) shelves[k] = shelves[k].filter((id) => movies[id]);
 await write('index.json', { updated: new Date().toISOString(), source: 'TMDB', shelves, movies, tv, posters, alias, tvByImdb });
