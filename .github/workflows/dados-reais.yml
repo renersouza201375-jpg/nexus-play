@@ -28,5 +28,6 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock playwright
       - run: node scripts/build-audio.mjs
+        if: matrix.parte == 'audio'
       - run: node tests/fontes-reais.mjs
         env: { CHROME: /usr/bin/google-chrome, PARTE: '${{ matrix.parte }}' }

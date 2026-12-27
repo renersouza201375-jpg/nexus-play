@@ -49,7 +49,7 @@ const out = { _sobre: 'Gerado por scripts/build-audio.mjs.', updated: new Date()
 let miss = 0;
 const jobs = [
   ...itens.map((i) => async () => { const m = await get('https://archive.org/metadata/' + encodeURIComponent(i.id), 'json'); if (m) out.itens[i.id] = tracks(m, i); else { miss++; if (old.itens[i.id]) out.itens[i.id] = old.itens[i.id]; } }),
-  ...podcasts.map((p) => async () => { const x = await get(p.feed, 'text'), e = x && episodes(x); if (e?.list.length) out.podcasts[p.id] = e; else { miss++; if (old.podcasts[p.id]) out.podcasts[p.id] = old.podcasts[p.id]; console.log('::warning::Podcast sem resposta: ' + p.id); } }),
+  ...podcasts.map((p) => async () => { const x = await get(p.feed, 'text'), e = x && episodes(x); if (e?.list.length) out.podcasts[p.id] = e; else { miss++; if (old.podcasts[p.id]) out.podcasts[p.id] = old.podcasts[p.id]; console.log(`::warning::Podcast sem resposta: ${p.id} (${x == null ? 'servidor não respondeu' : 'nenhum episódio em áudio, ' + x.length + ' letras: ' + x.slice(0, 120).replace(/\s+/g, ' ')})`); } }),
 ];
 await Promise.all(Array.from({ length: 5 }, async () => { for (let j; (j = jobs.shift());) await j().catch((e) => { miss++; console.log('::warning::' + e.message); }); }));
 const off = Object.entries(out.itens).filter(([, v]) => !v.ok);

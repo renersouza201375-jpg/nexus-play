@@ -7,12 +7,12 @@
    "artist": "Câmara dos Deputados",
    "genre": "Notícias e música brasileira",
    "overview": "Emissora da Câmara dos Deputados, com jornalismo, debates do Congresso e música brasileira, 24 horas por dia.",
-   "src": "https://stream3.camara.gov.br/radiocamara1t64/manifest.m3u8",
+   "src": "https://stream3.camara.leg.br/radiocamara1t64",
    "format": "mp3",
    "site": "https://www.camara.leg.br/radio",
    "auth": "Creative Commons (atribuição, sem alterações), conforme camara.leg.br/radio/parceira",
    "color": "#15803d",
-   "_nota": "O endereço publicado termina em .m3u8, mas o servidor entrega MP3 direto (conferido em 27/12/2026)."
+   "_nota": "A Câmara publica stream3.camara.gov.br/radiocamara1t64/manifest.m3u8, que redireciona para este endereço em MP3 (conferido em 27/12/2026)."
   },
   {
    "id": "radio-senado",

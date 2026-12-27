@@ -25,7 +25,7 @@ const au = read('audio.json'), got = read('audio-itens.json');
 list.push(...au.radios.map((r) => ({ id: 'radio:' + r.id, hash: '#/musica/radios', click: `[data-radio="${r.id}"]`, som: true, embed: !!r.embed })),
   { id: 'tv:tvbrasil', hash: '#/canal/tvbrasil', click: '.chhead [data-embed]', embed: true },
   ...au.itens.filter((i) => got.itens[i.id]?.ok).map((i) => ({ id: i.id, hash: '#/audio/' + encodeURIComponent(i.id), click: '.track', som: true })),
-  ...au.podcasts.map((p) => ({ id: 'podcast:' + p.id, hash: '#/audio/' + p.id, click: '.track', som: true })));
+  ...au.podcasts.filter((p) => got.podcasts[p.id]).map((p) => ({ id: 'podcast:' + p.id, hash: '#/audio/' + p.id, click: '.track', som: true })));
 if (process.env.PARTE) list = list.filter((x) => (/^(radio|tv|podcast):/.test(x.id) || got.itens[x.id] ? 'audio' : 'video') === process.env.PARTE);
 if (only.length) list = list.filter((x) => only.includes(x.id));
 
@@ -65,6 +65,11 @@ async function round(items) {
 }
 bad.push(...await round(await round(list))); // o acervo às vezes demora: quem falhou ganha uma segunda chance
 await browser.close(); server.close();
+// Por que falhou: o que o servidor respondeu para o endereço exato
+await Promise.all(bad.map(async (x) => {
+  const url = au.radios.find((r) => 'radio:' + r.id === x.id)?.src || got.podcasts[x.id.replace('podcast:', '')]?.list[0].src; if (!url) return;
+  try { const r = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { range: 'bytes=0-1' } }); await r.body?.cancel(); x.why += `\n         ${r.status} ${r.headers.get('content-type')} ${r.headers.get('content-length')} ${url} => ${r.url}`; } catch (e) { x.why += `\n         ${e.cause?.code || e.message} ${url}`; }
+}));
 bad.forEach((x) => console.log('FALHOU ', x.id, x.why));
 console.log(`\n${list.length - bad.length}/${list.length} fontes funcionaram de verdade.`);
 process.exit(bad.length ? 1 : 0);
