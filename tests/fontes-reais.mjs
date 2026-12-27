@@ -26,7 +26,9 @@ list.push(...au.radios.map((r) => ({ id: 'radio:' + r.id, hash: '#/musica/radios
   { id: 'tv:tvbrasil', hash: '#/canal/tvbrasil', click: '.chhead [data-embed]', embed: true },
   ...au.itens.filter((i) => got.itens[i.id]?.ok).map((i) => ({ id: i.id, hash: '#/audio/' + encodeURIComponent(i.id), click: '.track', som: true })),
   ...au.podcasts.filter((p) => got.podcasts[p.id] && !got.podcasts[p.id].fora).map((p) => ({ id: 'podcast:' + p.id, hash: '#/audio/' + p.id, click: '.track', som: true })));
-if (process.env.PARTE) list = list.filter((x) => (/^(radio|tv|podcast):/.test(x.id) || got.itens[x.id] ? 'audio' : 'video') === process.env.PARTE);
+// PARTE: audio, video ou um terço dos vídeos (video-1, video-2, video-3)
+const [part, third] = (process.env.PARTE || '').split('-');
+if (part) list = list.filter((x) => (/^(radio|tv|podcast):/.test(x.id) || got.itens[x.id] ? 'audio' : 'video') === part).filter((x, i) => !third || i % 3 === third - 1);
 if (only.length) list = list.filter((x) => only.includes(x.id));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
