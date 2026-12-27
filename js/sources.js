@@ -33,7 +33,7 @@ export const tmdb = {
    A chave do TMDB fica só no servidor do GitHub: o site recebe os dados, nunca a chave.
    As respostas têm o mesmo formato da API, então as páginas não precisam saber de onde vieram. */
 let cat = null, catP = null;
-export const loadCatalog = () => (tmdb.key() ? Promise.resolve() : catP ||= fetchTimeout('data/tmdb/index.json', {}, 8000).then((r) => { if (r.ok) cat = r.json(); }).catch(() => {}));
+export const loadCatalog = (always = false) => (tmdb.key() && !always ? Promise.resolve() : catP ||= fetchTimeout('data/tmdb/index.json', {}, 8000).then((r) => { if (r.ok) cat = r.json(); }).catch(() => {}));
 export const catalogInfo = () => cat && { updated: cat.updated, movies: Object.keys(cat.movies).length, tv: Object.keys(cat.tv || cat.tvByImdb || {}).length };
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const catFile = (kind, id) => (/^\d+$/.test(id) ? cachedJson(`data/tmdb/${kind}/${id}.json`, { minutes: C.providers }) : Promise.resolve(null));
@@ -79,6 +79,14 @@ const famMovie = () => ({
 // Pornografia não entra em nenhum perfil: marcas "adult" e "softcore" do TMDB e gênero "Adult" do TVmaze (CONFIG.blockedTvGenres)
 export const porn = (t) => !!(t?.adult || t?.softcore);
 export const pornQuery = (q) => /\bporn|hentai|x-?videos|xnxx|sexo expl[ií]cito/i.test(q);
+/** Filmes e séries de Família e Animação do catálogo pronto: primeiro os que já dá para assistir, depois os mais populares. */
+export async function kidsCatalog() {
+  await loadCatalog(true); // mesmo com chave neste aparelho: só o catálogo pronto traz a classificação
+  const has = (m, list) => (m.genre_ids || []).some((g) => list.includes(g));
+  const pick = (list, item) => Object.values(list || {}).filter((m) => has(m, [10751, 16, 10762]) && !has(m, CONFIG.blockedMovieGenres))
+    .sort((a, b) => !!b.offers?.length - !!a.offers?.length || b.popularity - a.popularity).map((m) => item(m));
+  return { movies: pick(cat?.movies, movieItem), tv: pick(cat?.tv, tmdbTvItem) };
+}
 export const okMovie = (m) => m && !porn(m) && !(m.genre_ids || []).some((g) => CONFIG.blockedMovieGenres.includes(g));
 
 export function movieItem(m, avail) {

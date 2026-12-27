@@ -13,6 +13,7 @@ Plataforma de streaming com curadoria familiar, identidade preta e dourada, que 
 | Esportes | Abas Ao vivo, Hoje, Amanhã, Próximos jogos, Resultados, Campeonatos; grupos Futebol brasileiro, Internacional, Libertadores, Champions, Seleções, Outros esportes; atualização a cada 60 s |
 | Lançamentos | Estreias da semana, próximas estreias, novidades em casa, novas temporadas, Em alta nas plataformas |
 | Minha biblioteca | Assistir depois, Para você (sugestões), Favoritos, Assistidos, Continuar assistindo, Histórico e Meus gostos (gêneros, favoritos e clubes). Cada perfil tem a sua, guardada no aparelho (`js/biblioteca.js`) |
+| Meus vídeos | Aba da Minha biblioteca que toca vídeos que a pessoa gravou ou tem autorização para usar. Ficam só no aparelho (IndexedDB), por perfil, e nunca vão para o site nem para o repositório. Não aparecem no perfil infantil (`js/meus-videos.js`) |
 
 Também: busca global (filmes, séries, canais e jogos), página Em alta nas plataformas (Top 10 Netflix Brasil oficial), perfis com controle parental por PIN, Configurações.
 
@@ -61,7 +62,8 @@ Cada título mostra um botão principal, só com o que existe de verdade:
 - **Indisponível**: nenhum serviço confirmado no Brasil.
 
 Onde fica cada parte:
-- `js/conectores.js`: serviços externos. Cada conector tem nome, página oficial e, quando existe, a busca do próprio serviço. Disponibilidade: JustWatch, via TMDB (crédito obrigatório).
+- `js/conectores.js`: serviços externos. Cada conector tem nome, página oficial e, quando existe, a busca do próprio serviço. Disponibilidade: JustWatch, via TMDB (crédito obrigatório). O botão abre a página do próprio título quando o código dele é conhecido; senão, a busca do serviço; senão, a página inicial.
+- `scripts/links-diretos.mjs`: na publicação, pega no Wikidata (dados livres, CC0) o código de cada título em Netflix, Disney+, HBO Max, Prime Video, Apple TV, Globoplay, Crunchyroll e MUBI, e confere se a página abre. O resultado fica em `data/tmdb/links.json` e cada página é conferida de novo a cada 15 a 24 dias. Sem código conhecido: Paramount+, Mercado Play, Pluto TV, NetMovies, Plex, Claro tv+, Looke, Oldflix e Belas Artes.
 - `js/fontes.js`: fontes que tocam no app. O painel fica em `#/fontes` (`js/painel.js`).
 - `data/classics.json` e `data/serials.json`: filmes e séries grátis. Para somar um título, é preciso a marca de domínio público (lançado até 1955) ou licença Creative Commons sem "NC" na ficha do Internet Archive. Depois rode `node scripts/check-sources.mjs`.
 - `data/parceiros.json`: conteúdo próprio ou licenciado, com autorização, regiões e prazo. Vazio até existir um contrato. Fora do prazo ou da região, o título some sozinho.
@@ -92,6 +94,8 @@ Onde fica cada parte:
 Classificação máxima padrão 14 anos (ajustável por perfil), filme de terror e conteúdo adulto bloqueados (`js/config.js`). No app Android, a faixa etária da Google Play (ECA Digital) reduz esse limite para crianças e adolescentes (ver GUIA-TV.md). Título acima da classificação some das listas e, se aberto por link, mostra aviso em vez do botão de assistir.
 
 **Perfil infantil:** só aparece e só toca o que tem classificação conhecida e dentro do limite do perfil; sem classificação conta como proibido (`kidsOk` e `certAllowed` em `js/core.js`, com uma última barreira em `openPlayer`). A classificação dos filmes grátis vem do TMDB, na publicação. Quando não existe, vale a seleção feita à mão com `"infantil": true` em `data/classics.json` e `data/audio.json`: é uma escolha do projeto, não uma classificação oficial. TV ao vivo, rádios e podcasts não aparecem, e abrir qualquer site ou serviço fora do app pede o PIN.
+
+A tela inicial desse perfil é "Filmes de criança" (`js/infantil.js`): a seleção `infantil` que toca no app e, do catálogo, os títulos de Família e Animação com classificação permitida. Nos outros perfis ela é uma aba da Minha biblioteca, só com classificação Livre. A Minha biblioteca também mostra os perfis e cria o de criança.
 
 **Pornografia** não entra em nenhum perfil: títulos marcados como `adult` ou `softcore` pelo TMDB e do gênero `Adult` do TVmaze ficam fora do catálogo, da pesquisa e das fichas. Filmes comuns de 18 anos continuam nos perfis que permitem.
 

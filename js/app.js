@@ -10,6 +10,7 @@ import { sourcesPage } from './painel.js';
 import { alerts } from './avisos.js';
 import { music, audioItem } from './musica.js';
 import { library } from './biblioteca.js';
+import { kidsHome } from './infantil.js';
 import { startTV } from './transmitir.js';
 
 const NAV = [
@@ -60,7 +61,7 @@ function shell() {
 
 /* ---------- Roteador ---------- */
 const ROUTES = {
-  '': ['inicio', P.home], filmes: ['filmes', P.movies], filme: ['filmes', P.movie], series: ['series', P.series], serie: ['series', P.serie],
+  '': ['inicio', (el) => (kids() ? kidsHome(el) : P.home(el))], filmes: ['filmes', P.movies], filme: ['filmes', P.movie], series: ['series', P.series], serie: ['series', P.serie],
   tv: ['tv', P.tv], canal: ['tv', P.channel], esportes: ['esportes', P.sports], jogo: ['esportes', E.game], time: ['esportes', E.team], lancamentos: ['lancamentos', P.releases], musica: ['musica', music], audio: ['musica', audioItem],
   'minha-lista': ['minha-lista', library], biblioteca: ['minha-lista', library], busca: ['', P.search], pessoa: ['', P.person], config: ['', P.settings], 'em-alta': ['', P.trending],
   perfil: ['', (el) => profiles.page(el)],

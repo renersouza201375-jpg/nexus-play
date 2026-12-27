@@ -3,7 +3,7 @@ name: Conferir com dados reais (sem publicar)
 # e toca cada vídeo do app pela internet. Nada é publicado.
 on:
   pull_request:
-    paths: ['scripts/build-catalog.mjs', 'js/sources.js', 'js/conectores.js', 'js/config.js', 'js/player.js', 'js/fontes.js', 'js/motores.js', 'data/classics.json', 'data/serials.json', 'data/audio.json', 'js/musica.js', 'scripts/build-audio.mjs', 'data/channels.json', 'tests/fontes-reais.mjs', '.github/workflows/dados-reais.yml']
+    paths: ['scripts/build-catalog.mjs', 'scripts/links-diretos.mjs', 'js/sources.js', 'js/conectores.js', 'js/config.js', 'js/player.js', 'js/fontes.js', 'js/motores.js', 'data/classics.json', 'data/serials.json', 'data/audio.json', 'js/musica.js', 'scripts/build-audio.mjs', 'data/channels.json', 'tests/fontes-reais.mjs', '.github/workflows/dados-reais.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,7 +19,7 @@ jobs:
         env: { TMDB_KEY: '${{ secrets.TMDB_KEY }}' }
       - run: node scripts/resumo-catalogo.mjs
   videos:
-    strategy: { fail-fast: false, matrix: { parte: [video, audio] } }
+    strategy: { fail-fast: false, matrix: { parte: [video-1, video-2, video-3, audio] } }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

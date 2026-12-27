@@ -283,6 +283,11 @@ await Promise.all([
     ok('Onde assistir: serviço com busca abre já com o título', /netflix\.com\/search\?q=Gr%C3%A1tis%20Oficial/.test(await page.locator('.wrow a').nth(1).getAttribute('href')));
     await go(page, '#/filme/9002'); await page.waitForSelector('.dinfo [data-watch=open]');
     ok('Ficha: só em serviço externo mostra ABRIR, sem PLAY falso', /^Abrir HBO Max \(canal no Prime Video\)/.test(await main('open').textContent()) && !/Assistir/.test(await page.locator('.dinfo .acts').textContent()));
+    await go(page, '#/filme/299536'); await page.waitForSelector('.dinfo [data-watch=open]');
+    ok('Ficha: botão do serviço abre a página do próprio título', (await main('open').getAttribute('href')) === 'https://www.disneyplus.com/browse/entity-9a136e06-852a-41bf-b71d-fa061cb43225' && /Abre a página deste título em Disney\+/.test(await page.locator('.dinfo').textContent()), await main('open').getAttribute('href'));
+    ok('Onde assistir: sem a página do título, abre a busca do serviço', /clarotvmais\.com\.br\/busca\?q=Vingadores/.test(await page.locator('.wrow a').nth(2).getAttribute('href')) && /paramountplus\.com\/br\/search/.test(await page.locator('.wrow a').nth(1).getAttribute('href')));
+    await go(page, '#/filme/9003'); await page.waitForSelector('.dinfo [data-watch=open]');
+    ok('Ficha: código fora do formato é ignorado e abre o endereço oficial', (await main('open').getAttribute('href')) === 'https://www.disneyplus.com/pt-br' && /Procure o título lá/.test(await page.locator('.dinfo').textContent()));
     await go(page, '#/filme/1000'); await page.waitForSelector('.dinfo .acts');
     ok('Ficha: sem serviço confirmado não oferece ABRIR nem ASSISTIR', !/Abrir|Assistir/.test(await page.locator('.dinfo .acts').textContent()));
     await page.click('[data-save=fav]'); await go(page, '#/minha-lista/favoritos'); await page.waitForSelector('.grid .card');
@@ -298,7 +303,7 @@ await Promise.all([
     await page.click('.qchips [data-k=rent]');
     ok('Pesquisa: filtro por tipo de acesso funciona', (await page.locator('.grid .card').count()) === 0);
     await go(page, '#/gratis/novos'); await page.waitForSelector('#pd .card');
-    ok('Grátis: filtro depois de 2000 mostra só os filmes de licença livre', (await page.locator('#pd .card').count()) === 13, await page.locator('#pd .card').count());
+    ok('Grátis: filtro depois de 2000 mostra só os filmes de licença livre', (await page.locator('#pd .card').count()) === 15, await page.locator('#pd .card').count());
     await go(page, '#/fontes'); await page.waitForSelector('[data-src=archive]');
     const t = await page.locator('[data-src=archive]').textContent();
     ok('Fontes: painel mostra formato, região, autorização, situação e última verificação', /MP4/.test(t) && /Região/.test(t) && /Autorização/.test(t) && /vídeos no ar/.test(t) && /Última verificação: \d/.test(t), t);
@@ -459,11 +464,23 @@ await Promise.all([
     ok('Para você: perfil infantil não recebe título acima da idade', (await box.count()) === 0 && (await page.locator('.card[data-id^=movie-]').count()) === 0);
     ok('Para você: nenhuma chamada direta ao TMDB sai do aparelho', st.tmdb === 0, st.tmdb);
   }),
+  scene('Links diretos', {}, async () => {
+    const { directIds, checkLinks } = await import('../scripts/links-diretos.mjs');
+    const row = (t, p, v) => ({ t: { value: t }, p: { value: 'http://www.wikidata.org/prop/direct/' + p }, v: { value: v } });
+    const { links } = await directIds('movie', [1, 2], async () => Response.json({ results: { bindings: [row('1', 'P1874', '80100172'), row('1', 'P7595', '1WEuZ7H6y39v'), row('1', 'P13902', 'entity-9a136e06-852a-41bf-b71d-fa061cb43225'), row('2', 'P1874', 'x"><script>'), row('2', 'P7595', '1WEuZ7H6y39v')] } }));
+    ok('Links diretos: usa o código mais novo e recusa o que foge do formato', JSON.stringify(links) === JSON.stringify({ 1: { netflix: '80100172', disney: 'entity-9a136e06-852a-41bf-b71d-fa061cb43225' }, 2: { disney: 'movies/wd/1WEuZ7H6y39v' } }), JSON.stringify(links));
+    const list = [1, 2, 3, 4, 5].map((n) => ({ id: String(n), kind: 'movie', con: 'netflix', code: '8000000' + n })), url = (n) => 'https://www.netflix.com/title/8000000' + n;
+    const seen = [], get = async (u) => { seen.push(u); const n = +u.slice(-1), r = new Response('', { status: { 1: 200, 2: 404, 3: 500, 4: 503 }[n] || 200 }); if (n === 5) Object.defineProperty(r, 'url', { value: 'https://www.netflix.com/br/' }); return r; };
+    const { good, checked } = await checkLinks(list, { [url(4)]: { ok: true, at: 1 } }, { get });
+    ok('Links diretos: página que não existe, sem resposta ou que cai no início fica fora', good.map((l) => l.id).sort().join() === '1,4' && checked[url(2)].ok === false && !checked[url(3)], good.map((l) => l.id).join());
+    seen.length = 0; await checkLinks(list.slice(0, 2), checked, { get });
+    ok('Links diretos: página conferida há pouco não é consultada de novo', seen.length === 0, seen.length);
+  }),
   scene('Infantil', {}, async (page, st) => {
     // Catálogo com um filme de cada situação: livre, 16 anos e sem classificação
     const [L, A, U] = Object.keys(idx.movies), k = structuredClone(idx);
     for (const m of Object.values(k.movies)) m.cert = '';
-    Object.assign(k.movies[L], { cert: 'L', title: 'Filme Livre' }); Object.assign(k.movies[A], { cert: '16', title: 'Filme Adulto' }); k.movies[U].title = 'Filme Sem Nota';
+    Object.assign(k.movies[L], { cert: 'L', title: 'Filme Livre' }); Object.assign(k.movies[A], { cert: '16', title: 'Filme Adulto' }); k.movies[U].title = 'Filme Sem Nota'; for (const i of [L, A, U]) k.movies[i].genre_ids = [16];
     // No catálogo simulado todas as séries são a mesma (500): aqui ela é de 16 anos, Bluey é livre e Heartland não tem classificação
     k.tv[500].cert = '16'; k.tv[501] = { ...k.tv[500], id: 501, name: 'Bluey', cert: 'L' }; k.tv[502] = { ...k.tv[500], id: 502, name: 'Heartland', cert: '' };
     Object.assign(k.tvByImdb, { tt7678620: 501, tt1094229: 502 });
@@ -484,9 +501,10 @@ await Promise.all([
     }, old);
     const text = async (h, sel, ms = 700) => { await go(page, h); if (sel) await page.waitForSelector(sel); await page.waitForTimeout(ms); await page.waitForFunction(() => !document.querySelector('#main .skel')); return page.locator('#main').textContent(); };
     const cards = () => page.locator('#main .card').evaluateAll((l) => l.map((c) => c.dataset.id));
-    await page.goto(base); await page.waitForSelector('#h-rows .card'); await page.waitForTimeout(800);
+    await page.goto(base); await page.waitForSelector('#kids .card'); await page.waitForTimeout(800);
     const t0 = await page.locator('#main').textContent();
     ok('Infantil: início mostra só o que tem classificação permitida', t0.includes('Filme Livre') && !/Filme Adulto|Filme Sem Nota|Video do Adulto|TV ao vivo grátis/.test(t0) && st.tmdb === 0, t0.slice(0, 300));
+    ok('Infantil: o início reúne os filmes de criança que tocam no app e os do catálogo', /Filmes de criança/.test(t0) && (await page.locator('[data-kids=here] .card').count()) >= 5 && (await page.locator('[data-kids=movies] .card').allTextContents()).every((x) => x.includes('Filme Livre')) && !/Estranho/.test(t0));
     ok('Infantil: TV ao vivo sai do menu', !(await page.locator('.mainnav [data-route=tv]').isVisible()));
     const g = await text('#/gratis', '#pd .card'), ids = await cards();
     ok('Infantil: filmes grátis só da seleção infantil ou com classificação livre', ids.includes('classic-Sintel') && ids.includes('classic-Caminandes1LlamaDrama') && !ids.some((i) => /TheStranger|suddenly|impact|doa_|humanbondage|serial-/.test(i)), ids.join());
@@ -527,6 +545,26 @@ await Promise.all([
     await page.fill('#pin-in', '1234'); await page.click('.modal .btn.gold'); await page.click('[data-p=p1]');
     ok('Infantil: o adulto volta a ver tudo o que era dele', /Video do Adulto/.test(await text('#/minha-lista/continuar', '.hrow')) && /O Estranho/.test(await text('#/gratis', '#pd .card')) && (await page.locator('.mainnav [data-route=tv]').isVisible()));
   }),
+  scene('Perfis na biblioteca', {}, async (page) => {
+    const prof = () => page.evaluate(() => { const l = JSON.parse(localStorage.getItem('np:profiles')), id = JSON.parse(localStorage.getItem('np:profile') || '"p1"'); return l.find((p) => p.id === id); });
+    await page.goto(base + '#/minha-lista'); await page.waitForSelector('.pstrip .prof.on');
+    ok('Biblioteca: mostra os perfis e o botão para criar o de criança', (await page.locator('.pstrip .prof').count()) === 2 && await page.locator('#k-add').isVisible());
+    await go(page, '#/minha-lista/infantil'); await page.waitForSelector('[data-kids=here] .card');
+    const names = await page.locator('[data-kids=here] .card .meta b').allTextContents();
+    ok('Biblioteca: aba "Filmes de criança" no perfil adulto reúne só a seleção infantil', names.includes('Big Buck Bunny') && !names.some((x) => /Estranho|Impacto|Sintel/.test(x)), names.join());
+    await page.click('#k-add'); await page.fill('#k-name', 'Lia'); await page.click('.modal .btn.gold');
+    ok('Perfil de criança: não é criado sem PIN', (await prof()).id === 'p1' && await page.locator('.modal').isVisible());
+    await page.fill('#k-pin', '4321'); await page.click('.modal .btn.gold'); await page.waitForSelector('#kids .card');
+    const k = await prof();
+    ok('Perfil de criança: criado com um toque, livre, e abre nos filmes dela', k.name === 'Lia' && k.kids && k.cert === 'L' && (await page.locator('.phead h1').textContent()) === 'Filmes de criança' && (await page.locator('.who').textContent()) === 'L');
+    await go(page, '#/minha-lista'); await page.waitForSelector('.pstrip .prof.on'); await page.click('.pstrip [data-p=p1]'); await page.waitForSelector('#pin-in');
+    await page.fill('#pin-in', '1111'); await page.click('.modal .btn.gold'); await page.waitForSelector('#pin-err:not([hidden])');
+    ok('Perfil de criança: PIN errado não troca de perfil', (await prof()).name === 'Lia');
+    await page.fill('#pin-in', '4321'); await page.click('.modal .btn.gold'); await page.waitForFunction(() => !document.documentElement.classList.contains('infantil'));
+    ok('Perfil de criança: com o PIN, volta ao perfil adulto', (await prof()).id === 'p1' && !(await page.locator('#k-add').count()));
+    await page.click('.pstrip .prof.kid'); await page.waitForSelector('#kids .card');
+    ok('Perfil de criança: abre a partir da biblioteca sem pedir PIN', (await prof()).name === 'Lia');
+  }),
   scene('Pornografia', {}, async (page) => {
     await page.goto(base); await page.waitForSelector('.mainnav');
     const r = await page.evaluate(async () => { const s = await import('./js/sources.js'); return [s.okMovie({ adult: true }), s.okMovie({ softcore: true }), s.okMovie({ cert: '18' }), s.tvAllowed({ genres: ['Adult'] }), s.pornQuery('filme pornô'), s.pornQuery('xxx'), s.pornQuery('Uma Linda Mulher')].join(); });
@@ -544,6 +582,43 @@ await Promise.all([
   scene('Abas no celular', {}, async (page) => {
     await page.setViewportSize({ width: 390, height: 844 }); await page.goto(base + '#/esportes/times'); await page.waitForSelector('.tab.on');
     ok('Esportes: abas não ficam umas sobre as outras no celular', await page.evaluate(() => { const r = [...document.querySelectorAll('.tab')].map((t) => t.getBoundingClientRect()); return [...document.querySelectorAll('.tab')].every((t, i) => t.scrollWidth <= t.clientWidth + 1 && (!i || r[i].left >= r[i - 1].right - 1)); }));
+  }),
+  scene('Meus vídeos', {}, async (page, st, ctx) => {
+    await page.addInitScript(() => { if (!localStorage.getItem('np:profiles')) localStorage.setItem('np:profiles', JSON.stringify([{ id: 'p1', name: 'Família', cert: '14' }, { id: 'p2', name: 'Bia', cert: 'L', kids: true }, { id: 'p3', name: 'Ana', cert: '14' }])); });
+    const sent = []; ctx.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
+    const my = '#/minha-lista/meus-videos', open = async (h, sel) => { await go(page, '#/filmes'); await page.waitForSelector('.phead'); await go(page, h); await page.waitForSelector(sel); };
+    const files = () => page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('nexus-videos', 1); r.onsuccess = () => { const q = r.result.transaction('files').objectStore('files').count(); q.onsuccess = () => { r.result.close(); ok(q.result); }; }; }));
+    const file = path.join(src, 'media/teste-player.mp4'), mp = (name, buffer = fs.readFileSync(file)) => ({ name, mimeType: 'video/mp4', buffer });
+    await page.goto(base + '#/minha-lista'); await page.click('.tab:has-text("Meus vídeos")'); await page.waitForSelector('#v-add');
+    const [ch] = await Promise.all([page.waitForEvent('filechooser'), page.click('#v-add')]);
+    await ch.setFiles([mp('Festa da vovó.mp4'), mp('estragado.mp4', Buffer.from('isto não é um vídeo'))]); await page.waitForSelector('#v-bad');
+    ok('Meus vídeos: arquivo bom entra, com capa e duração; o estragado é recusado com o motivo', (await page.locator('.vrow').count()) === 1 && (await page.locator('.vrow img').count()) === 1 && /\d:\d\d · 1 MB/.test(await page.textContent('.vrow')) && /estragado\.mp4: .*MP4/.test(await page.textContent('#v-bad')), await page.textContent('#lib'));
+    await page.setInputFiles('#v-in', mp('Festa da vovó.mp4')); await page.waitForSelector('#v-bad:has-text("Já está na lista")');
+    ok('Meus vídeos: o mesmo arquivo não entra duas vezes', (await page.locator('.vrow').count()) === 1 && (await files()) === 1);
+    await page.click('[data-ren]'); await page.fill('#v-name', 'Festa <b>2026</b>'); await page.click('.modal .btn.gold'); await page.waitForSelector('.vrow:has-text("Festa <b>2026</b>")');
+    ok('Meus vídeos: muda o nome', true);
+    await page.reload(); await page.waitForSelector('.vrow'); await page.click('[data-v]'); await playing(page);
+    ok('Meus vídeos: toca depois de fechar e abrir o app, sem oferecer envio para a TV', (await srcOf(page)).startsWith('blob:') && !(await page.locator('.player [data-a=tv]').count()));
+    await page.click('.player [data-a=source]'); ok('Meus vídeos: o player diz que o arquivo não sai do aparelho', /Meus vídeos.*nunca enviado/s.test(await page.textContent('.pl-menu'))); await page.click('.pl-menu [data-pick=x]');
+    await page.evaluate(() => { document.querySelector('.player video').currentTime = 10; }); await page.waitForTimeout(400); await page.click('.player [data-a=back]');
+    await page.reload(); await open('#/minha-lista/continuar', '.hplay'); await page.click('.hplay'); await playing(page);
+    ok('Meus vídeos: "Continuar assistindo" volta ao ponto depois de reabrir o app', (await vt(page)) > 9, await vt(page));
+    await page.click('.player [data-a=back]');
+    // Perfil infantil e outro perfil
+    const id = await page.evaluate(() => JSON.parse(localStorage.getItem('np:historico'))[0].id.slice(8));
+    const use = (p) => page.evaluate((x) => { localStorage.setItem('np:profile', JSON.stringify(x)); }, p);
+    await use('p2'); await open(my, '#lib .empty');
+    ok('Meus vídeos: perfil infantil não vê a aba, nem pelo endereço, nem toca', !(await page.locator('.tab:has-text("Meus vídeos")').count()) && /perfil infantil/.test(await page.textContent('#lib')) && !(await page.locator('#v-add, .vrow').count()) && await page.evaluate(async (v) => { await (await import('./js/meus-videos.js')).playVideo(v); return !document.querySelector('.player'); }, id));
+    await use('p3'); await open(my, '#v-add');
+    ok('Meus vídeos: cada perfil tem os seus', !(await page.locator('.vrow').count()));
+    await page.setInputFiles('#v-in', mp('Da Ana.mp4')); await page.waitForSelector('.vrow'); const two = await files();
+    await go(page, '#/perfil'); await page.waitForSelector('#p-del'); await page.click('#p-del'); await page.click('#p-del'); await page.waitForFunction(() => !document.querySelector('.prof[data-p=p3]')); await page.waitForTimeout(300);
+    ok('Meus vídeos: excluir o perfil apaga só os vídeos dele', two === 2 && (await files()) === 1, await files());
+    await open(my, '.vrow'); await page.click('[data-del]'); const kept = await files(); await page.click('[data-del]'); await page.waitForSelector('#lib .empty');
+    ok('Meus vídeos: tirar pede confirmação, apaga a cópia e limpa o histórico', kept === 1 && (await files()) === 0 && !(await resumeOf(page)).length && !(await page.evaluate(() => JSON.parse(localStorage.getItem('np:historico')).length)));
+    ok('Meus vídeos: nada foi enviado para fora do aparelho', !sent.length, sent.join());
+    await page.addInitScript(() => { window.NexusAndroid = { isApp: () => true }; }); await page.reload(); await page.waitForSelector('#lib .notice');
+    ok('Meus vídeos: app Android antigo avisa para atualizar', /versão mais nova/.test(await page.textContent('#lib')) && !(await page.locator('#v-add').count()));
   }),
   scene('Campeonatos', {}, async (page) => {
     await page.goto(base + '#/esportes/campeonatos'); await page.locator('[data-lg="uefa.champions"]').click();

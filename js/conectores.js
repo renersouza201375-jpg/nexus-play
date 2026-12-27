@@ -9,6 +9,8 @@ const q = encodeURIComponent;
 /**
  * match: nome informado pela fonte de disponibilidade.
  * search: endereço de busca do próprio serviço. Sem ele, abre a página inicial (home) e o app avisa.
+ * finder: a página "home" já é a de busca do serviço, mas ela não aceita o título pelo endereço.
+ * Antes disso tudo vem a página do próprio título, quando o código dele é conhecido (TITLE_ID e PAGE, abaixo).
  */
 export const CONNECTORS = [
   { id: 'netflix', name: 'Netflix', kind: 'Assinatura', match: /^netflix/i, home: 'https://www.netflix.com/br/', search: (t) => 'https://www.netflix.com/search?q=' + q(t) },
@@ -16,41 +18,57 @@ export const CONNECTORS = [
   { id: 'disney', name: 'Disney+', kind: 'Assinatura', match: /^disney/i, home: 'https://www.disneyplus.com/pt-br' },
   { id: 'max', name: 'HBO Max', kind: 'Assinatura', match: /^(hbo )?max\b|^hbo/i, home: 'https://www.hbomax.com/br/pt' },
   { id: 'globoplay', name: 'Globoplay', kind: 'Assinatura e parte grátis', match: /^globoplay/i, home: 'https://globoplay.globo.com/', search: (t) => 'https://globoplay.globo.com/busca/?q=' + q(t) },
-  { id: 'paramount', name: 'Paramount+', kind: 'Assinatura', match: /^paramount/i, home: 'https://www.paramountplus.com/br/' },
+  { id: 'paramount', name: 'Paramount+', kind: 'Assinatura', match: /^paramount/i, home: 'https://www.paramountplus.com/br/search/', finder: true },
   { id: 'apple', name: 'Apple TV', kind: 'Assinatura, aluguel e compra', match: /^apple tv|^itunes/i, home: 'https://tv.apple.com/br', search: (t) => 'https://tv.apple.com/br/search?term=' + q(t) },
   { id: 'youtube', name: 'YouTube', kind: 'Grátis, aluguel e compra', match: /^youtube/i, home: 'https://www.youtube.com/', search: (t) => 'https://www.youtube.com/results?search_query=' + q(t) },
   { id: 'google', name: 'Google TV', kind: 'Aluguel e compra', match: /^google play/i, home: 'https://play.google.com/store/movies', search: (t) => 'https://play.google.com/store/search?c=movies&q=' + q(t) },
   { id: 'mercado', name: 'Mercado Play', kind: 'Grátis com anúncios', match: /^mercado ?play/i, home: 'https://play.mercadolivre.com.br/' },
-  { id: 'pluto', name: 'Pluto TV', kind: 'Grátis com anúncios', match: /^pluto/i, home: 'https://pluto.tv/br' },
+  { id: 'pluto', name: 'Pluto TV', kind: 'Grátis com anúncios', match: /^pluto/i, home: 'https://pluto.tv/br', search: (t) => 'https://pluto.tv/br/search?q=' + q(t) },
   { id: 'netmovies', name: 'NetMovies', kind: 'Grátis com anúncios', match: /^netmovies/i, home: 'https://www.netmovies.com.br/' },
-  { id: 'plex', name: 'Plex', kind: 'Grátis com anúncios', match: /^plex/i, home: 'https://watch.plex.tv/' },
-  { id: 'claro', name: 'Claro tv+', kind: 'Assinatura e aluguel', match: /^claro/i, home: 'https://www.clarotvmais.com.br/' },
-  { id: 'looke', name: 'Looke', kind: 'Assinatura e aluguel', match: /^looke/i, home: 'https://www.looke.com.br/' },
-  { id: 'crunchyroll', name: 'Crunchyroll', kind: 'Assinatura', match: /^crunchyroll/i, home: 'https://www.crunchyroll.com/pt-br' },
-  { id: 'mubi', name: 'MUBI', kind: 'Assinatura', match: /^mubi/i, home: 'https://mubi.com/pt/br' },
+  { id: 'plex', name: 'Plex', kind: 'Grátis com anúncios', match: /^plex/i, home: 'https://watch.plex.tv/', search: (t) => 'https://watch.plex.tv/pt-BR/search?q=' + q(t) },
+  { id: 'claro', name: 'Claro tv+', kind: 'Assinatura e aluguel', match: /^claro/i, home: 'https://www.clarotvmais.com.br/', search: (t) => 'https://www.clarotvmais.com.br/busca?q=' + q(t) },
+  { id: 'looke', name: 'Looke', kind: 'Assinatura e aluguel', match: /^looke/i, home: 'https://www.looke.com.br/', search: (t) => 'https://www.looke.com.br/search?q=' + q(t) },
+  { id: 'crunchyroll', name: 'Crunchyroll', kind: 'Assinatura', match: /^crunchyroll/i, home: 'https://www.crunchyroll.com/pt-br', search: (t) => 'https://www.crunchyroll.com/pt-br/search?q=' + q(t) },
+  { id: 'mubi', name: 'MUBI', kind: 'Assinatura', match: /^mubi/i, home: 'https://mubi.com/pt/br', search: (t) => 'https://mubi.com/pt/br/search/films?query=' + q(t) },
   { id: 'oldflix', name: 'Oldflix', kind: 'Assinatura', match: /^oldflix/i, home: 'https://oldflix.com.br/' },
   { id: 'belasartes', name: 'Belas Artes à La Carte', kind: 'Assinatura', match: /^belas artes/i, home: 'https://www.belasartesalacarte.com.br/' },
 ];
+/** Formato do código de um título em cada serviço (vem do Wikidata, conferido em scripts/links-diretos.mjs). */
+export const TITLE_ID = {
+  netflix: /^\d{5,10}$/, disney: /^(entity-[0-9a-f-]{36}|(movies\/wd|series\/wp)\/[A-Za-z0-9]{8,16})$/, max: /^[\w:/-]{10,90}$/, prime: /^[A-Z0-9]{10,30}$/, apple: /^umc\.cmc\.[a-z0-9]{15,40}$/,
+  globoplay: /^[A-Za-z0-9]{6,14}$/, crunchyroll: /^[A-Z0-9]{8,12}$/, mubi: /^\d{1,8}$/,
+};
+/** Endereço da página do próprio título. kind = movie ou tv. */
+const PAGE = {
+  netflix: (i) => 'https://www.netflix.com/title/' + i, disney: (i) => 'https://www.disneyplus.com/' + (i.startsWith('entity-') ? 'browse/' : '') + i,
+  max: (i) => 'https://play.hbomax.com/' + i, prime: (i) => 'https://www.primevideo.com/detail/' + i, apple: (i, kind) => `https://tv.apple.com/br/${kind === 'tv' ? 'show' : 'movie'}/${i}`,
+  globoplay: (i) => `https://globoplay.globo.com/-/t/${i}/`, crunchyroll: (i) => 'https://www.crunchyroll.com/pt-br/series/' + i, mubi: (i) => 'https://mubi.com/films/' + i,
+};
+export const titlePage = (con, id, kind) => (id && PAGE[con] && TITLE_ID[con].test(id) ? PAGE[con](id, kind) : '');
 export const connectorOf = (name) => CONNECTORS.find((c) => c.match.test(name || ''));
 const CHANNEL = /\s+(amazon|apple tv) channel$/i;
+// "X Amazon Channel": o conteúdo é de X, mas a assinatura e a reprodução são dentro do Prime Video
+const openedBy = (name) => { const via = CHANNEL.exec(name); return via ? CONNECTORS.find((c) => c.id === (/amazon/i.test(via[1]) ? 'prime' : 'apple')) : connectorOf(name); };
+/** Serviços (id) que oferecem o título em um país, em qualquer modalidade. */
+export const connectorsIn = (wp) => [...new Set(KINDS.flatMap(([k]) => (wp?.[k] || []).map((p) => openedBy(p.provider_name)?.id)).filter(Boolean))];
 const KINDS = [['free', 'free', 'Grátis'], ['ads', 'free', 'Grátis com anúncios'], ['flatrate', 'sub', 'Assinatura'], ['rent', 'rent', 'Aluguel'], ['buy', 'rent', 'Compra']];
 const same = (n) => n.replace(/\bplus\b/gi, '+').replace(/\s*\+/g, '+').replace(/\s+(standard |basic )?with ads$|\s+premium$|\s+standard$/i, '').trim();
 
 /**
  * Opções externas de um título: uma por serviço, na ordem grátis, assinatura, aluguel, compra.
- * wp = resposta "watch/providers" do Brasil; extra = { official, platform } para séries com site oficial.
+ * wp = resposta "watch/providers" do Brasil; extra = { official, platform } para séries com site oficial
+ * e { links, kind } com o código do título em cada serviço (montado em scripts/links-diretos.mjs).
  */
 export function externalOptions(title, wp = {}, extra = {}) {
   const out = new Map(), justwatch = wp?.link || '';
   for (const [key, avail, label] of KINDS) {
     for (const p of wp?.[key] || []) {
-      // "X Amazon Channel": o conteúdo é de X, mas a assinatura e a reprodução são dentro do Prime Video
       const via = CHANNEL.exec(p.provider_name), base = same(p.provider_name.replace(CHANNEL, ''));
-      const con = via ? CONNECTORS.find((c) => c.id === (/amazon/i.test(via[1]) ? 'prime' : 'apple')) : connectorOf(p.provider_name);
+      const con = openedBy(p.provider_name);
       const name = via ? `${base} (canal no ${con.name})` : con?.name || base;
       const old = out.get(name);
       if (old) { if (!old.offers.includes(label)) old.offers.push(label); continue; }
-      out.set(name, { name, base, via: !!via, avail, offers: [label], logo: p.logo_path, region: CONFIG.region, ...target(con, title, justwatch) });
+      out.set(name, { name, base, via: !!via, avail, offers: [label], logo: p.logo_path, region: CONFIG.region, ...target(con, title, justwatch, extra) });
     }
   }
   // Canal dentro de outro serviço só aparece quando o serviço próprio não está na lista
@@ -59,12 +77,15 @@ export function externalOptions(title, wp = {}, extra = {}) {
   if (!list.length && extra.official && /^https?:/.test(extra.official)) list.push({ name: extra.platform || 'Site oficial', avail: 'other', offers: ['Site oficial'], url: extra.official, how: 'official' });
   return list;
 }
-function target(con, title, justwatch) {
+function target(con, title, justwatch, { links, kind }) {
+  const page = con && titlePage(con.id, links?.[con.id], kind);
+  if (page) return { con: con.id, url: partnerUrl(con.id, page), how: 'title' };
   if (con?.search) return { con: con.id, url: partnerUrl(con.id, con.search(title)), how: 'search' };
-  if (con) return { con: con.id, url: partnerUrl(con.id, con.home), how: 'home' };
+  if (con) return { con: con.id, url: partnerUrl(con.id, con.home), how: con.finder ? 'finder' : 'home' };
   return { url: justwatch || 'https://www.justwatch.com/br/busca?q=' + q(title), how: 'justwatch' };
 }
 const HOW = {
+  title: (o) => `Abre a página deste título em ${o.name}.`, finder: (o) => `Abre a busca de ${o.name}. Digite o título lá.`,
   search: (o) => `Abre ${o.name}, já procurando este título.`, home: (o) => `Abre a página inicial de ${o.name}. Procure o título lá.`,
   official: () => 'Abre o site oficial da série.', justwatch: () => 'Abre a página do título com o caminho para o serviço.',
 };
@@ -89,7 +110,7 @@ export function whereBox(here, options, all = {}, img = () => '') {
   const row = (name, price, how, btn, logo) => `<div class="wrow"><div class="wsv">${logo ? `<img src="${esc(img(logo))}" alt="" onerror="this.remove()">` : ''}<b>${esc(name)}</b></div><span>${esc(price)}</span><span>${esc(how)}</span>${btn}</div>`;
   const rows = [
     ...(here ? [row('Nexus Play', 'Grátis', 'Toca aqui no app', '<button class="btn sm gold" data-watch="here">▶ Assistir</button>')] : []),
-    ...options.map((o) => row(o.name, o.offers.join(', '), 'Abre fora do app', `<a class="btn sm" href="${esc(o.url)}" target="_blank" rel="noopener">Abrir ↗</a>`, o.logo)),
+    ...options.map((o) => row(o.name, o.offers.join(', '), o.how === 'title' ? 'Abre direto no título' : 'Abre fora do app', `<a class="btn sm" href="${esc(o.url)}" target="_blank" rel="noopener">Abrir ↗</a>`, o.logo)),
   ];
   const others = COUNTRIES.map((c) => {
     const w = all[c]; if (!w) return '';

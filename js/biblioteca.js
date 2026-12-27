@@ -1,10 +1,13 @@
 // Minha biblioteca: o que o perfil salvou, viu e gosta, e as recomendações feitas a partir disso.
 // Tudo fica neste aparelho; as recomendações são calculadas aqui, sem serviço pago nem envio de dados pessoais.
-import { $, $$, esc, grid, shelf, empty, loading, errorBox, toast, mine, myList, favs, seen, history as watched, fmtDate, fmtTime, todayBR } from './core.js';
+import { $, $$, esc, grid, shelf, empty, loading, errorBox, toast, mine, myList, favs, seen, history as watched, fmtDate, fmtTime, todayBR, kids } from './core.js';
 import { MOVIE_SHELVES, MOVIE_GENRES, movieShelf, genresOf, picksByGenre, similarTo, savedEpisodes } from './sources.js';
 import { resume } from './player.js';
 import { myTeams } from './avisos.js';
 import { myGames } from './esportes.js';
+import { profiles } from './profile.js';
+import { kidsFilms } from './infantil.js';
+import { myVideos, videosAllowed } from './meus-videos.js';
 import { pageHead, bindQuickFilter, after, resumePlay, gameCard } from './pages.js';
 
 /* ---------- Gostos ---------- */
@@ -30,7 +33,7 @@ function known() {
 export const forYou = () => picksByGenre(weights(), known());
 
 /* ---------- Páginas ---------- */
-const TABS = [['', 'Assistir depois'], ['para-voce', 'Para você'], ['favoritos', 'Favoritos'], ['assistidos', 'Assistidos'], ['continuar', 'Continuar assistindo'], ['historico', 'Histórico'], ['gostos', 'Meus gostos']];
+const TABS = [['', 'Assistir depois'], ['infantil', 'Filmes de criança'], ['para-voce', 'Para você'], ['favoritos', 'Favoritos'], ['assistidos', 'Assistidos'], ['continuar', 'Continuar assistindo'], ['historico', 'Histórico'], ['meus-videos', 'Meus vídeos'], ['gostos', 'Meus gostos']];
 const KINDS = [['', 'Tudo'], ['movie', 'Filmes'], ['tv', 'Séries'], ['audio', 'Áudio']];
 const EMPTY = {
   '': 'Nada salvo ainda. Use “+ Salvar para depois” na página de um filme ou série.',
@@ -42,11 +45,13 @@ const free = '<a class="btn gold" href="#/gratis">Ver filmes grátis</a>';
 
 export function library(el, sub) {
   const tab = TABS.some(([t]) => t === sub) ? sub || '' : '';
-  el.innerHTML = pageHead('Minha biblioteca', 'O que este perfil salvou, viu e gosta, neste aparelho') + `
-    <div class="tabs">${TABS.map(([t, n]) => `<a class="tab${t === tab ? ' on' : ''}" href="#/minha-lista${t ? '/' + t : ''}" data-nav>${n}</a>`).join('')}</div><div id="lib"></div>`;
+  el.innerHTML = pageHead('Minha biblioteca', 'O que este perfil salvou, viu e gosta, neste aparelho') + profiles.strip() + `
+    <div class="tabs">${(kids() ? [TABS[1], TABS[0], ...TABS.slice(2)] : TABS).filter(([t]) => t !== 'meus-videos' || videosAllowed()).map(([t, n]) => `<a class="tab${t === tab ? ' on' : ''}" href="#/minha-lista${t ? '/' + t : ''}" data-nav>${n}</a>`).join('')}</div><div id="lib"></div>`;
   $('.tab.on', el)?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  // Perfil trocado aqui: o de criança abre direto nos filmes dela
+  profiles.bindStrip(el, () => { if (kids()) location.hash = '#/'; else library(el, sub); });
   const box = $('#lib', el);
-  return ({ 'para-voce': recommendations, continuar: ongoing, historico: past, gostos: likes }[tab] || ((b) => titles(b, tab)))(box);
+  return ({ infantil: kidsFilms, 'para-voce': recommendations, continuar: ongoing, historico: past, 'meus-videos': (b) => myVideos(b), gostos: likes }[tab] || ((b) => titles(b, tab)))(box);
 }
 
 function titles(box, tab, kind = '') {

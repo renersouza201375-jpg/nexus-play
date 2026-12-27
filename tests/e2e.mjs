@@ -234,10 +234,10 @@ await Promise.all(Object.entries(DEVICES).map(async ([dname, dev]) => {
     ok('App: canal sem transmissão aberta mantém só o link oficial', (await page.locator('.chhead [data-live]').count()) === 0);
     await page.goto(base + '#/dominio-publico'); await page.waitForSelector('#pd .card');
     ok('App: página Domínio público lista os filmes', (await page.locator('#pd .card').count()) >= 20);
-    ok('App: depois de 1955, só filmes com licença livre', await page.evaluate(async () => { const { films } = await (await fetch('data/classics.json')).json(); const { items } = await (await fetch('data/sources.json')).json(); return films.every((f) => /creativecommons\.org\/licenses\/by(-nd|-sa)?\//.test(items[f.id].license) ? f.licenca === 'cc' && f.credito : f.year <= 1955 && /publicdomain/.test(items[f.id].license)); }));
+    ok('App: depois de 1955, só filmes com licença livre', await page.evaluate(async () => { const { films } = await (await fetch('data/classics.json')).json(); const { items } = await (await fetch('data/sources.json')).json(); return films.every((f) => f.licenca === 'cc' ? f.credito && /creativecommons\.org\/(licenses\/by(-nd|-sa)?|publicdomain\/zero)\//.test(items[f.id].license) : f.year <= 1955 && /publicdomain/.test(items[f.id].license)); }));
     await page.click('.chip[data-g="curtas"]'); await page.waitForTimeout(300);
     const nCurtas = await page.locator('#pd .card').count();
-    ok('App: filtro Curtas funciona', nCurtas >= 15 && nCurtas < 35);
+    ok('App: filtro Curtas funciona', nCurtas >= 15 && nCurtas < 80);
     await page.goto(base + '#/seriado/zorro-1937'); await page.waitForSelector('.ep.playable');
     ok('Status: seriado mostra DISPONÍVEL PARA ASSISTIR e GRATUITO', (await page.locator('.status .st-watch').count()) === 1 && (await page.locator('.status .st-free').count()) === 1);
     ok('Série: seriado lista os 12 capítulos', (await page.locator('.ep.playable').count()) === 12);

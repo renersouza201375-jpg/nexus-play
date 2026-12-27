@@ -15,6 +15,7 @@ import android.view.WindowManager
 import android.webkit.*
 import android.widget.FrameLayout
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -38,6 +39,17 @@ class MainActivity : AppCompatActivity() {
     private var usingLocal = false
     private var isTv = false
     private var cast: CastBridge? = null
+    // "Meus vídeos": arquivos escolhidos pela pessoa, entregues só ao app web
+    private var filePick: ValueCallback<Array<Uri>>? = null
+    private val pickVideos = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val clip = r.data?.clipData
+        val uris = when {
+            r.resultCode != RESULT_OK -> null
+            clip != null -> Array(clip.itemCount) { clip.getItemAt(it).uri }
+            else -> r.data?.data?.let { arrayOf(it) }
+        }
+        filePick?.onReceiveValue(uris); filePick = null
+    }
     private fun tvUrl(u: String) = if (isTv) "$u${if (u.contains('?')) "&" else "?"}tv=1" else u
 
     /**
@@ -46,6 +58,8 @@ class MainActivity : AppCompatActivity() {
      */
     inner class Bridge {
         @JavascriptInterface fun isApp(): Boolean = true
+        /** Versões antigas não abriam a escolha de arquivos; o app web usa isto para avisar. */
+        @JavascriptInterface fun canPickFiles(): Boolean = true
     }
 
     /** Faixa etária: entregue só à página principal do Nexus Play, nunca a iframes de terceiros. */
@@ -157,6 +171,16 @@ class MainActivity : AppCompatActivity() {
                 android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
             override fun onConsoleMessage(m: ConsoleMessage): Boolean {
                 android.util.Log.d("NexusPlayWeb", "${m.messageLevel()} ${m.message()} (${m.sourceId()}:${m.lineNumber()})"); return true
+            }
+            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+                filePick?.onReceiveValue(null); filePick = callback
+                val pick = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.mode == FileChooserParams.MODE_OPEN_MULTIPLE)
+                try { pickVideos.launch(pick) } catch (e: ActivityNotFoundException) {
+                    filePick = null; callback.onReceiveValue(null)
+                    Toast.makeText(this@MainActivity, "Este aparelho não tem um aplicativo para escolher arquivos", Toast.LENGTH_LONG).show()
+                }
+                return true
             }
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                 fullView = view; fullCallback = callback

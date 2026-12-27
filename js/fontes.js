@@ -3,7 +3,7 @@
 import { storage, fetchTimeout, todayBR } from './core.js';
 import { CONFIG } from './config.js';
 
-const FORMATS = { mp4: 'MP4', webm: 'WebM', hls: 'HLS (.m3u8)', dash: 'DASH (.mpd)', youtube: 'Player oficial do YouTube', mp3: 'MP3', oficial: 'Player oficial da emissora' };
+const FORMATS = { mp4: 'MP4', webm: 'WebM', hls: 'HLS (.m3u8)', dash: 'DASH (.mpd)', youtube: 'Player oficial do YouTube', mp3: 'MP3', oficial: 'Player oficial da emissora', arquivo: 'Arquivo de vídeo' };
 export const formatName = (f) => FORMATS[f] || 'Formato desconhecido';
 export function formatOf(s) {
   if (s.youtube || s.youtubeChannel) return 'youtube';
@@ -67,10 +67,16 @@ export const PROVIDERS = [
     match: (s) => episodes.has(s.src),
   },
   {
+    id: 'aparelho', name: 'Meus vídeos', content: 'Vídeos que você gravou ou tem autorização para usar', formats: ['arquivo'], region: 'Só neste aparelho',
+    origin: 'Arquivos escolhidos por você', auth: 'Arquivo seu, guardado só neste aparelho e nunca enviado para a internet',
+    match: (s) => locals.has(s.src), // antes de "nexus": o endereço blob: tem a mesma origem do app
+    check: async () => ({ ok: true }),
+  },
+  {
     id: 'nexus', name: 'Nexus Play', content: 'Vídeos de teste do player', formats: ['mp4', 'hls', 'dash'], region: 'Todos os países',
     origin: 'Arquivos do próprio aplicativo', auth: 'Vídeos criados pelo projeto',
     sample: { src: 'media/teste-player.mp4' },
-    match: (s) => { const u = urlOf(s); return !!s.src && !!u && own(u); },
+    match: (s) => { const u = urlOf(s); return !!s.src && !!u && u.protocol !== 'blob:' && own(u); },
   },
   {
     id: 'parceiros', name: 'Parceiros e conteúdo licenciado', content: 'Títulos cadastrados com autorização do dono (data/parceiros.json)', formats: ['mp4', 'hls', 'dash'], region: 'A que consta na autorização de cada título',
@@ -88,6 +94,9 @@ export function registerLicensed(t) {
 /* Rádios e podcasts: só os endereços exatos de data/audio.json e data/audio-itens.json */
 const radios = new Set(['https://radioaovivo.senado.leg.br/fm.mp3']), episodes = new Set();
 export function registerAudio(r, e) { r.forEach((s) => s.src && radios.add(s.src)); e.forEach((s) => /^https:/.test(s.src) && episodes.add(s.src)); }
+/* Meus vídeos: só os endereços que o próprio app criou para um arquivo guardado neste aparelho */
+const locals = new Set();
+export const registerLocal = (src) => locals.add(src);
 async function answers(url) {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
   try { const r = await fetch(url, { signal: ac.signal, cache: 'no-store' }); return r.ok ? { ok: true } : { kind: byStatus(r.status) || 'indisponivel', detail: `O servidor respondeu com o código ${r.status}.` }; } finally { clearTimeout(t); ac.abort(); }
@@ -101,6 +110,7 @@ const keyOf = (s) => (s.youtube ? 'yt:' + s.youtube : s.youtubeChannel ? 'live:'
 export const health = {
   get: (s) => storage.get(HKEY, {})[keyOf(s)],
   set(s, ok, kind) {
+    if (locals.has(s.src)) return; // o endereço do arquivo muda a cada abertura
     const all = storage.get(HKEY, {}); all[keyOf(s)] = { ok, kind, at: Date.now() };
     storage.set(HKEY, Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 80)));
   },
@@ -145,6 +155,7 @@ export function classify(raw) {
 }
 /** Pergunta à própria fonte o que houve. Devolve { kind, detail? }, com detail em linguagem de usuário. */
 export async function investigate(s, raw) {
+  if (locals.has(s.src)) return { kind: 'formato', detail: 'O arquivo pode estar com defeito ou num formato que este aparelho não toca. Converta para MP4 (H.264) e adicione de novo.' };
   const kind = classify(raw);
   if (raw.kind || raw.http || !['indisponivel', 'conexao'].includes(kind)) return { kind };
   try {
