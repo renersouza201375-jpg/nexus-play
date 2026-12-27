@@ -1,0 +1,30 @@
+name: Conferir com dados reais (sem publicar)
+# Quando o catálogo ou as fontes mudam: monta o catálogo com a chave de verdade (mostra só os números)
+# e toca cada vídeo do app pela internet. Nada é publicado.
+on:
+  pull_request:
+    paths: ['scripts/build-catalog.mjs', 'js/sources.js', 'js/conectores.js', 'js/config.js', 'js/player.js', 'js/fontes.js', 'js/motores.js', 'data/classics.json', 'data/serials.json', 'tests/fontes-reais.mjs', '.github/workflows/dados-reais.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalogo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: time node scripts/build-catalog.mjs
+        env: { TMDB_KEY: '${{ secrets.TMDB_KEY }}' }
+      - run: node scripts/resumo-catalogo.mjs
+  videos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock playwright
+      - run: node tests/fontes-reais.mjs
+        env: { CHROME: /usr/bin/google-chrome }

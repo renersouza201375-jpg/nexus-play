@@ -142,6 +142,29 @@ export const myList = {
   },
 };
 
+/* ---------- Favoritos e histórico (neste aparelho) ---------- */
+export const favs = {
+  all() { return ls.get('np:favoritos', []); },
+  has(id) { return this.all().some((x) => x.id === id); },
+  toggle({ id, title, poster, kind, year, href }) {
+    const list = this.all(), i = list.findIndex((x) => x.id === id);
+    if (i >= 0) list.splice(i, 1); else list.unshift({ id, title, poster, kind, year, href, added: Date.now() });
+    ls.set('np:favoritos', list);
+    return i < 0;
+  },
+};
+export const history = {
+  all() { return ls.get('np:historico', []); },
+  add(r) { ls.set('np:historico', [{ ...r, at: Date.now() }, ...this.all().filter((x) => x.id !== r.id)].slice(0, 100)); },
+  remove(id) { ls.set('np:historico', id ? this.all().filter((x) => x.id !== id) : []); },
+};
+export const LIKE = (on) => (on ? '♥ Favorito' : '♡ Favoritar');
+/** Botões Minha lista e Favoritar de uma ficha. */
+export function saveBtns(it) {
+  const d = esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: it.kind, year: it.year, href: it.href }));
+  return `<button class="btn ghost" data-list="${d}">${myList.has(it.id) ? '✓ Na minha lista' : '+ Minha lista'}</button><button class="btn ghost" data-fav="${d}" aria-pressed="${favs.has(it.id)}">${LIKE(favs.has(it.id))}</button>`;
+}
+
 /* ---------- Disponibilidade ---------- */
 export const AVAIL = {
   here: { label: '▶ Assistir aqui', cls: 'here', long: 'Disponível para assistir aqui, grátis' },

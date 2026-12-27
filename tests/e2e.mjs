@@ -234,10 +234,10 @@ await Promise.all(Object.entries(DEVICES).map(async ([dname, dev]) => {
     ok('App: canal sem transmissão aberta mantém só o link oficial', (await page.locator('.chhead [data-live]').count()) === 0);
     await page.goto(base + '#/dominio-publico'); await page.waitForSelector('#pd .card');
     ok('App: página Domínio público lista os filmes', (await page.locator('#pd .card').count()) >= 20);
-    ok('App: nenhum filme depois de 1955', !(await page.locator('#pd .card').allTextContents()).some((t) => /19(5[6-9]|[6-9]\d)|20\d\d/.test(t)));
+    ok('App: depois de 1955, só filmes com licença livre', await page.evaluate(async () => { const { films } = await (await fetch('data/classics.json')).json(); const { items } = await (await fetch('data/sources.json')).json(); return films.every((f) => /creativecommons\.org\/licenses\/by(-nd|-sa)?\//.test(items[f.id].license) ? f.licenca === 'cc' && f.credito : f.year <= 1955 && /publicdomain/.test(items[f.id].license)); }));
     await page.click('.chip[data-g="curtas"]'); await page.waitForTimeout(300);
     const nCurtas = await page.locator('#pd .card').count();
-    ok('App: filtro Curtas funciona', nCurtas >= 3 && nCurtas < 15);
+    ok('App: filtro Curtas funciona', nCurtas >= 15 && nCurtas < 35);
     await page.goto(base + '#/seriado/zorro-1937'); await page.waitForSelector('.ep.playable');
     ok('Status: seriado mostra DISPONÍVEL PARA ASSISTIR e GRATUITO', (await page.locator('.status .st-watch').count()) === 1 && (await page.locator('.status .st-free').count()) === 1);
     ok('Série: seriado lista os 12 capítulos', (await page.locator('.ep.playable').count()) === 12);
@@ -250,7 +250,7 @@ await Promise.all(Object.entries(DEVICES).map(async ([dname, dev]) => {
     await page.goto(base + '#/busca/zorro'); await page.waitForSelector('#q-body .card[href]', { timeout: 15000 }).catch(() => {});
     ok('Busca: encontra o seriado que toca no app', (await page.locator('.card[href="#/seriado/zorro-1937"]').count()) === 1, (await page.locator('#q-body').innerHTML()).slice(0, 300));
     await page.goto(base + '#/dominio-publico'); await page.waitForSelector('#pd .card');
-    ok('Domínio público: mostra os seriados', (await page.locator('.card[href^="#/seriado/"]').count()) === 2);
+    ok('Grátis: mostra os seriados', (await page.locator('.card[href^="#/seriado/"]').count()) === 4);
     await page.goto(base + '#/perfil'); await page.waitForTimeout(400);
     ok('App: área do responsável fica dentro de Perfil', (await page.locator('a[href="#/config"]').count()) === 1);
   } catch (e) { ok('App: fluxo completo sem travar', false, e.message.split('\n')[0]); }

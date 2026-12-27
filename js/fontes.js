@@ -1,6 +1,7 @@
 // Sistema de fontes do Nexus Player. Só toca o que está neste registro: cada fonte diz de onde vem,
 // o que oferece, em que formato e com base em que autorização. Endereço fora daqui é recusado.
-import { storage, fetchTimeout } from './core.js';
+import { storage, fetchTimeout, todayBR } from './core.js';
+import { CONFIG } from './config.js';
 
 const FORMATS = { mp4: 'MP4', webm: 'WebM', hls: 'HLS (.m3u8)', dash: 'DASH (.mpd)', youtube: 'Player oficial do YouTube' };
 export const formatName = (f) => FORMATS[f] || 'Formato desconhecido';
@@ -18,13 +19,13 @@ const archivePath = (s) => { const m = /^\/(?:download|\d+\/items)\/([^/]+)\/(.+
 const archiveMeta = async (id) => { const r = await fetchTimeout('https://archive.org/metadata/' + encodeURIComponent(id), {}, 10000); if (!r.ok) throw new Error('http ' + r.status); return r.json(); };
 
 /**
- * Cada fonte: id, nome, conteúdo, formatos, origem e autorização (textos mostrados ao usuário),
+ * Cada fonte: id, nome, conteúdo, formatos, região, origem e autorização (textos mostrados ao usuário),
  * match(fonte) = é dela?; check(fonte) = o vídeo existe agora?; mirrors(fonte) = cópias oficiais em outro servidor.
  */
 export const PROVIDERS = [
   {
-    id: 'archive', name: 'Internet Archive', content: 'Filmes e seriados em domínio público', formats: ['mp4'],
-    origin: 'archive.org', auth: 'Obras com a marca de domínio público na ficha do acervo',
+    id: 'archive', name: 'Internet Archive', content: 'Filmes e séries em domínio público ou com licença livre', formats: ['mp4'], region: 'Todos os países',
+    origin: 'archive.org', auth: 'Obras com a marca de domínio público ou licença Creative Commons na ficha do acervo',
     sample: { src: 'https://archive.org/download/superman_1941/superman_1941_512kb.mp4' },
     match: (s) => { const u = urlOf(s); return !!u && u.protocol === 'https:' && /(^|\.)archive\.org$/.test(u.hostname) && !!archivePath(s); },
     async check(s) {
@@ -36,22 +37,35 @@ export const PROVIDERS = [
     async mirrors(s) {
       const p = archivePath(s), m = await archiveMeta(p.id);
       return (m.alternate_locations?.workable || []).filter((x) => /\.archive\.org$/.test(x.server))
-        .map((x) => ({ ...s, src: `https://${x.server}${x.dir}/${encodeURIComponent(p.file)}`, mirror: true }));
+        .map((x) => ({ ...s, src: `https://${x.server}${x.dir}/${p.file.split('/').map(encodeURIComponent).join('/')}`, mirror: true }));
     },
   },
   {
-    id: 'youtube', name: 'YouTube', content: 'Trailers oficiais e canais ao vivo das emissoras', formats: ['youtube'],
+    id: 'youtube', name: 'YouTube', content: 'Trailers oficiais e canais ao vivo das emissoras', formats: ['youtube'], region: 'Definida por quem publicou o vídeo',
     origin: 'Canal oficial de cada estúdio ou emissora', auth: 'Player oficial do YouTube, com a permissão de quem publicou',
     match: (s) => !!(s.youtube || s.youtubeChannel),
     async check() { await fetchTimeout('https://www.youtube.com/iframe_api', { mode: 'no-cors' }, 10000); return { ok: true }; },
   },
   {
-    id: 'nexus', name: 'Nexus Play', content: 'Vídeos de teste do player', formats: ['mp4', 'hls', 'dash'],
+    id: 'nexus', name: 'Nexus Play', content: 'Vídeos de teste do player', formats: ['mp4', 'hls', 'dash'], region: 'Todos os países',
     origin: 'Arquivos do próprio aplicativo', auth: 'Vídeos criados pelo projeto',
     sample: { src: 'media/teste-player.mp4' },
     match: (s) => { const u = urlOf(s); return !!s.src && !!u && own(u); },
   },
+  {
+    id: 'parceiros', name: 'Parceiros e conteúdo licenciado', content: 'Títulos cadastrados com autorização do dono (data/parceiros.json)', formats: ['mp4', 'hls', 'dash'], region: 'A que consta na autorização de cada título',
+    origin: 'Servidor do parceiro', auth: 'Autorização por escrito, com região e prazo',
+    match: (s) => licensed.has(s.src),
+  },
 ];
+/* Só os endereços exatos cadastrados, dentro do prazo e da região da autorização, são aceitos */
+const licensed = new Set();
+export function registerLicensed(t) {
+  const f = t.fonte || {}, ok = /^https:/.test(t.src || '') && !!formatOf(t) && !!f.nome && !!f.autorizacao && (f.regioes || []).includes(CONFIG.region) && (!f.ate || f.ate >= todayBR());
+  if (ok) licensed.add(t.src);
+  return ok;
+}
+export const licensedCount = () => licensed.size;
 export const providerOf = (s) => (s && PROVIDERS.find((p) => p.match(s))) || null;
 
 /* ---------- Funcionamento de cada fonte neste aparelho ---------- */

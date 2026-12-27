@@ -28,7 +28,7 @@ ok('Segurança: a chave do TMDB não aparece em nada que é publicado', !leak.le
 
 /* ---- Robô das fontes ---- */
 const srcFile = path.join(root, 'data/sources.json'), info = JSON.parse(fs.readFileSync(srcFile, 'utf8'));
-execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/check-sources.mjs'], { cwd: root, encoding: 'utf8' });
+execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/check-sources.mjs'], { cwd: root, env: { ...process.env, ESPERA_MS: 0 }, encoding: 'utf8' });
 ok('Fontes: acervo sem resposta não apaga o que já se sabia', JSON.stringify(JSON.parse(fs.readFileSync(srcFile, 'utf8')).items) === JSON.stringify(info.items));
 /* ---- Cópia dos esportes ---- */
 execFileSync('node', ['--import', './tests/mock-fetch.mjs', 'scripts/build-sports.mjs'], { cwd: root, encoding: 'utf8' });
@@ -52,7 +52,14 @@ const base = `http://localhost:${server.address().port}/`;
 const mp4 = fs.readFileSync(path.join(root, 'media/teste-player.mp4'));
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 
-async function scene(name, { settings, slow, failVideo, sw, block } = {}, fn) {
+// No máximo 8 cenários ao mesmo tempo: com todos juntos, o navegador fica sem memória
+let running = 0; const waiting = [];
+async function scene(name, opts, fn) {
+  if (running >= 8) await new Promise((r) => waiting.push(r));
+  running++;
+  try { await runScene(name, opts, fn); } finally { running--; waiting.shift()?.(); }
+}
+async function runScene(name, { settings, slow, failVideo, sw, block } = {}, fn) {
   if (process.env.SO && !name.includes(process.env.SO)) return; // SO=Esportes roda só esses cenários
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: sw ? 'allow' : 'block' });
   const st = { failVideo, tmdb: 0, espn: 0, video: [], other: 0 };
@@ -143,7 +150,7 @@ await Promise.all([
     await playing(page);
     ok('Fontes: quando a primeira falha, toca a outra autorizada', /_512kb\.mp4/.test(await srcOf(page)), await srcOf(page));
     await page.click('.player [data-a=source]');
-    ok('Fontes: menu mostra fornecedor, autorização e situação', /Internet Archive[\s\S]*funcionando agora[\s\S]*domínio público/.test(await page.locator('.pl-menu').innerText()), await page.locator('.pl-menu').innerText());
+    ok('Fontes: menu mostra fornecedor, autorização e situação', /Internet Archive[\s\S]*funcionando agora[\s\S]*domínio público/i.test(await page.locator('.pl-menu').innerText()), await page.locator('.pl-menu').innerText());
     await page.keyboard.press('Escape');
     ok('Fontes: Voltar fecha só o menu', (await page.locator('.pl-menu').count()) === 0 && (await page.locator('.player').count()) === 1);
     st.fail = null;
@@ -246,6 +253,55 @@ await Promise.all([
     await page.goto(base + '#/esportes/hoje'); await page.waitForSelector('.empty');
     ok('Esportes: falha da fonte é avisada, sem dizer que não há jogos', /não respondeu/.test(await page.locator('.empty').textContent()), await page.locator('.empty').textContent());
   }),
+  scene('Híbrida', { settings: { tmdbKey: 'a'.repeat(32), maxCertification: '14' } }, async (page, st) => {
+    const main = (s) => page.locator(`.dinfo [data-watch=${s}]`);
+    await page.goto(base + '#/filme/45745'); await page.waitForSelector('.dinfo [data-watch]');
+    ok('Ficha: filme que toca aqui mostra ASSISTIR AGORA', /Assistir agora/.test(await main('here').textContent()));
+    await main('here').click(); await playing(page);
+    ok('Ficha: ASSISTIR AGORA toca o filme do acervo', /Sintel/.test(st.video[0]), st.video[0]);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('np:historico') || '[]').length === 1);
+    await page.click('.player [data-a=source]');
+    ok('Fontes: menu mostra a licença livre do filme', /Creative Commons/.test(await page.locator('.pl-menu').innerText()));
+    await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.player')?.dispatchEvent(new CustomEvent('np:close')));
+    await go(page, '#/filme/9001'); await page.waitForSelector('.dinfo [data-watch=free]');
+    ok('Ficha: opção gratuita oficial mostra ASSISTIR GRATUITAMENTE', /Assistir gratuitamente: Mercado Play/.test(await main('free').textContent()) && /mercadolivre/.test(await main('free').getAttribute('href')));
+    ok('Onde assistir: um item por serviço, com preço e país', (await page.locator('.wrow').count()) === 2 && /Grátis com anúncios/.test(await page.locator('#onde').textContent()) && /Estados Unidos/.test(await page.locator('.wmore').textContent()) && /JustWatch/.test(await page.locator('#onde').textContent()));
+    ok('Onde assistir: serviço com busca abre já com o título', /netflix\.com\/search\?q=Gr%C3%A1tis%20Oficial/.test(await page.locator('.wrow a').nth(1).getAttribute('href')));
+    await go(page, '#/filme/9002'); await page.waitForSelector('.dinfo [data-watch=open]');
+    ok('Ficha: só em serviço externo mostra ABRIR, sem PLAY falso', /^Abrir HBO Max \(canal no Prime Video\)/.test(await main('open').textContent()) && !/Assistir/.test(await page.locator('.dinfo .acts').textContent()));
+    await go(page, '#/filme/1000'); await page.waitForSelector('.dinfo .acts');
+    ok('Ficha: sem serviço confirmado não oferece ABRIR nem ASSISTIR', !/Abrir|Assistir/.test(await page.locator('.dinfo .acts').textContent()));
+    await page.click('[data-fav]'); await go(page, '#/minha-lista/favoritos'); await page.waitForSelector('.grid .card');
+    ok('Favoritos: título favoritado aparece na aba', (await page.locator('.grid .card').count()) === 1);
+    await go(page, '#/minha-lista/historico'); await page.waitForSelector('.hrow');
+    ok('Histórico: guarda o filme que tocou', /Sintel/.test(await page.locator('.hrow').textContent()));
+    await page.click('.hplay'); await playing(page);
+    ok('Histórico: abre o filme de novo', true);
+    await page.evaluate(() => document.querySelector('.player').dispatchEvent(new CustomEvent('np:close')));
+    await page.click('[data-hx]'); ok('Histórico: dá para apagar', (await page.locator('.hrow').count()) === 0);
+    await go(page, '#/busca/sintel'); await page.waitForSelector('.qchips'); await page.waitForSelector('text=direto nos serviços');
+    ok('Pesquisa: mostra primeiro o que toca aqui e atalhos para os serviços', /Para assistir aqui/.test(await page.locator('.gtitle').first().textContent()) && (await page.locator('.sect .acts a[href*="sintel"]').count()) >= 5);
+    await page.click('.qchips [data-k=rent]');
+    ok('Pesquisa: filtro por tipo de acesso funciona', (await page.locator('.grid .card').count()) === 0);
+    await go(page, '#/gratis/novos'); await page.waitForSelector('#pd .card');
+    ok('Grátis: filtro depois de 2000 mostra só os filmes de licença livre', (await page.locator('#pd .card').count()) === 13, await page.locator('#pd .card').count());
+    await go(page, '#/fontes'); await page.waitForSelector('[data-src=archive]');
+    const t = await page.locator('[data-src=archive]').textContent();
+    ok('Fontes: painel mostra formato, região, autorização, situação e última verificação', /MP4/.test(t) && /Região/.test(t) && /Autorização/.test(t) && /vídeos no ar/.test(t) && /Última verificação: \d/.test(t), t);
+    await page.click('#sp-check'); await page.waitForFunction(() => [...document.querySelectorAll('[data-src=nexus] .st')].some((x) => /Respondeu agora/.test(x.textContent)));
+    ok('Fontes: verificar agora consulta de verdade', true);
+  }),
+  scene('Parceiros', {}, async (page, st) => {
+    const f = { nome: 'Distribuidora Teste', autorizacao: 'Contrato 1', regioes: ['BR'] }, mk = (id, src, x = {}, fonte = f) => ({ id, title: 'Título ' + id, original: id, year: 2024, minutes: 1, genre: 'Drama', fala: 'pt', overview: '', src, fonte, ...x });
+    await page.route('**/data/parceiros.json', (r) => r.fulfill({ json: { titulos: [
+      mk('bom', 'https://archive.org/download/a/b.mp4'), mk('vencido', 'https://x.org/v.mp4', {}, { ...f, ate: '2020-01-01' }), mk('fora', 'https://x.org/f.mp4', {}, { ...f, regioes: ['US'] }), mk('semcontrato', 'https://x.org/s.mp4', {}, { nome: 'x' }), mk('pago', 'https://archive.org/download/a/p.mp4', { plano: 'premium' })], afiliados: { netflix: { param: 'ref', value: 'np' } } } }));
+    await page.goto(base + '#/gratis'); await page.waitForSelector('#pd .card');
+    const all = await page.locator('#pd').textContent();
+    ok('Parceiros: só entra título com autorização, dentro do prazo e da região', /Título bom/.test(all) && !/vencido|fora|semcontrato/.test(all));
+    await go(page, '#/classico/parceiro-pago'); await page.waitForSelector('#play'); await page.click('#play'); await page.waitForSelector('.pl-msg:not([hidden])');
+    ok('Planos: conteúdo de plano inativo não toca e não cobra', /ainda não está disponível/.test(await page.locator('.pl-msg').textContent()) && !st.video.length);
+    ok('Planos: link de parceria só com código cadastrado', await page.evaluate(async () => { const { partnerUrl, adFor } = await import('./js/planos.js'); return partnerUrl('netflix', 'https://www.netflix.com/search?q=a') === 'https://www.netflix.com/search?q=a&ref=np' && partnerUrl('disney', 'https://d.com/') === 'https://d.com/' && adFor({}) === null; }));
+  }),
   scene('Esportes: cópia', { block: 'espn.com' }, async (page) => {
     const at = (h) => new Date(Date.now() + h * 3600e3).toISOString(), e = (id, h, state) => ({ id: 'bra.1:' + id, date: at(h), name: 'x', state, home: { id: '1', name: 'Casa', full: 'Casa', score: '2' }, away: { id: '2', name: 'Fora', full: 'Fora', score: '1' }, broadcasts: [], completed: false });
     await page.route('**/data/sports/index.json', (r) => r.fulfill({ json: { updated: at(-2), events: { 'bra.1': [e('9', -0.01, 'in')] }, tables: { 'bra.1': { season: '2026', groups: [{ name: 'g', cols: [['points', 'PTS', 'Pontos']], rows: [{ id: '1', name: 'Casa', rank: 1, note: '', v: { points: '9' } }] }] } }, news: {} } }));
@@ -296,7 +352,7 @@ await Promise.all([
     ok('TV: canal que abre fora do app não mostra botão de PLAY', !(await page.locator('.chhead .acts').textContent()).includes('▶'));
   }),
   scene('Chave', { settings: { tmdbKey: '' } }, async (page) => {
-    await page.goto(base + '#/filmes'); await page.waitForSelector('.shelf .card');
+    await page.goto(base + '#/filmes'); await page.waitForSelector('#s-populares .card');
     ok('Configurações: chave vazia salva no aparelho não desliga os filmes', (await page.locator('#s-populares').count()) === 1);
   }),
   scene('Offline', { sw: true }, async (page, st, ctx) => {

@@ -2,6 +2,8 @@
 // TVmaze (séries, temporadas, episódios, elenco, grade de TV), ESPN (placares),
 // Netflix Top 10 oficial (via arquivo gerado pelo processo automático).
 import { CONFIG } from './config.js';
+import { registerLicensed } from './fontes.js';
+import { setPartners } from './planos.js';
 import { CERTS, cachedJson, fetchTimeout, rateLimited, getSetting, todayBR, ymdBR, yearOf, certAllowed, stripHtml } from './core.js';
 
 const C = CONFIG.cacheMinutes;
@@ -31,20 +33,23 @@ export const tmdb = {
    As respostas têm o mesmo formato da API, então as páginas não precisam saber de onde vieram. */
 let cat = null, catP = null;
 export const loadCatalog = () => (catP ||= tmdb.key() ? Promise.resolve() : fetchTimeout('data/tmdb/index.json', {}, 8000).then((r) => { if (r.ok) cat = r.json(); }).catch(() => {}));
+export const catalogInfo = () => cat && { updated: cat.updated, movies: Object.keys(cat.movies).length, tv: Object.keys(cat.tv || cat.tvByImdb || {}).length };
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const catFile = (kind, id) => (/^\d+$/.test(id) ? cachedJson(`data/tmdb/${kind}/${id}.json`, { minutes: C.providers }) : Promise.resolve(null));
 async function fromCatalog(path, params) {
   const [kind, id] = path.split('/');
   if ((kind === 'movie' || kind === 'tv') && /^\d+$/.test(id)) return catFile(kind, id);
   if (kind === 'find') { const tv = cat.tvByImdb?.[id]; return { tv_results: tv ? [{ id: tv }] : [] }; }
-  if (path === 'search/movie' || path === 'search/multi') {
+  if (path.startsWith('search/')) {
     const q = norm(params.query);
     if (!q) return { results: [] };
     const alias = cat.alias?.[q];
-    const score = (m) => { const a = norm(m.title), b = norm(m.original_title); return m.id === alias ? 0 : a === q || b === q ? 1 : a.startsWith(q) || b.startsWith(q) ? 2 : a.includes(q) || b.includes(q) ? 3 : 9; };
-    const results = Object.values(cat.movies).filter((m) => certAllowed(m.cert) && (!params.year || yearOf(m.release_date) === String(params.year)))
+    const score = (m) => { const a = norm(m.title || m.name), b = norm(m.original_title || m.original_name); return m.media_type === 'movie' && m.id === alias ? 0 : a === q || b === q ? 1 : a.startsWith(q) || b.startsWith(q) ? 2 : a.includes(q) || b.includes(q) ? 3 : 9; };
+    const list = [...(path === 'search/tv' ? [] : Object.values(cat.movies).map((m) => ({ ...m, media_type: 'movie' }))),
+      ...(path === 'search/movie' ? [] : Object.values(cat.tv || {}).map((t) => ({ ...t, media_type: 'tv' })))];
+    const results = list.filter((m) => certAllowed(m.cert) && (!params.year || yearOf(m.release_date) === String(params.year)))
       .map((m) => [score(m), m]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || b[1].popularity - a[1].popularity)
-      .slice(0, 40).map(([, m]) => ({ ...m, media_type: 'movie' }));
+      .slice(0, 40).map(([, m]) => m);
     return { results };
   }
   return { results: [] };
@@ -60,6 +65,7 @@ function catalogShelf(def, page, extra) {
     && (!want || m.offers.includes(want)));
   const by = { 'popularity.desc': (m) => m.popularity, 'vote_average.desc': (m) => m.vote_average, 'primary_release_date.desc': (m) => Date.parse(m.release_date) || 0 }[extra.sort_by];
   if (by) list = [...list].sort((a, b) => by(b) - by(a));
+  else if (filtering && def.id === 'populares') list.sort((a, b) => b.popularity - a.popularity);
   return { items: list.slice((page - 1) * 40, page * 40).map((m) => movieItem(m, m.state === 'unknown' ? def.avail : m.state)), totalPages: Math.ceil(list.length / 40) || 1 };
 }
 
@@ -76,14 +82,14 @@ export function movieItem(m, avail) {
     id: 'movie-' + m.id, tmdbId: m.id, kind: 'movie', title: m.title || m.name,
     poster: tmdb.img(m.poster_path), backdrop: tmdb.img(m.backdrop_path, 'w1280'),
     year: yearOf(m.release_date), date: m.release_date, rating: m.vote_average, overview: m.overview,
-    avail, href: '#/filme/' + m.id, genres: m.genre_ids || [],
+    avail: avail || m.state, offers: m.offers, original: m.original_title, href: '#/filme/' + m.id, genres: m.genre_ids || [],
   };
 }
 export function tmdbTvItem(t, platform) {
   return {
     id: 'tmdbtv-' + t.id, tmdbId: t.id, kind: 'tv', title: t.name, poster: tmdb.img(t.poster_path),
     backdrop: tmdb.img(t.backdrop_path, 'w1280'), year: yearOf(t.first_air_date), rating: t.vote_average,
-    overview: t.overview, platform, href: '#/serie/tmdbtv-' + t.id, genres: t.genre_ids || [],
+    overview: t.overview, platform, avail: t.state && t.state !== 'unknown' ? t.state : undefined, offers: t.offers, original: t.original_name, href: '#/serie/tmdbtv-' + t.id, genres: t.genre_ids || [],
   };
 }
 
@@ -92,6 +98,8 @@ export const MOVIE_SHELVES = [
   { id: 'cinema', title: 'Em cartaz nos cinemas', avail: 'cinema', params: () => ({ region: 'BR', with_release_type: '3|2', 'release_date.gte': days(-42), 'release_date.lte': days(0), sort_by: 'popularity.desc' }) },
   { id: 'proximos', title: 'Próximos lançamentos', avail: 'soon', fam: false, params: () => ({ region: 'BR', with_release_type: '3|2', 'release_date.gte': days(1), 'release_date.lte': days(240), sort_by: 'popularity.desc' }) },
   { id: 'recentes', title: 'Lançamentos recentes para assistir em casa', params: () => ({ region: 'BR', with_release_type: '4|5|6', 'release_date.gte': days(-90), 'release_date.lte': days(0), sort_by: 'popularity.desc' }) },
+  { id: 'streaming', title: 'Filmes novos nos serviços de streaming', avail: 'sub', params: () => ({ watch_region: 'BR', with_watch_monetization_types: 'flatrate', 'primary_release_date.gte': days(-540), 'primary_release_date.lte': days(0), sort_by: 'popularity.desc' }) },
+  { id: 'gratis', title: 'Grátis em serviços oficiais', avail: 'free', params: () => ({ watch_region: 'BR', with_watch_monetization_types: 'free|ads', sort_by: 'popularity.desc' }) },
   { id: 'populares', title: 'Filmes populares', params: () => ({ sort_by: 'popularity.desc', 'vote_count.gte': 200 }) },
   { id: 'avaliados', title: 'Filmes mais bem avaliados', params: () => ({ sort_by: 'vote_average.desc', 'vote_count.gte': 2000 }) },
   { id: 'aventura', title: 'Aventura', genre: 12, params: () => ({ with_genres: 12, sort_by: 'popularity.desc' }) },
@@ -261,8 +269,12 @@ export async function searchAll(q) {
   if (tmdb.enabled()) jobs.push(tmdb.get('search/multi', { query: q, include_adult: false, region: 'BR' }, C.search).then((d) =>
     (d?.results || []).filter((r) => r.media_type === 'movie' ? okMovie(r) : r.media_type === 'tv').map((r) => (r.media_type === 'movie' ? movieItem(r) : tmdbTvItem(r)))).catch(() => []));
   jobs.push(tvmaze.get('search/shows?q=' + encodeURIComponent(q), C.search, 3).then((d) => (d || []).map((x) => x.show).filter(tvAllowed).map(tvmItem)).catch(() => []));
-  const res = await Promise.all(jobs);
-  return res.flat();
+  const [a, b = []] = await Promise.all(jobs);
+  // A mesma série vem do TMDB e do TVmaze: fica a do TVmaze (tem episódios), com a disponibilidade da outra
+  const tv = new Map(Object.entries(cat?.tvByImdb || {}));
+  const twins = new Set(b.map((s) => 'tmdbtv-' + tv.get(s.imdb)));
+  for (const s of b) { const t = cat?.tv?.[tv.get(s.imdb)]; if (t) Object.assign(s, { avail: t.state === 'unknown' ? undefined : t.state, offers: t.offers }); }
+  return [...a.filter((x) => !twins.has(x.id)), ...b];
 }
 
 /* ======================= ESPN (placares) ======================= */
@@ -449,15 +461,20 @@ export async function brSchedule(date = todayBR()) {
   return tvmaze.get('schedule?country=BR&date=' + date, C.schedule, 2).catch(() => []);
 }
 
-/* ======================= Clássicos em domínio público (Internet Archive) ======================= */
-const download = (id, file) => `https://archive.org/download/${encodeURIComponent(id)}/${encodeURIComponent(file)}`;
+/* ======================= Filmes que tocam no app: domínio público, licença livre e parceiros ======================= */
+const download = (id, file) => `https://archive.org/download/${encodeURIComponent(id)}/${file.split('/').map(encodeURIComponent).join('/')}`;
+// Texto da autorização de cada vídeo, conforme a licença que está na ficha do acervo
+const CC_NAMES = { 'by': 'Atribuição', 'by-sa': 'Atribuição, mesma licença', 'by-nd': 'Atribuição, sem alterações' };
+const authText = (info) => { const m = /licenses\/(by(?:-sa|-nd)?)\//.exec(info?.license || ''); return m ? `Licença livre Creative Commons (${CC_NAMES[m[1]]})` : 'Domínio público, conforme a ficha do acervo'; };
 // Situação de cada vídeo no acervo (existe? quais qualidades e legendas?), conferida pelo robô scripts/check-sources.mjs
 let scP;
-const archiveInfo = () => (scP ||= fetch('data/sources.json').then((r) => r.json()).then((d) => d.items || {}).catch(() => ({})));
+const archiveFile = () => (scP ||= fetch('data/sources.json').then((r) => r.json()).catch(() => ({})));
+const archiveInfo = () => archiveFile().then((d) => d.items || {});
+export const archiveChecked = () => archiveFile().then((d) => d.updated || '');
 /** Fonte para o player: a melhor qualidade primeiro e as outras como alternativa. Em conexão lenta ou com economia de dados, a menor primeiro. */
 export function archiveSource(id, file, info) {
   const tracks = (info?.subs || []).map((t) => ({ src: `https://archive.org/cors/${encodeURIComponent(id)}/${encodeURIComponent(t.file)}`, lang: t.lang, label: 'Inglês (automática)' }));
-  const list = (info?.versions || [{ file }]).map((v) => ({ src: download(id, v.file), quality: v.h || undefined, tracks }));
+  const list = (info?.versions || [{ file }]).map((v) => ({ src: download(id, v.file), quality: v.h || undefined, tracks, auth: authText(info) }));
   const net = navigator.connection;
   if (net?.saveData || (net?.downlink && net.downlink < 2)) list.reverse();
   return { key: download(id, file), ...list[0], alternatives: list.slice(1) };
@@ -465,12 +482,23 @@ export function archiveSource(id, file, info) {
 // Sem vídeo no acervo: a ficha continua, mas sem PLAY
 const state = (off) => (off ? { avail: 'unknown', platform: 'Fora do ar' } : { avail: 'here', platform: 'Grátis no app' });
 let clP;
-export const classics = () => (clP ||= Promise.all([fetch('data/classics.json').then((r) => r.json()), archiveInfo()]).then(([d, info]) => d.films.map((f) => classicItem(f, info[f.id]))).catch(() => []));
+export const classics = () => (clP ||= loadCatalog().then(() => Promise.all([fetch('data/classics.json').then((r) => r.json()), archiveInfo(), partnerFilms()]).then(([d, info, own]) => [...own, ...d.films.map((f) => classicItem(f, info[f.id]))])).catch(() => []));
+// Conteúdo próprio, licenciado ou de parceiros (data/parceiros.json). Fora do prazo ou da região da autorização, não aparece.
+const partnerFilms = () => fetch('data/parceiros.json').then((r) => r.json()).then((d) => { setPartners(d.afiliados); return (d.titulos || []).filter(registerLicensed).map((t) => ({
+  ...t, id: 'parceiro-' + t.id, archiveId: 'parceiro-' + t.id, kind: 'classic', year: String(t.year), poster: t.poster || '', avail: 'here', platform: 'Grátis no app', off: '',
+  href: '#/classico/parceiro-' + encodeURIComponent(t.id), source: { src: t.src, format: t.format, tracks: t.tracks, auth: `${t.fonte.autorizacao} (${t.fonte.nome})` }, credit: t.fonte.nome })); }).catch(() => []);
+/** O filme do catálogo é um dos que tocam no app? Compara título original e ano, para não confundir refilmagens. */
+export async function playableHere(title, original, year) {
+  const key = (t) => norm(t).replace(/[^a-z0-9]/g, '').replace(/^(the|a|an|o|os|as)(?=.{4})/, '');
+  const names = new Set([title, original].map(key).filter(Boolean));
+  return (await classics()).find((c) => c.source && Math.abs(+c.year - +year) <= 1 && (names.has(key(c.original)) || names.has(key(c.title)))) || null;
+}
 export function classicItem(f, info) {
-  const off = info?.ok === false ? info.why : '';
+  const off = info?.ok === false ? info.why : '', art = cat?.posters?.[f.id];
   return {
     ...f, id: 'classic-' + f.id, archiveId: f.id, kind: 'classic', title: f.title, year: String(f.year),
-    poster: 'https://archive.org/services/img/' + encodeURIComponent(f.id), ...state(off), off,
+    poster: art ? tmdb.img(art[0]) : 'https://archive.org/services/img/' + encodeURIComponent(f.id), backdrop: art?.[1] ? tmdb.img(art[1], 'w1280') : '', ...state(off), off,
+    credit: f.credito || '', fallback: 'https://archive.org/details/' + f.id,
     href: '#/classico/' + encodeURIComponent(f.id), src: download(f.id, f.file), source: off ? null : archiveSource(f.id, f.file, info),
   };
 }

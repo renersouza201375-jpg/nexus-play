@@ -53,6 +53,21 @@ Calculados com dados oficiais do TMDB e da JustWatch para o Brasil: **Grátis**,
 
 Para incluir uma fonte nova: acrescente um item em `PROVIDERS` (`js/fontes.js`) com a autorização comprovada e passe a fonte para `openPlayer`, com `alternatives` se houver mais de uma.
 
+## Plataforma híbrida: tocar aqui ou abrir o serviço oficial
+Cada título mostra um botão principal, só com o que existe de verdade:
+- **Assistir agora**: toca no player do app (domínio público, licença livre ou parceiro com autorização).
+- **Assistir gratuitamente**: grátis num serviço oficial, abre fora do app.
+- **Abrir (serviço)**: precisa de assinatura, aluguel ou compra, abre o site ou aplicativo oficial.
+- **Indisponível**: nenhum serviço confirmado no Brasil.
+
+Onde fica cada parte:
+- `js/conectores.js`: serviços externos. Cada conector tem nome, página oficial e, quando existe, a busca do próprio serviço. Disponibilidade: JustWatch, via TMDB (crédito obrigatório).
+- `js/fontes.js`: fontes que tocam no app. O painel fica em `#/fontes` (`js/painel.js`).
+- `data/classics.json` e `data/serials.json`: filmes e séries grátis. Para somar um título, é preciso a marca de domínio público (lançado até 1955) ou licença Creative Commons sem "NC" na ficha do Internet Archive. Depois rode `node scripts/check-sources.mjs`.
+- `data/parceiros.json`: conteúdo próprio ou licenciado, com autorização, regiões e prazo. Vazio até existir um contrato. Fora do prazo ou da região, o título some sozinho.
+- `js/planos.js`: base para planos, anúncios e comissões. Hoje só existe o plano gratuito: nada é cobrado e nenhum link é de afiliado.
+- `node tests/fontes-reais.mjs`: toca cada vídeo pela internet, sem simulação.
+
 ## Central esportiva
 - `js/esportes.js`: classificação, notícias, meus times, página do jogo (lances, estatísticas, escalações) e página do clube. Dados públicos da ESPN, sem chave. A ESPN não publica esse serviço oficialmente: se ele parar, o app avisa.
 - `js/avisos.js`: times seguidos e avisos de jogos, guardados no aparelho. O aviso aparece com o app aberto; para lembrar com ele fechado há o calendário.

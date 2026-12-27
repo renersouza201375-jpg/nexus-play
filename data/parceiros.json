@@ -1,0 +1,5 @@
+{
+ "_sobre": "Conteúdo próprio, licenciado ou de parceiros que toca dentro do app. Só entra aqui com autorização por escrito. Cada título: id, title, original, year, minutes, genre, fala, overview, poster, src (https, .mp4, .m3u8 ou .mpd), tracks (legendas) e fonte { nome, autorizacao, regioes: [\"BR\"], ate: \"AAAA-MM-DD\" }. Opcionais: plano (gratis ou premium), anuncios. afiliados: { servico: { param, value } }.",
+ "titulos": [],
+ "afiliados": {}
+}
