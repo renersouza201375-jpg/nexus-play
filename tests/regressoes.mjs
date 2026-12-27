@@ -390,6 +390,31 @@ await Promise.all([
     await go(page, '#/canal/cultura'); await page.waitForSelector('#yt-now p');
     ok('TV: canal sem confirmação de ao vivo não mostra PLAY enquanto verifica', !(await page.locator('.chhead .acts').textContent()).includes('▶'));
   }),
+  scene('Locadora', {}, async (page) => {
+    const rents = Object.values(idx.movies).filter((m) => m.rent.length), only = rents.find((m) => m.offers.join() === 'rent' && m.rent.length === 1), both = rents.find((m) => m.offers.includes('sub')), buy = Object.values(idx.movies).find((m) => m.offers.join() === 'rent' && !m.rent.length);
+    await page.goto(base + '#/locadora'); await page.waitForSelector('#l-body .shelf .card'); await page.waitForTimeout(600);
+    const ids = await page.locator('#l-body .card').evaluateAll((l) => l.map((c) => +c.dataset.id.replace('movie-', '')));
+    ok('Locadora: só entra filme com aluguel, nunca o que só se compra', ids.length > 5 && ids.every((i) => idx.movies[i].rent.length) && !ids.includes(buy.id));
+    ok('Locadora: selo continua Alugar e o card diz a loja', (await page.locator('#l-body .badge').allTextContents()).every((t) => t === 'Alugar') && /Apple TV/.test(await page.locator('#l-body .card').first().textContent()));
+    await page.click('[data-store=prime]'); await page.waitForTimeout(400);
+    const prime = await page.locator('#l-body .card').evaluateAll((l) => l.map((c) => +c.dataset.id.replace('movie-', '')));
+    ok('Locadora: filtro por loja funciona', prime.length > 0 && prime.every((i) => idx.movies[i].rent.includes('prime')));
+    await page.click('[data-store=claro]'); await page.waitForSelector('#l-body .empty');
+    await page.click('[data-store=""]'); await page.waitForSelector('#l-body .shelf .more'); await page.click('#l-body .more[href="#/locadora/novidades"]'); await page.waitForSelector('#l-body .grid .card');
+    ok('Locadora: Ver tudo abre a lista completa, já na ordem certa', (await page.locator('#l-sort').inputValue()) === 'novidades' && (await page.locator('#l-body .grid .card').count()) === Math.min(40, rents.length));
+    await page.selectOption('#l-genre', '35'); await page.waitForSelector('#l-body .empty');
+    ok('Locadora: filtro por gênero sem resultado avisa', /Nenhum filme para alugar/.test(await page.locator('#l-body').textContent()));
+    await go(page, '#/filme/' + only.id); await page.waitForSelector('.dinfo [data-watch=rent]');
+    ok('Ficha: filme só de aluguel abre a loja, sem Assistir', (await page.locator('.dinfo [data-watch=rent]').getAttribute('href')).startsWith('https://tv.apple.com/') && (await page.locator('.dinfo [data-watch=open]').count()) === 0 && /O pagamento e o filme ficam na loja/.test(await page.locator('.dinfo').textContent()));
+    await go(page, '#/filme/' + both.id); await page.waitForSelector('.dinfo [data-watch=open]');
+    ok('Ficha: filme de assinatura também oferece o aluguel', /Abrir Disney\+/.test(await page.locator('.dinfo [data-watch=open]').textContent()) && /Alugar em/.test(await page.locator('.dinfo [data-watch=rent]').textContent()));
+    await go(page, '#/filme/' + buy.id); await page.waitForSelector('.dinfo [data-watch=open]');
+    ok('Ficha: filme só de compra não promete aluguel', (await page.locator('.dinfo [data-watch=rent]').count()) === 0);
+    await page.evaluate(() => { const p = [{ id: 'k', name: 'Lia', cert: '12', kids: true }]; localStorage.setItem('np:profiles', JSON.stringify(p)); localStorage.setItem('np:profile', '"k"'); localStorage.setItem('np:settings', JSON.stringify({ maxCertification: '12' })); });
+    await page.goto(base + '#/filme/' + only.id); await page.reload(); await page.waitForSelector('.dinfo [data-watch=rent]');
+    const n = page.context().pages().length; await page.click('.dinfo [data-watch=rent]'); await page.waitForTimeout(400);
+    ok('Locadora: no perfil infantil, a loja não abre sem o responsável', page.context().pages().length === n && /responsável/.test(await page.locator('#toast').textContent()));
+  }),
   scene('Pessoas', {}, async (page, st) => {
     await page.goto(base + '#/busca/avila'); await page.waitForSelector('.qcast .person');
     ok('Pessoas: busca acha ator sem acento e pelo sobrenome', /José Ávila/.test(await page.locator('.qcast').textContent()) && (await page.locator('.qcast .person').count()) === 1);

@@ -55,10 +55,13 @@ const onService = (id) => ({ watch_region: 'BR', with_watch_providers: id, with_
 const pages = [];
 for (const id of Object.values(SERVICES)) for (let p = 1; p <= 6; p++) pages.push({ id, p });
 for (let p = 1; p <= 10; p++) pages.push({ free: true, p });
-const lost = await pool(pages, 8, async ({ id, free, p }) => {
-  const params = free ? { watch_region: 'BR', with_watch_monetization_types: 'free|ads', sort_by: 'popularity.desc' } : onService(id);
+// Locadora: os mais procurados e os mais recentes que uma loja oficial aluga
+for (let p = 1; p <= 15; p++) pages.push({ rent: 'populares', p });
+for (let p = 1; p <= 8; p++) pages.push({ rent: 'novidades', p });
+const lost = await pool(pages, 8, async ({ id, free, rent, p }) => {
+  const params = rent ? S.rentParams({ sort: rent }) : free ? { watch_region: 'BR', with_watch_monetization_types: 'free|ads', sort_by: 'popularity.desc' } : onService(id);
   for (const m of (await S.movieShelf({ params: () => params }, { page: p })).items) extra.add(m.tmdbId);
-  if (p <= 4) for (const t of await S.tmdbTvDiscover({ ...params, without_genres: '10763,10764,10767', page: p })) tvIds.add(t.tmdbId);
+  if (p <= 4 && !rent) for (const t of await S.tmdbTvDiscover({ ...params, without_genres: '10763,10764,10767', page: p })) tvIds.add(t.tmdbId);
 });
 if (lost) console.warn(lost, 'páginas dos serviços falharam');
 
@@ -117,7 +120,7 @@ const failed = await pool(all, 12, async (id) => {
   full.set(id, m);
   movies[id] = {
     ...slim(m), ...(hero.has(id) ? { overview: (m.overview || '').slice(0, 300) } : {}), genre_ids: (m.genres || []).map((g) => g.id), cert: a.cert, state: a.state,
-    offers: offersOf(wp),
+    offers: offersOf(wp), rent: connectorsIn(wp, ['rent']).filter((id) => S.RENT_STORES.includes(id)),
   };
 });
 if (Object.keys(movies).length < all.size / 2 || !all.size) { console.log('::warning::Metade ou mais dos filmes falhou; o catálogo anterior foi mantido.'); process.exit(0); }

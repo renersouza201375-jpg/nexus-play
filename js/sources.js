@@ -2,6 +2,7 @@
 // TVmaze (séries, temporadas, episódios, elenco, grade de TV), ESPN (placares),
 // Netflix Top 10 oficial (via arquivo gerado pelo processo automático).
 import { CONFIG } from './config.js';
+import { CONNECTORS } from './conectores.js';
 import { registerLicensed } from './fontes.js';
 import { setPartners } from './planos.js';
 import { CERTS, cachedJson, fetchTimeout, rateLimited, getSetting, todayBR, ymdBR, yearOf, certAllowed, kids, kidsOk, stripHtml } from './core.js';
@@ -131,6 +132,25 @@ export async function movieShelf(def, { page = 1, extra = {} } = {}) {
   const params = { ...(def.fam === false ? { include_adult: false, without_genres: CONFIG.blockedMovieGenres.join(',') } : famMovie()), ...def.params(), ...extra, page };
   const d = await tmdb.get('discover/movie', params);
   return { items: (d?.results || []).filter(okMovie).map((m) => movieItem(m, def.avail)), totalPages: d?.total_pages || 1 };
+}
+
+/* ----- Locadora: filmes com ALUGUEL (não só compra) numa loja oficial no Brasil ----- */
+/** Lojas que alugam no Brasil, com o número de cada uma no TMDB (usado só com chave neste aparelho). */
+const RENT_IDS = { apple: 2, prime: 10, claro: 167 };
+export const RENT_STORES = Object.keys(RENT_IDS);
+const RENT_SORT = { populares: 'popularity.desc', novidades: 'primary_release_date.desc', avaliados: 'vote_average.desc' };
+/** Consulta do TMDB para filmes de aluguel. Também usada na montagem do catálogo (scripts/build-catalog.mjs). */
+export const rentParams = ({ genre, store, sort } = {}) => ({ watch_region: CONFIG.region, with_watch_monetization_types: 'rent', with_watch_providers: store ? RENT_IDS[store] : Object.values(RENT_IDS).join('|'),
+  with_genres: genre, sort_by: RENT_SORT[sort] || RENT_SORT.populares, 'primary_release_date.lte': todayBR(), 'vote_count.gte': sort === 'avaliados' ? 1000 : 20 });
+export async function rentals({ genre = '', store = '', sort = '', page = 1 } = {}) {
+  const shops = (ids) => (ids || []).map((id) => CONNECTORS.find((c) => c.id === id)?.name).filter(Boolean).join(', ');
+  if (!cat || tmdb.key()) {
+    const r = await movieShelf({ avail: 'alugar', params: () => rentParams({ genre, store, sort }) }, { page });
+    return { ...r, items: r.items.map((m) => ({ ...m, platform: shops(store ? [store] : []) })) };
+  }
+  const by = { novidades: (m) => Date.parse(m.release_date) || 0, avaliados: (m) => m.vote_average }[sort] || ((m) => m.popularity);
+  const list = Object.values(cat.movies).filter((m) => m.rent?.length && certAllowed(m.cert) && (!store || m.rent.includes(store)) && (!genre || m.genre_ids.includes(+genre))).sort((a, b) => by(b) - by(a));
+  return { items: list.slice((page - 1) * 40, page * 40).map((m) => ({ ...movieItem(m, 'alugar'), platform: shops(m.rent) })), totalPages: Math.ceil(list.length / 40) || 1 };
 }
 
 export async function featuredMovies() {

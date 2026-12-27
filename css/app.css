@@ -513,3 +513,12 @@ a.person{color:inherit;text-decoration:none;display:block;border-radius:12px}a.p
 /* Perfis dentro da Minha biblioteca */
 [data-kids] .grid{padding-inline:0}
 .pstrip .prof span{width:60px;height:60px;font-size:24px}.prof.kid span{border-radius:50%}
+/* ---------- Locadora ---------- */
+.loc-how{margin:14px var(--pad) 18px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--bg2)}
+.loc-how ol{list-style:none;counter-reset:p;margin:0 0 10px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px 22px}
+.loc-how li{counter-increment:p;display:grid;grid-template-columns:auto 1fr;gap:0 11px;align-items:center}
+.loc-how li::before{content:counter(p);grid-row:span 2;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:#000;font-weight:800}
+.loc-how li span{font-size:14px;color:var(--mute)}.loc-how p{margin:0}
+@media (max-width:760px){.loc-how ol{grid-template-columns:1fr}}
+html.tv .loc-how li span,html.tv .loc-how p{font-size:1rem}
+.loc-src{padding:18px var(--pad) 0}
