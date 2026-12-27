@@ -14,6 +14,23 @@ const ls = {
 };
 export const storage = ls;
 
+/* ---------- Dados de cada perfil ----------
+   Biblioteca, histórico, gostos e times são de cada perfil. O perfil original (p1) usa as chaves de sempre,
+   então nada do que já estava salvo muda de lugar; os outros usam a mesma chave com o id do perfil. */
+export const PROFILE_KEYS = ['np:mylist', 'np:favoritos', 'np:historico', 'np:assistidos', 'np:generos', 'np:resume', 'np:times', 'np:avisos', 'np:buscas'];
+const keyFor = (k, id) => (id === 'p1' ? k : `${k}@${id}`);
+const profileId = () => { const id = ls.get('np:profile', 'p1'), l = ls.get('np:profiles', null); return !l?.length || l.some((p) => p.id === id) ? id : l[0].id; };
+export const mine = {
+  get: (k, d) => ls.get(keyFor(k, profileId()), d),
+  set: (k, v) => ls.set(keyFor(k, profileId()), v),
+  drop: (id) => PROFILE_KEYS.forEach((k) => ls.del(keyFor(k, id))),
+};
+// Antes, todos os perfis dividiam a mesma lista: na primeira vez, cada perfil que já existia leva uma cópia dela
+if (!ls.get('np:porperfil', false)) {
+  for (const { id } of ls.get('np:profiles', []) || []) if (id !== 'p1') for (const k of PROFILE_KEYS) { const v = ls.get(k); if (v != null && ls.get(keyFor(k, id)) == null) ls.set(keyFor(k, id), v); }
+  ls.set('np:porperfil', true);
+}
+
 export function getSetting(k) {
   const s = ls.get('np:settings', {});
   // Chave vazia salva neste aparelho não pode apagar a configurada no site
@@ -139,40 +156,45 @@ export const todayBR = () => ymdBR(0);
 export const yearOf = (d) => (d ? String(d).slice(0, 4) : '');
 export const fmtRuntime = (m) => (m ? (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}min` : `${m} min`) : '');
 
-/* ---------- Minha lista ---------- */
-export const myList = {
-  all() { return ls.get('np:mylist', []); },
+/* ---------- Biblioteca do perfil: assistir depois, favoritos, assistidos e histórico ---------- */
+const saved = (key) => ({
+  raw: () => mine.get(key, []),
+  // O perfil infantil só vê o que tem classificação permitida; o resto continua guardado, sem aparecer
+  all() { return this.raw().filter(kidsOk); },
   has(id) { return this.all().some((x) => x.id === id); },
-  toggle(item) {
-    const list = this.all();
-    const i = list.findIndex((x) => x.id === item.id);
-    if (i >= 0) list.splice(i, 1); else list.unshift({ id: item.id, title: item.title, poster: item.poster, kind: item.kind, year: item.year, href: item.href, cert: item.cert, added: Date.now() });
-    ls.set('np:mylist', list);
+  /** Põe ou tira da lista. Devolve true quando ficou na lista. */
+  toggle({ id, title, poster, kind, year, href, g, cert }) {
+    const list = this.raw(), i = list.findIndex((x) => x.id === id);
+    if (i >= 0) list.splice(i, 1); else list.unshift({ id, title, poster, kind, year, href, g, cert, added: Date.now() });
+    mine.set(key, list);
     return i < 0;
   },
-};
-
-/* ---------- Favoritos e histórico (neste aparelho) ---------- */
-export const favs = {
-  all() { return ls.get('np:favoritos', []); },
-  has(id) { return this.all().some((x) => x.id === id); },
-  toggle({ id, title, poster, kind, year, href, cert }) {
-    const list = this.all(), i = list.findIndex((x) => x.id === id);
-    if (i >= 0) list.splice(i, 1); else list.unshift({ id, title, poster, kind, year, href, cert, added: Date.now() });
-    ls.set('np:favoritos', list);
-    return i < 0;
-  },
-};
+});
+export const myList = saved('np:mylist');
+export const favs = saved('np:favoritos');
+export const seen = saved('np:assistidos');
 export const history = {
-  all() { return ls.get('np:historico', []); },
-  add(r) { ls.set('np:historico', [{ ...r, at: Date.now() }, ...this.all().filter((x) => x.id !== r.id)].slice(0, 100)); },
-  remove(id) { ls.set('np:historico', id ? this.all().filter((x) => x.id !== id) : []); },
+  raw: () => mine.get('np:historico', []),
+  all() { return this.raw().filter(kidsOk); },
+  add(r) {
+    mine.set('np:historico', [{ ...r, at: Date.now() }, ...this.raw().filter((x) => x.id !== r.id)].slice(0, 100));
+    // Filme do acervo visto até o fim aqui no app entra sozinho em "Assistidos"
+    if (r.done && r.href?.startsWith('#/classico/')) { const id = 'classic-' + decodeURIComponent(r.href.slice(11)); if (!seen.has(id)) seen.toggle({ id, title: r.title, poster: r.poster, kind: 'classic', href: r.href, cert: r.cert }); }
+  },
+  remove(id) { mine.set('np:historico', id ? this.raw().filter((x) => x.id !== id) : []); },
 };
-export const LIKE = (on) => (on ? '♥ Favorito' : '♡ Favoritar');
-/** Botões Minha lista e Favoritar de uma ficha. */
-export function saveBtns(it) {
-  const d = esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: it.kind, year: it.year, href: it.href, cert: it.cert }));
-  return `<button class="btn ghost" data-list="${d}">${myList.has(it.id) ? '✓ Na minha lista' : '+ Minha lista'}</button><button class="btn ghost" data-fav="${d}" aria-pressed="${favs.has(it.id)}">${LIKE(favs.has(it.id))}</button>`;
+// Botões das fichas: [lista, texto ligado, texto desligado, aviso ao pôr, aviso ao tirar]
+export const SAVE = {
+  list: [myList, '✓ Salvo para depois', '+ Salvar para depois', 'Salvo na sua biblioteca', 'Removido dos salvos'],
+  fav: [favs, '♥ Favorito', '♡ Favoritar', 'Adicionado aos favoritos', 'Removido dos favoritos'],
+  seen: [seen, '✓ Já assisti', 'Marcar como assistido', 'Marcado como assistido', 'Tirado dos assistidos'],
+};
+// O TVmaze informa o gênero em inglês; os gostos usam os números do TMDB
+const GENRE_ID = { Action: 28, Adventure: 12, Comedy: 35, Crime: 80, Drama: 18, Family: 10751, Children: 10751, Fantasy: 14, History: 36, Mystery: 9648, Romance: 10749, 'Science-Fiction': 878, Thriller: 53, War: 10752, Western: 37, Music: 10402 };
+export function saveBtns(it, kinds = ['list', 'fav', 'seen']) {
+  const g = (it.genres || []).map((x) => (typeof x === 'number' ? x : GENRE_ID[x])).filter(Boolean);
+  const d = esc(JSON.stringify({ id: it.id, title: it.title, poster: it.poster, kind: it.kind, year: it.year, href: it.href, cert: it.cert, ...(g.length ? { g } : {}) }));
+  return kinds.map((k) => { const [l, on, off] = SAVE[k], has = l.has(it.id); return `<button class="btn ghost" data-save="${k}" data-item="${d}" aria-pressed="${has}">${has ? on : off}</button>`; }).join('');
 }
 
 /* ---------- Disponibilidade ---------- */

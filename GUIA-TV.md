@@ -5,10 +5,10 @@
 - Interface própria para TV (16:9): menu lateral, cards e textos maiores, foco dourado bem visível.
 - Controle remoto: setas movem o foco entre menu, filtros, prateleiras e cards, com rolagem automática; OK abre; Voltar fecha o player, depois volta à tela anterior e, na tela inicial, sai do app.
 - Busca pelo teclado virtual da TV (campo no topo do menu lateral).
-- Catálogo completo (Filmes, Séries, TV ao vivo, Esportes, Lançamentos, Minha lista), sinopses e classificação indicativa.
+- Catálogo completo (Filmes, Séries, TV ao vivo, Esportes, Lançamentos, Minha biblioteca), sinopses e classificação indicativa.
 - Trailers em tela cheia com player próprio: reproduzir e pausar, ±10 s, barra de progresso, volume, mudo, legendas, aviso de erro de conexão com Tentar novamente, e Voltar sem travar. Vídeos diretos (MP4/HLS autorizados) também aceitam troca de faixa de áudio.
 - Canais e títulos de plataformas pagas abrem o app ou site oficial (Globoplay, Netflix, Disney+…). Nada é retransmitido.
-- Minha lista, Continuar assistindo (para tudo o que toca dentro do Nexus Play), perfis e controle parental por PIN.
+- Minha biblioteca (salvos, favoritos, assistidos e sugestões), Continuar assistindo (para tudo o que toca dentro do Nexus Play), perfis e controle parental por PIN.
 
 ## Enviar do celular para a TV
 

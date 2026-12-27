@@ -1,6 +1,6 @@
 // Player em tela cheia com controles próprios (funciona com controle remoto).
 // Fontes: YouTube oficial (API IFrame) ou vídeos diretos autorizados (MP4, HLS, DASH). Registro e diagnóstico em fontes.js, motores em motores.js.
-import { $, $$, esc, storage, toast, history, kids, certAllowed } from './core.js';
+import { $, $$, esc, storage, mine, toast, history, kids, kidsOk, certAllowed } from './core.js';
 import { usableSources, providerOf, formatOf, formatName, health, classify, investigate, PROBLEMS } from './fontes.js';
 import { attach, toVtt } from './motores.js';
 import { canWatch } from './planos.js';
@@ -38,9 +38,11 @@ const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s
 
 // Continuar assistindo (só para o que toca dentro do Nexus Play)
 export const resume = {
-  all() { return storage.get('np:resume', []); },
-  get(id) { return this.all().find((r) => r.id === id); },
-  save(r) { const l = this.all().filter((x) => x.id !== r.id); if (r.t > 5 && r.t < r.d - 10) l.unshift(r); storage.set('np:resume', l.slice(0, 30)); },
+  raw: () => mine.get('np:resume', []),
+  all() { return this.raw().filter(kidsOk); }, // o infantil só vê o que tem classificação permitida
+  get(id) { return this.raw().find((r) => r.id === id); },
+  save(r) { const l = this.raw().filter((x) => x.id !== r.id); if (r.t > 5 && r.t < r.d - 10) l.unshift(r); mine.set('np:resume', l.slice(0, 30)); },
+  remove(id) { mine.set('np:resume', this.raw().filter((x) => x.id !== id)); },
 };
 
 // O que toca na TV também entra em "Continuar assistindo", com o player aberto ou não

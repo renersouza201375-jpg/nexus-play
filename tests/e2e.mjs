@@ -111,10 +111,10 @@ await Promise.all(Object.entries(DEVICES).map(async ([dname, dev]) => {
   await page.click('.player [data-a=back]');
   ok(`${dname}: player fecha e volta à ficha`, (await page.locator('.player').count()) === 0);
   // minha lista
-  await page.click('.dinfo [data-list]');
+  await page.click('.dinfo [data-save=list]');
   await page.goto(base + '#/minha-lista');
   await page.waitForTimeout(500);
-  ok(`${dname}: item salvo aparece na Minha lista`, (await page.locator('.grid .card').count()) === 1);
+  ok(`${dname}: item salvo aparece em Assistir depois`, (await page.locator('.grid .card').count()) === 1);
   // série
   await page.goto(base + '#/series/chicago');
   await page.waitForSelector('.grid .card:not(.skel .card)', { timeout: 25000 }).catch(() => {});

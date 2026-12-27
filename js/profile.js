@@ -1,7 +1,7 @@
 // Perfis locais e controle parental por PIN.
 // Observação: sem servidor, os perfis ficam neste aparelho. A sincronização entre
 // celular e TV exige um backend de contas (ver README, seção "Contas").
-import { $, $$, esc, storage, toast, setSetting, getSetting, empty, ageCap, ageSignal, kids, kidsOk, CERTS as CERT_LIST } from './core.js';
+import { $, $$, esc, storage, toast, setSetting, getSetting, empty, mine, ageCap, ageSignal, kids, CERTS as CERT_LIST } from './core.js';
 import { resume } from './player.js';
 import { resumePlay } from './pages.js';
 
@@ -36,7 +36,7 @@ for (const type of ['click', 'auxclick']) document.addEventListener(type, (e) =>
 export const profiles = {
   list() { const l = storage.get('np:profiles', null); if (l?.length) return l; const d = [{ id: 'p1', name: 'Família', cert: getSetting('maxCertification'), kids: false }]; storage.set('np:profiles', d); return d; },
   current() { const id = storage.get('np:profile', 'p1'); return this.list().find((p) => p.id === id) || this.list()[0]; },
-  use(id) { storage.set('np:profile', id); const p = this.current(); setSetting('maxCertification', p.cert); unlocked = false; $('.player')?.dispatchEvent(new CustomEvent('np:close')); },
+  use(id) { storage.set('np:profile', id); const p = this.current(); setSetting('maxCertification', p.cert); unlocked = false; const who = $('.who'); if (who) who.textContent = p.name[0]; $('.player')?.dispatchEvent(new CustomEvent('np:close')); },
   save(list) { storage.set('np:profiles', list); },
   hasPin() { return !!storage.get('np:pin', null); },
   // Rotas que exigem PIN quando o controle parental está ativo
@@ -67,7 +67,7 @@ export const profiles = {
     this.mark();
     const cur = this.current();
     const list = this.list();
-    const cont = resume.all().filter(kidsOk);
+    const cont = resume.all();
     const cap = ageCap();
     el.innerHTML = `<div class="phead"><div><h1>Perfil</h1><p>Quem está assistindo, controle parental e continuar assistindo</p></div></div>
       <section class="sect"><h2>Quem está assistindo?</h2><div class="profiles">${list.map((p) => `<button class="prof${p.id === cur.id ? ' on' : ''}" data-p="${p.id}"><span>${esc(p.name[0])}</span><b>${esc(p.name)}</b><small>${p.kids ? 'Infantil · ' : ''}até ${esc(p.cert)}</small></button>`).join('')}
@@ -81,7 +81,7 @@ export const profiles = {
           <label>${this.hasPin() ? 'Trocar PIN (4 dígitos)' : 'Criar PIN de 4 dígitos'}<input id="p-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="••••"></label>
           <div class="acts"><button class="btn gold">Salvar perfil</button>${this.hasPin() ? '<button type="button" class="btn ghost" id="p-nopin">Remover PIN</button>' : ''}${list.length > 1 ? '<button type="button" class="btn ghost" id="p-del">Excluir perfil</button>' : ''}</div>
         </form>
-        <p class="muted">Perfis e lista ficam salvos neste aparelho. A sincronização da conta entre celular e TV depende de um servidor de contas, ainda não configurado.</p>
+        <p class="muted">Cada perfil tem a própria biblioteca: assistir depois, favoritos, assistidos, histórico, gostos e times. Tudo fica salvo neste aparelho. A sincronização da conta entre celular e TV depende de um servidor de contas, ainda não configurado.</p>
       </section>
       <section class="sect"><h2>Continuar assistindo</h2>${cont.length ? `<div class="row">${cont.map((r) => `<button class="card resume" data-r="${esc(r.id)}"><div class="poster">${r.poster ? `<img src="${esc(r.poster)}" alt="">` : ''}<span class="ph">${esc(r.title)}</span><span class="prog"><i style="width:${Math.min(100, r.t / r.d * 100)}%"></i></span></div><div class="meta"><b>${esc(r.title)}</b><small>Continuar</small></div></button>`).join('')}</div>` : empty('Nada em andamento. O que você assistir aqui no Nexus Play aparece nesta lista.')}</section>
       <section class="sect"><a class="linklike small" href="#/config">Área do responsável</a> · <a class="linklike small" href="#/teste-player">Teste do player</a></section>`;
@@ -103,7 +103,11 @@ export const profiles = {
       const who = $('.who'); if (who) who.textContent = this.current().name[0];
     };
     $('#p-nopin', el)?.addEventListener('click', () => this.gate(() => { storage.del('np:pin'); toast('PIN removido'); this.page(el); }));
-    $('#p-del', el)?.addEventListener('click', () => { this.save(this.list().filter((p) => p.id !== cur.id)); this.use(this.list()[0].id); this.page(el); });
+    $('#p-del', el)?.addEventListener('click', (e) => {
+      // Excluir apaga a biblioteca do perfil: o primeiro toque só avisa
+      if (!e.target.dataset.sure) { e.target.dataset.sure = 1; e.target.textContent = `Apagar ${cur.name} e a biblioteca dele? Toque de novo`; return; }
+      this.save(this.list().filter((p) => p.id !== cur.id)); mine.drop(cur.id); this.use(this.list()[0].id); this.page(el);
+    });
     $$('[data-r]', el).forEach((b) => b.onclick = () => { const r = resume.get(b.dataset.r); if (r) resumePlay(r); });
   },
 };

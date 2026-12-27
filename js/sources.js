@@ -281,6 +281,95 @@ export async function searchAll(q) {
   return [...a.filter((x) => !twins.has(x.id)), ...b];
 }
 
+/* ======================= Pessoas: atores e diretores ======================= */
+let ppP = null;
+// Com o catálogo pronto, data/tmdb/people.json; com chave neste aparelho, a própria API do TMDB
+const peopleFile = () => (ppP ||= fetch('data/tmdb/people.json').then((r) => { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch((e) => { ppP = null; throw e; }));
+const allowedMovies = (ids) => (ids || []).map((i) => cat?.movies?.[i]).filter((m) => m && certAllowed(m.cert));
+const allowedTv = (ids) => (ids || []).map((i) => cat?.tv?.[i]).filter((t) => t && certAllowed(t.cert));
+function fromFile(id, x) {
+  const item = (m) => movieItem(m), t = (y) => tmdbTvItem(y), acts = allowedMovies(x.a).map(item), dir = allowedMovies(x.d).map(item), tv = allowedTv([...new Set([...(x.s || []), ...(x.c || [])])]).map(t);
+  return { id, name: x.n, img: tmdb.img(x.p, 'w185'), acts, dir, tv, total: new Set([...acts, ...dir, ...tv].map((y) => y.id)).size, role: dir.length > acts.length + tv.length ? 'Direção' : dir.length ? 'Elenco e direção' : 'Elenco' };
+}
+/** Pessoas cujo nome combina com a busca, só com títulos liberados para o perfil. */
+export async function searchPeople(q) {
+  const n = norm(q); if (n.length < 3) return [];
+  if (tmdb.key()) {
+    const d = await tmdb.get('search/person', { query: q, include_adult: false }, C.search);
+    return (d?.results || []).filter((p) => !p.adult && p.known_for?.length).slice(0, 12).map((p) => ({ id: p.id, name: p.name, img: tmdb.img(p.profile_path, 'w185'), role: p.known_for_department === 'Directing' ? 'Direção' : 'Elenco', total: 0 }));
+  }
+  const words = n.split(/\s+/);
+  return Object.entries(await peopleFile()).filter(([, x]) => { const w = norm(x.n).split(/[\s-]+/); return words.every((a) => w.some((b) => b.startsWith(a))); })
+    .map(([id, x]) => fromFile(id, x)).filter((p) => p.total).sort((a, b) => (norm(b.name) === n) - (norm(a.name) === n) || b.total - a.total).slice(0, 12);
+}
+/** Filmes e séries de uma pessoa. null = não está no catálogo. */
+export async function personTitles(id) {
+  if (!/^\d+$/.test(id)) return null;
+  if (!tmdb.key()) { const x = (await peopleFile())[id]; return x ? fromFile(id, x) : null; }
+  const p = await tmdb.get('person/' + id, { append_to_response: 'movie_credits,tv_credits' }, C.details);
+  if (!p || p.adult) return null;
+  const pop = (l) => [...new Map((l || []).filter((m) => m.poster_path).map((m) => [m.id, m])).values()].sort((a, b) => b.popularity - a.popularity).slice(0, 40);
+  const acts = pop(p.movie_credits?.cast).filter(okMovie).map((m) => movieItem(m)), dir = pop((p.movie_credits?.crew || []).filter((c) => c.job === 'Director')).filter(okMovie).map((m) => movieItem(m));
+  const tv = pop(p.tv_credits?.cast).filter((t) => !(t.genre_ids || []).some((g) => [10763, 10764, 10767].includes(g)) && !porn(t)).map((t) => tmdbTvItem(t));
+  return { id, name: p.name, img: tmdb.img(p.profile_path, 'w185'), acts, dir, tv, total: acts.length + dir.length + tv.length, role: p.known_for_department === 'Directing' ? 'Direção' : 'Elenco' };
+}
+/** Nome -> id de quem está no catálogo, para ligar o elenco de uma ficha à página da pessoa. */
+export async function peopleByName(names) {
+  if (tmdb.key()) return {};
+  const want = new Map(names.map((n) => [norm(n), n])), out = {};
+  for (const [id, x] of Object.entries(await peopleFile())) { const n = want.get(norm(x.n)); if (n && !out[n]) out[n] = id; }
+  return out;
+}
+
+/* ======================= Recomendações ======================= */
+// Gêneros de filme que o TMDB junta em séries (Ação e Aventura, Ficção e Fantasia, Guerra e Política)
+const TV_GENRE = { 28: 10759, 12: 10759, 878: 10765, 14: 10765, 10752: 10768, 53: 9648 };
+const GENRES_OF_TV = { 10759: [28, 12], 10765: [878, 14], 10768: [10752], 10762: [10751] };
+/** Gêneros (números de filme) de um título salvo, mesmo salvo antes de o gênero ser guardado junto. */
+export function genresOf(x) {
+  const [kind, id] = String(x.id).split('-');
+  const ids = x.g || (kind === 'movie' ? cat?.movies?.[id] : kind === 'tmdbtv' ? cat?.tv?.[id] : null)?.genre_ids || [];
+  return [...new Set(ids.flatMap((g) => GENRES_OF_TV[g] || [g]))];
+}
+// Alterna filme e série, para um tipo não esconder o outro
+const mix = (a, b) => Array.from({ length: Math.max(a.length, b.length) }, (_, i) => [a[i], b[i]]).flat().filter(Boolean).slice(0, 24);
+/** Títulos dos gêneros preferidos (weights: gênero -> peso), só os que têm onde assistir no Brasil. */
+export async function picksByGenre(weights, skip = () => false) {
+  const genres = Object.keys(weights).sort((a, b) => weights[b] - weights[a]);
+  if (!genres.length || !tmdb.enabled()) return [];
+  if (tmdb.key()) {
+    const top = genres.slice(0, 3), tv = [...new Set(top.map((g) => TV_GENRE[g] || g))].join('|');
+    const [m, t] = await Promise.all([movieShelf(MOVIE_SHELVES.find((d) => d.id === 'populares'), { extra: { with_genres: top.join('|'), watch_region: CONFIG.region, with_watch_monetization_types: 'flatrate|free|ads|rent|buy' } }).then((r) => r.items), tmdbTvDiscover({ with_genres: tv, without_genres: '10763,10764,10767', with_watch_monetization_types: 'flatrate|free|ads' }).catch(() => [])]);
+    return mix(m.filter((x) => !skip(x)), t.filter((x) => !skip(x)));
+  }
+  const score = (m) => { const g = genresOf({ g: m.genre_ids || [] }); return g.reduce((n, x) => n + (weights[x] || 0), 0) / Math.sqrt(g.length || 1) * 2 + (m.vote_average || 0) / 5 + Math.log10(1 + (m.popularity || 0)); };
+  const fits = (m) => certAllowed(m.cert) && m.offers?.length && genresOf({ g: m.genre_ids || [] }).some((g) => weights[g]);
+  const best = (list, item) => list.filter(fits).map((m) => [score(m), m]).sort((a, b) => b[0] - a[0]).map(([, m]) => item(m)).filter((x) => !skip(x)).slice(0, 24);
+  const m = best(Object.values(cat.movies), (x) => movieItem(x)), t = best(Object.values(cat.tv || {}), (x) => tmdbTvItem(x));
+  return mix(m, t);
+}
+/** Filmes semelhantes, segundo o TMDB, liberados para o perfil. */
+export async function similarTo(id) {
+  const list = (await movieDetails(id))?.similar?.results || [];
+  return list.filter((m) => okMovie(m) && certAllowed(cat?.movies?.[m.id]?.cert)).map((m) => movieItem(cat?.movies?.[m.id] || m));
+}
+/** Episódios das séries salvas: o que saiu nos últimos 14 dias e o próximo marcado. */
+export async function savedEpisodes(shows) {
+  const from = ymdBR(-14), today = todayBR();
+  const one = async (x) => {
+    const [kind, raw] = x.id.split('-'); let id = kind === 'tvm' ? raw : '';
+    if (kind === 'tmdbtv') { const t = await tmdbTvDetails(raw), imdb = t?.imdb || t?.external_ids?.imdb_id; id = imdb && (await tvmaze.get('lookup/shows?imdb=' + imdb, 7 * 1440, 3))?.id; }
+    if (!id) return null;
+    const e = (await tvmShowFull(id))?._embedded || {}, last = e.previousepisode, next = e.nextepisode;
+    const out = last?.airdate >= from && last.airdate <= today ? last : null;
+    return out || next?.airdate ? { show: x, out, next: next?.airdate ? next : null } : null;
+  };
+  const list = await Promise.all(shows.map((x) => one(x).catch(() => undefined)));
+  if (list.length && list.every((x) => x === undefined)) throw new Error('Fonte de séries indisponível');
+  // Primeiro o que já saiu (mais novo antes), depois o que ainda vai sair (mais perto antes)
+  return list.filter(Boolean).sort((a, b) => !!b.out - !!a.out || (a.out ? b.out.airdate.localeCompare(a.out.airdate) : a.next.airdate.localeCompare(b.next.airdate)));
+}
+
 /* ======================= ESPN (placares) ======================= */
 export const LEAGUE_GROUPS = [
   { id: 'brasil', name: 'Futebol brasileiro', leagues: [
