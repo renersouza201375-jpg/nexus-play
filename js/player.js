@@ -307,7 +307,7 @@ export async function openPlayer(source, meta = {}) {
 
       /* ---- Contra travamentos (vídeo em arquivo único; HLS e DASH já ajustam a qualidade sozinhos) ----
          Parou por falta de dados: espera juntar um bom trecho antes de continuar, em vez de tocar 1 s e parar de novo.
-         Se continua parando, passa para a versão mais leve no mesmo ponto; sem versão mais leve, tenta outro servidor. */
+         Se não está no servidor rápido do acervo, procura a cópia em outro. Se continua parando, passa para a versão mais leve no mesmo ponto. */
       let hold = null, stalls = [], sought = 0, manual = false, frames = null, heavy = 0;
       // A escolha da pessoa no menu Qualidade vale mais do que a troca automática, neste filme e nos próximos
       const picked = (o) => { manual = true; light.set(weight(o) < weight(cur)); };
@@ -321,7 +321,7 @@ export async function openPlayer(source, meta = {}) {
         askedMirrors = true;
         const my = gen;
         try { list.push(...((await providerOf(cur).mirrors?.(cur)) || [])); } catch {}
-        const o = list.find((x) => x.mirror && !tried.has(x.src));
+        const o = list.find((x) => x.mirror && !tried.has(x.src) && weight(x) === weight(cur));
         if (o && my === gen && !closed) { log('Servidor lento: tentando ' + o.src); persist(); pos = here(); open(o, 'Servidor lento. Tentando outro servidor…'); }
       };
       const stalled = () => {
@@ -331,7 +331,7 @@ export async function openPlayer(source, meta = {}) {
         if (o && stalls.length >= 2) return slowNet(o);
         hold = { want: [10, 20, 30][Math.min(stalls.length, 3) - 1], at: Date.now(), max: 0, still: 0 };
         v.pause(); holding();
-        if (!o && stalls.length >= 3 && !askedMirrors) otherServer();
+        if (!askedMirrors && (!cur.fast || (!o && stalls.length >= 3))) otherServer();
       };
       const release = () => { hold = null; tapPlay(); };
       const holding = () => {

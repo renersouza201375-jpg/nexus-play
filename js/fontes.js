@@ -122,15 +122,26 @@ export const health = {
 /* ---------- Internet lenta ---------- */
 // Peso de uma versão do vídeo: Mbps quando se sabe, senão a altura da imagem. Só serve para comparar versões do mesmo vídeo.
 export const weight = (s) => s.rate || s.quality || 0;
-const LKEY = 'np:leve', LIGHT_FOR = 3 * 24 * 3600e3;
-/** Depois de um filme travar aqui, os próximos começam pela versão mais leve por 3 dias, ou até a pessoa escolher uma maior. */
+const LKEY = 'np:leve', LIGHT_FOR = 6 * 3600e3;
+/** Depois de um filme travar aqui, os próximos começam pela versão mais leve por 6 horas, ou até a pessoa escolher uma maior. */
 export const light = { on: () => Date.now() - storage.get(LKEY, 0) < LIGHT_FOR, set: (on) => storage.set(LKEY, on ? Date.now() : 0) };
 export const lightFirst = (list) => [...list].sort((a, b) => weight(a) - weight(b));
+
+/* O acervo sorteia o servidor de cada pedido, e a diferença é enorme: medido em 12/2026 com o catálogo inteiro (tests/fontes-reais.mjs),
+   os servidores "us" deram de 1 a 5 Mbps e os "ca", 44 Mbps em média. O endereço da cópia rápida vem de data/sources.json (campo fast);
+   o endereço comum continua logo depois, para quando ela mudar de lugar. */
+const fastBase = new Map();
+export const registerFast = (items) => { for (const [id, i] of Object.entries(items)) if (/^https:\/\/[^/]+\.archive\.org\/\d+\/items\//.test(i.fast || '')) fastBase.set(id, i.fast); };
+function withFast(s) {
+  if (s.fast || !/^https:\/\/archive\.org\/download\//.test(s.src || '')) return [s];
+  const p = archivePath(s), at = p && fastBase.get(p.id);
+  return at ? [{ ...s, src: at + '/' + p.file.split('/').map(encodeURIComponent).join('/'), fast: true }, { ...s, mirror: true }] : [s];
+}
 
 /** Fontes utilizáveis de um vídeo, na ordem de tentativa. As não autorizadas saem; as que falharam há pouco vão para o fim. */
 export function usableSources(source) {
   const { alternatives = [], ...first } = source || {};
-  let list = [first, ...alternatives].filter(providerOf);
+  let list = [first, ...alternatives].filter(providerOf).flatMap(withFast);
   if (light.on()) list = lightFirst(list);
   return [...list.filter((s) => !health.failedRecently(s)), ...list.filter((s) => health.failedRecently(s))];
 }

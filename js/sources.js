@@ -3,7 +3,7 @@
 // Netflix Top 10 oficial (via arquivo gerado pelo processo automático).
 import { CONFIG } from './config.js';
 import { CONNECTORS } from './conectores.js';
-import { registerLicensed, lightFirst } from './fontes.js';
+import { registerLicensed, registerFast, lightFirst } from './fontes.js';
 import { setPartners } from './planos.js';
 import { CERTS, cachedJson, fetchTimeout, rateLimited, getSetting, todayBR, ymdBR, yearOf, certAllowed, kids, kidsOk, stripHtml } from './core.js';
 
@@ -589,7 +589,7 @@ const CC_NAMES = { 'by': 'Atribuição', 'by-sa': 'Atribuição, mesma licença'
 const authText = (info) => { const m = /licenses\/(by(?:-sa|-nd)?)\//.exec(info?.license || ''); return m ? `Licença livre Creative Commons (${CC_NAMES[m[1]]})` : 'Domínio público, conforme a ficha do acervo'; };
 // Situação de cada vídeo no acervo (existe? quais qualidades e legendas?), conferida pelo robô scripts/check-sources.mjs
 let scP;
-const archiveFile = () => (scP ||= fetch('data/sources.json').then((r) => r.json()).catch(() => ({})));
+const archiveFile = () => (scP ||= fetch('data/sources.json').then((r) => r.json()).then((d) => { registerFast(d.items || {}); return d; }).catch(() => ({})));
 // Legendas do próprio projeto (data/legendas.json): somadas às do acervo, com as nossas primeiro
 let lgP;
 const ownSubs = () => (lgP ||= fetch('data/legendas.json').then((r) => r.json()).then((d) => d.items || {}).catch(() => ({})));
@@ -603,8 +603,7 @@ export function archiveSource(id, file, info) {
   const tracks = [...own, ...(info?.subs || []).filter((t) => !own.some((o) => o.lang === t.lang)).map((t) => ({ src: `https://archive.org/cors/${encodeURIComponent(id)}/${encodeURIComponent(t.file)}`, lang: t.lang, label: 'Inglês (automática)' }))];
   let list = (info?.versions || [{ file }]).map((v) => ({ src: download(id, v.file), quality: v.h || undefined, rate: v.s ? +(v.mb * 8.39 / v.s).toFixed(2) : undefined, tracks, auth: authText(info) }));
   const net = navigator.connection;
-  // Folga de 2,5 vezes: o servidor do acervo costuma entregar bem menos do que a internet da pessoa aguenta
-  if (net?.saveData || (net?.downlink && net.downlink < Math.max(2, 2.5 * (list[0].rate || 0)))) list = lightFirst(list);
+  if (net?.saveData || (net?.downlink && net.downlink < 2)) list = lightFirst(list);
   return { key: download(id, file), ...list[0], alternatives: list.slice(1) };
 }
 // Sem vídeo no acervo: a ficha continua, mas sem PLAY
