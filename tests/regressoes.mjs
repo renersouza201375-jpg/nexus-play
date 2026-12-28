@@ -259,7 +259,7 @@ await Promise.all([
     const bad = await page.evaluate(async () => { const { items } = await (await fetch('data/legendas.json')).json(), out = [], s = (x) => x.split(':').reduce((a, b) => a * 60 + +b, 0);
       const { items: src } = await (await fetch('data/sources.json')).json();
       for (const [id, l] of Object.entries(items)) for (const x of l) { const t = await (await fetch('data/legendas/' + encodeURIComponent(x.file))).text(); let last = 0; const m = [...t.matchAll(/^(\d\d:\d\d:\d\d\.\d{3}) --> (\d\d:\d\d:\d\d\.\d{3})$/gm)];
-        if (!t.startsWith('WEBVTT') || m.length < 5 || /\uFFFD/.test(t)) out.push(x.file); for (const [, a, b] of m) { if (s(b) <= s(a) || s(a) < last) out.push(x.file + ' ' + a); last = s(a); } if (last > (src[id]?.versions?.[0]?.s || 0)) out.push(x.file + ' passa do fim do filme'); } return out; });
+        if (!t.startsWith('WEBVTT') || m.length < 5 || /\uFFFD/.test(t)) out.push(x.file); for (const [, a, b] of m) { if (s(b) <= s(a) || s(a) < last) out.push(x.file + ' ' + a); last = s(a); } if (last > (src[id]?.versions?.[0]?.s || Infinity)) out.push(x.file + ' passa do fim do filme'); } return out; });
     ok('Legendas: os arquivos do projeto estão certos', !bad.length, bad.join(' | '));
   }),
   ...['HLS', 'DASH'].map((n, i) => scene(n, {}, async (page) => {
