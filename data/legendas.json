@@ -13,6 +13,18 @@
     "auto": true
    }
   ],
+  "A_Car-Tune_Portrait_1937": [
+   {
+    "file": "A_Car-Tune_Portrait_1937.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "A_Car-Tune_Portrait_1937.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "AbileneTown": [
    {
     "file": "AbileneTown.pt.vtt",
@@ -85,6 +97,30 @@
     "auto": true
    }
   ],
+  "BehindGreenLights_high_Q_mp4": [
+   {
+    "file": "BehindGreenLights_high_Q_mp4.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "BehindGreenLights_high_Q_mp4.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "BettyBoopPoorCinderella1934HD": [
+   {
+    "file": "BettyBoopPoorCinderella1934HD.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "BettyBoopPoorCinderella1934HD.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "BlondeIce1948": [
    {
     "file": "BlondeIce1948.pt.vtt",
@@ -151,6 +187,18 @@
     "auto": true
    }
   ],
+  "Detour": [
+   {
+    "file": "Detour.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Detour.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Drums_in_the_Deep_South": [
    {
     "file": "Drums_in_the_Deep_South.pt.vtt",
@@ -170,6 +218,30 @@
     "auto": true
    }
   ],
+  "Felix_BoldKingCole": [
+   {
+    "file": "Felix_BoldKingCole.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Felix_BoldKingCole.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Felix_NeptuneNonsense": [
+   {
+    "file": "Felix_NeptuneNonsense.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Felix_NeptuneNonsense.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Go_for_Broke": [
    {
     "file": "Go_for_Broke.pt.vtt",
@@ -178,6 +250,18 @@
    },
    {
     "file": "Go_for_Broke.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Hitch_Hiker": [
+   {
+    "file": "Hitch_Hiker.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Hitch_Hiker.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -286,6 +370,18 @@
    },
    {
     "file": "Milky_Way_movie.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "MushAndMilk": [
+   {
+    "file": "MushAndMilk.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "MushAndMilk.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -417,6 +513,90 @@
     "auto": true
    }
   ],
+  "SherlockHolmes-TheCaseofLadyBeryl": [
+   {
+    "file": "SherlockHolmes-TheCaseofLadyBeryl.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "SherlockHolmes-TheCaseofLadyBeryl.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "SherlockHolmes-TheCaseoftheBelligerentGhost": [
+   {
+    "file": "SherlockHolmes-TheCaseoftheBelligerentGhost.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "SherlockHolmes-TheCaseoftheBelligerentGhost.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "SherlockHolmes-TheCaseoftheCunninghamHeritage": [
+   {
+    "file": "SherlockHolmes-TheCaseoftheCunninghamHeritage.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "SherlockHolmes-TheCaseoftheCunninghamHeritage.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "SherlockHolmes-TheCaseofthePennsylvaniaGun": [
+   {
+    "file": "SherlockHolmes-TheCaseofthePennsylvaniaGun.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "SherlockHolmes-TheCaseofthePennsylvaniaGun.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "SherlockHolmes-TheCaseoftheShyBallerina": [
+   {
+    "file": "SherlockHolmes-TheCaseoftheShyBallerina.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "SherlockHolmes-TheCaseoftheShyBallerina.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "SherlockHolmes-TheCaseoftheTexasCowgirl": [
+   {
+    "file": "SherlockHolmes-TheCaseoftheTexasCowgirl.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "SherlockHolmes-TheCaseoftheTexasCowgirl.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "SherlockHolmesTheChristmasPudding": [
+   {
+    "file": "SherlockHolmesTheChristmasPudding.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "SherlockHolmesTheChristmasPudding.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Sintel": [
    {
     "file": "Sintel.pt.vtt",
@@ -446,6 +626,18 @@
     "auto": true
    }
   ],
+  "TerrorByNight1946": [
+   {
+    "file": "TerrorByNight1946.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TerrorByNight1946.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "ThatUncertainFeeling": [
    {
     "file": "ThatUncertainFeeling.pt.vtt",
@@ -470,6 +662,18 @@
     "auto": true
    }
   ],
+  "TheFlyingDeuces": [
+   {
+    "file": "TheFlyingDeuces.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheFlyingDeuces.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "TheGhostTrain": [
    {
     "file": "TheGhostTrain.pt.vtt",
@@ -490,6 +694,18 @@
    },
    {
     "file": "TheInspectorGeneral.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "ThePaintedHills": [
+   {
+    "file": "ThePaintedHills.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "ThePaintedHills.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -554,6 +770,18 @@
     "auto": true
    }
   ],
+  "TheWomanInGreen1945": [
+   {
+    "file": "TheWomanInGreen1945.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheWomanInGreen1945.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "The_Big_Combo_1955": [
    {
     "file": "The_Big_Combo_1955.pt.vtt",
@@ -562,6 +790,18 @@
    },
    {
     "file": "The_Big_Combo_1955.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "The_Curious_Adventures_of_Mr._Wonderbird": [
+   {
+    "file": "The_Curious_Adventures_of_Mr._Wonderbird.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "The_Curious_Adventures_of_Mr._Wonderbird.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -650,6 +890,18 @@
     "auto": true
    }
   ],
+  "amazing_adventure": [
+   {
+    "file": "amazing_adventure.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "amazing_adventure.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "angel_and_the_badman": [
    {
     "file": "angel_and_the_badman.pt.vtt",
@@ -710,6 +962,186 @@
     "auto": true
    }
   ],
+  "captain_america_ep1": [
+   {
+    "file": "captain_america_ep1.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep1.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep10": [
+   {
+    "file": "captain_america_ep10.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep10.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep11": [
+   {
+    "file": "captain_america_ep11.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep11.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep12": [
+   {
+    "file": "captain_america_ep12.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep12.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep13": [
+   {
+    "file": "captain_america_ep13.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep13.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep14": [
+   {
+    "file": "captain_america_ep14.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep14.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep15": [
+   {
+    "file": "captain_america_ep15.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep15.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep2": [
+   {
+    "file": "captain_america_ep2.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep2.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep3": [
+   {
+    "file": "captain_america_ep3.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep3.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep4": [
+   {
+    "file": "captain_america_ep4.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep4.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep5": [
+   {
+    "file": "captain_america_ep5.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep5.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep6": [
+   {
+    "file": "captain_america_ep6.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep6.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep7": [
+   {
+    "file": "captain_america_ep7.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep7.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep8": [
+   {
+    "file": "captain_america_ep8.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep8.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "captain_america_ep9": [
+   {
+    "file": "captain_america_ep9.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "captain_america_ep9.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "cause_for_alarm_1951": [
    {
     "file": "cause_for_alarm_1951.pt.vtt",
@@ -758,6 +1190,30 @@
     "auto": true
    }
   ],
+  "dick_tracy_detctive": [
+   {
+    "file": "dick_tracy_detctive.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "dick_tracy_detctive.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "dick_tracys_dilemma": [
+   {
+    "file": "dick_tracys_dilemma.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "dick_tracys_dilemma.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "dishonored_lady": [
    {
     "file": "dishonored_lady.pt.vtt",
@@ -770,6 +1226,18 @@
     "auto": true
    }
   ],
+  "disorder_in_the_court": [
+   {
+    "file": "disorder_in_the_court.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "disorder_in_the_court.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "doa_1949": [
    {
     "file": "doa_1949.pt.vtt",
@@ -778,6 +1246,18 @@
    },
    {
     "file": "doa_1949.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "dressed_to_kill": [
+   {
+    "file": "dressed_to_kill.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "dressed_to_kill.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -854,6 +1334,18 @@
     "auto": true
    }
   ],
+  "iron_mask": [
+   {
+    "file": "iron_mask.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "iron_mask.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "kansascityconfidencial": [
    {
     "file": "kansascityconfidencial.pt.vtt",
@@ -926,6 +1418,18 @@
     "auto": true
    }
   ],
+  "mr_robinson_crusoe": [
+   {
+    "file": "mr_robinson_crusoe.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "mr_robinson_crusoe.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "my_dear_secretary": [
    {
     "file": "my_dear_secretary.pt.vtt",
@@ -950,6 +1454,30 @@
     "auto": true
    }
   ],
+  "nancy_drew_reporter": [
+   {
+    "file": "nancy_drew_reporter.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "nancy_drew_reporter.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "oliver_twist": [
+   {
+    "file": "oliver_twist.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "oliver_twist.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "penny_serenade": [
    {
     "file": "penny_serenade.pt.vtt",
@@ -962,6 +1490,30 @@
     "auto": true
    }
   ],
+  "popeye-the-sailor-meets-ali-babas-forty-thieves-1937_202405": [
+   {
+    "file": "popeye-the-sailor-meets-ali-babas-forty-thieves-1937_202405.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "popeye-the-sailor-meets-ali-babas-forty-thieves-1937_202405.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "popeye-the-sailor-meets-sindbad-the-sailor-1936": [
+   {
+    "file": "popeye-the-sailor-meets-sindbad-the-sailor-1936.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "popeye-the-sailor-meets-sindbad-the-sailor-1936.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "pot_o_gold": [
    {
     "file": "pot_o_gold.pt.vtt",
@@ -970,6 +1522,18 @@
    },
    {
     "file": "pot_o_gold.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "private_buckaroo_ipod": [
+   {
+    "file": "private_buckaroo_ipod.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "private_buckaroo_ipod.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -1010,6 +1574,42 @@
     "auto": true
    }
   ],
+  "secret_weapon": [
+   {
+    "file": "secret_weapon.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "secret_weapon.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "sing_a_song_of_six_pants": [
+   {
+    "file": "sing_a_song_of_six_pants.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "sing_a_song_of_six_pants.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "sprite-fright": [
+   {
+    "file": "sprite-fright.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "sprite-fright.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "suddenly": [
    {
     "file": "suddenly.pt.vtt",
@@ -1018,6 +1618,90 @@
    },
    {
     "file": "suddenly.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "superman-electronic-earthquake": [
+   {
+    "file": "superman-electronic-earthquake.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "superman-electronic-earthquake.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "superman_1941": [
+   {
+    "file": "superman_1941.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "superman_1941.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "superman_arctic_giant": [
+   {
+    "file": "superman_arctic_giant.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "superman_arctic_giant.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "superman_billion_dollar_limited": [
+   {
+    "file": "superman_billion_dollar_limited.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "superman_billion_dollar_limited.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "superman_bulleteers": [
+   {
+    "file": "superman_bulleteers.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "superman_bulleteers.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "superman_mechanical_monsters": [
+   {
+    "file": "superman_mechanical_monsters.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "superman_mechanical_monsters.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "tarzan_and_the_green_goddess": [
+   {
+    "file": "tarzan_and_the_green_goddess.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "tarzan_and_the_green_goddess.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -1054,6 +1738,162 @@
    },
    {
     "file": "transatlantic_tunnel.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "under_california_stars": [
+   {
+    "file": "under_california_stars.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "under_california_stars.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep1": [
+   {
+    "file": "zorro_rides_again_ep1.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep1.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep10": [
+   {
+    "file": "zorro_rides_again_ep10.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep10.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep11": [
+   {
+    "file": "zorro_rides_again_ep11.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep11.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep12": [
+   {
+    "file": "zorro_rides_again_ep12.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep12.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep2": [
+   {
+    "file": "zorro_rides_again_ep2.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep2.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep3": [
+   {
+    "file": "zorro_rides_again_ep3.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep3.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep4": [
+   {
+    "file": "zorro_rides_again_ep4.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep4.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep5": [
+   {
+    "file": "zorro_rides_again_ep5.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep5.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep6": [
+   {
+    "file": "zorro_rides_again_ep6.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep6.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep7": [
+   {
+    "file": "zorro_rides_again_ep7.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep7.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep8": [
+   {
+    "file": "zorro_rides_again_ep8.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep8.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "zorro_rides_again_ep9": [
+   {
+    "file": "zorro_rides_again_ep9.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "zorro_rides_again_ep9.en.vtt",
     "lang": "en",
     "auto": true
    }
