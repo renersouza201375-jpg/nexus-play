@@ -25,6 +25,18 @@
     "auto": true
    }
   ],
+  "AfricaScreams": [
+   {
+    "file": "AfricaScreams.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "AfricaScreams.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Algiers_": [
    {
     "file": "Algiers_.pt.vtt",
@@ -69,6 +81,18 @@
    },
    {
     "file": "BeatTheDevil1953.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "BlondeIce1948": [
+   {
+    "file": "BlondeIce1948.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "BlondeIce1948.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -170,6 +194,30 @@
     "auto": true
    }
   ],
+  "Indiscreet": [
+   {
+    "file": "Indiscreet.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Indiscreet.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Jackie_Robinson_Story_The": [
+   {
+    "file": "Jackie_Robinson_Story_The.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Jackie_Robinson_Story_The.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Jamaica_Inn": [
    {
     "file": "Jamaica_Inn.pt.vtt",
@@ -254,6 +302,18 @@
     "auto": true
    }
   ],
+  "NothingSacred": [
+   {
+    "file": "NothingSacred.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "NothingSacred.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "OnlytheValaint": [
    {
     "file": "OnlytheValaint.pt.vtt",
@@ -278,6 +338,18 @@
     "auto": true
    }
   ],
+  "ParlorBedroomandBath": [
+   {
+    "file": "ParlorBedroomandBath.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "ParlorBedroomandBath.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Pygmalion": [
    {
     "file": "Pygmalion.pt.vtt",
@@ -290,10 +362,34 @@
     "auto": true
    }
   ],
+  "Quicksand_clear": [
+   {
+    "file": "Quicksand_clear.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Quicksand_clear.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "RideforC1937": [
    {
     "file": "RideforC1937.pt.vtt",
     "lang": "pt",
+    "auto": true
+   }
+  ],
+  "Sabotage_1936": [
+   {
+    "file": "Sabotage_1936.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Sabotage_1936.en.vtt",
+    "lang": "en",
     "auto": true
    }
   ],
@@ -331,10 +427,34 @@
     "lang": "en"
    }
   ],
+  "Sita_Sings_the_Blues": [
+   {
+    "file": "Sita_Sings_the_Blues.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Sita_Sings_the_Blues.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Tears-of-Steel": [
    {
     "file": "Tears-of-Steel.pt.vtt",
     "lang": "pt",
+    "auto": true
+   }
+  ],
+  "ThatUncertainFeeling": [
+   {
+    "file": "ThatUncertainFeeling.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "ThatUncertainFeeling.en.vtt",
+    "lang": "en",
     "auto": true
    }
   ],
@@ -346,6 +466,18 @@
    },
    {
     "file": "TheChase_.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "TheGhostTrain": [
+   {
+    "file": "TheGhostTrain.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "TheGhostTrain.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -458,6 +590,18 @@
     "auto": true
    }
   ],
+  "The_Triumph_of_Sherlock_Holmes": [
+   {
+    "file": "The_Triumph_of_Sherlock_Holmes.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "The_Triumph_of_Sherlock_Holmes.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "Topper_Returns_41": [
    {
     "file": "Topper_Returns_41.pt.vtt",
@@ -466,6 +610,42 @@
    },
    {
     "file": "Topper_Returns_41.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "UnknownWorld": [
+   {
+    "file": "UnknownWorld.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "UnknownWorld.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "Woman_on_the_Run": [
+   {
+    "file": "Woman_on_the_Run.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "Woman_on_the_Run.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "YoungandInnocentTheGirlWasYoung": [
+   {
+    "file": "YoungandInnocentTheGirlWasYoung.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "YoungandInnocentTheGirlWasYoung.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -494,6 +674,18 @@
     "auto": true
    }
   ],
+  "behave_yourself_ipod": [
+   {
+    "file": "behave_yourself_ipod.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "behave_yourself_ipod.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "beneath_the_12-mile_reef": [
    {
     "file": "beneath_the_12-mile_reef.pt.vtt",
@@ -518,6 +710,18 @@
     "auto": true
    }
   ],
+  "cause_for_alarm_1951": [
+   {
+    "file": "cause_for_alarm_1951.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "cause_for_alarm_1951.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
   "cco2_TheLastTimeISawParis": [
    {
     "file": "cco2_TheLastTimeISawParis.pt.vtt",
@@ -526,6 +730,78 @@
    },
    {
     "file": "cco2_TheLastTimeISawParis.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "cco_jackandthebeanstalk": [
+   {
+    "file": "cco_jackandthebeanstalk.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "cco_jackandthebeanstalk.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "cheers_for_miss_bishop": [
+   {
+    "file": "cheers_for_miss_bishop.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "cheers_for_miss_bishop.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "dishonored_lady": [
+   {
+    "file": "dishonored_lady.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "dishonored_lady.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "doa_1949": [
+   {
+    "file": "doa_1949.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "doa_1949.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "farewell_to_arms": [
+   {
+    "file": "farewell_to_arms.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "farewell_to_arms.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "gullivers_travels1939": [
+   {
+    "file": "gullivers_travels1939.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "gullivers_travels1939.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -550,6 +826,18 @@
    },
    {
     "file": "his_girl_friday.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "humanbondage": [
+   {
+    "file": "humanbondage.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "humanbondage.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -586,6 +874,18 @@
    },
    {
     "file": "little_lord_fauntleroy.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "little_men": [
+   {
+    "file": "little_men.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "little_men.en.vtt",
     "lang": "en",
     "auto": true
    }
@@ -682,6 +982,42 @@
    },
    {
     "file": "royal_wedding.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "scrooge_ipod": [
+   {
+    "file": "scrooge_ipod.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "scrooge_ipod.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "second_chorus_1940": [
+   {
+    "file": "second_chorus_1940.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "second_chorus_1940.en.vtt",
+    "lang": "en",
+    "auto": true
+   }
+  ],
+  "suddenly": [
+   {
+    "file": "suddenly.pt.vtt",
+    "lang": "pt",
+    "auto": true
+   },
+   {
+    "file": "suddenly.en.vtt",
     "lang": "en",
     "auto": true
    }
