@@ -1,67 +1,67 @@
 {
   "source": "https://www.netflix.com/tudum/top10/brazil",
-  "week": "2026-12-20",
-  "updated": "2026-12-29T19:55:45.946Z",
+  "week": "2026-12-27",
+  "updated": "2026-12-30T06:18:22.136Z",
   "films": [
     {
       "rank": 1,
-      "show_title": "Proxies",
+      "show_title": "Give Me Some Sugah",
       "season_title": "N/A",
       "weeks": 2
     },
     {
       "rank": 2,
-      "show_title": "Bad Day",
+      "show_title": "Proxies",
       "season_title": "N/A",
-      "weeks": 2
+      "weeks": 3
     },
     {
       "rank": 3,
-      "show_title": "Give Me Some Sugah",
+      "show_title": "Superman",
       "season_title": "N/A",
       "weeks": 1
     },
     {
       "rank": 4,
-      "show_title": "The Faithful Gathering",
+      "show_title": "THE FURTHER MIS-ADVENTURES OF CLIFF BOOTH",
       "season_title": "N/A",
       "weeks": 1
     },
     {
       "rank": 5,
-      "show_title": "Another Disaster Holiday",
+      "show_title": "Dr. Seuss' The Grinch",
       "season_title": "N/A",
-      "weeks": 1
+      "weeks": 15
     },
     {
       "rank": 6,
-      "show_title": "Dr. Seuss' The Grinch",
+      "show_title": "Ray Gunn",
       "season_title": "N/A",
-      "weeks": 14
+      "weeks": 1
     },
     {
       "rank": 7,
-      "show_title": "Paw Patrol: The Movie",
+      "show_title": "March of the Jaguars",
       "season_title": "N/A",
-      "weeks": 12
+      "weeks": 1
     },
     {
       "rank": 8,
-      "show_title": "Black Bag",
+      "show_title": "Another Disaster Holiday",
       "season_title": "N/A",
-      "weeks": 1
+      "weeks": 2
     },
     {
       "rank": 9,
-      "show_title": "Rio 2",
+      "show_title": "The Chosen: The Three Kings",
       "season_title": "N/A",
-      "weeks": 3
+      "weeks": 2
     },
     {
       "rank": 10,
-      "show_title": "The Chosen: The Three Kings",
+      "show_title": "How the Grinch Stole Christmas",
       "season_title": "N/A",
-      "weeks": 1
+      "weeks": 4
     }
   ],
   "tv": [
@@ -69,61 +69,61 @@
       "rank": 1,
       "show_title": "Grifters",
       "season_title": "Grifters: Season 1",
-      "weeks": 2
+      "weeks": 3
     },
     {
       "rank": 2,
-      "show_title": "The Murder of JonBenét Ramsey",
-      "season_title": "The Murder of JonBenét Ramsey: Limited Series",
-      "weeks": 2
-    },
-    {
-      "rank": 3,
-      "show_title": "The Rookie",
-      "season_title": "The Rookie: Season 8",
+      "show_title": "Emily in Paris",
+      "season_title": "Emily in Paris: Season 6",
       "weeks": 1
     },
     {
-      "rank": 4,
+      "rank": 3,
       "show_title": "Hide and See!",
       "season_title": "Hide and See!: Limited Series",
+      "weeks": 2
+    },
+    {
+      "rank": 4,
+      "show_title": "Purple Dahlia",
+      "season_title": "Purple Dahlia: Season 1",
       "weeks": 1
     },
     {
       "rank": 5,
-      "show_title": "The Chosen",
-      "season_title": "The Chosen: Season 6",
+      "show_title": "The Rookie",
+      "season_title": "The Rookie: Season 8",
       "weeks": 2
     },
     {
       "rank": 6,
-      "show_title": "Trinity",
-      "season_title": "Trinity: Season 1",
-      "weeks": 3
+      "show_title": "The Cage",
+      "season_title": "The Cage: Season 2",
+      "weeks": 1
     },
     {
       "rank": 7,
-      "show_title": "Pride and Prejudice",
-      "season_title": "Pride and Prejudice: Limited Series",
+      "show_title": "The Chosen",
+      "season_title": "The Chosen: Season 6",
       "weeks": 3
     },
     {
       "rank": 8,
       "show_title": "Lottie Dottie Chicken",
       "season_title": "Lottie Dottie Chicken: 2ª temporada",
-      "weeks": 138
+      "weeks": 139
     },
     {
       "rank": 9,
-      "show_title": "Stranded with my Mother-in-Law",
-      "season_title": "Stranded with my Mother-in-Law: Season 4",
+      "show_title": "Trinity",
+      "season_title": "Trinity: Season 1",
       "weeks": 4
     },
     {
       "rank": 10,
-      "show_title": "The Body",
-      "season_title": "The Body: Season 1",
-      "weeks": 6
+      "show_title": "The Murder of JonBenét Ramsey",
+      "season_title": "The Murder of JonBenét Ramsey: Limited Series",
+      "weeks": 3
     }
   ]
 }
